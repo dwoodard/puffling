@@ -172,7 +172,7 @@ SPECIES = {
                      coats={"coral": ("Coral", mkpal((255, 168, 128))), "mint": ("Mint", mkpal((132, 214, 186))),
                             "lavender": ("Lavender", mkpal((182, 160, 236)))},
                      signature=("starry", "Starry Night", mkpal((62, 66, 134), belly=(104, 110, 186)), "stars")),
-    "doodle": dict(name="Doodle Dog", ears="flop", tail="fluffy", nose="dog", curly=True, egg=(200, 156, 112), special="cookie",
+    "doodle": dict(name="Dog", ears="flop", tail="fluffy", nose="dog", curly=True, egg=(200, 156, 112), special="cookie",
                    coats={"cream": ("Cream", mkpal((242, 218, 176), ear=(214, 176, 130))),
                           "apricot": ("Apricot", mkpal((238, 172, 112), ear=(204, 134, 82))),
                           "chocolate": ("Chocolate", mkpal((152, 102, 74), belly=(214, 178, 150), ear=(116, 74, 54)))},
@@ -201,6 +201,24 @@ SPECIES = {
                          "lilac": ("Lilac", mkpal((206, 178, 250), wing=(214, 255, 228)))},
                   signature=("rainbow", "Rainbow", mkpal((255, 216, 232), wing=(255, 255, 255)), "rainbow")),
 }
+
+SPECIES.update({
+    "cloudlet": dict(name="Cloudlet", ears=None, tail=None, feet=False, cloud=True, egg=(170, 206, 250), special="snowcone",
+                     coats={"fluffy": ("Fluffy", mkpal((244, 247, 255), belly=(255, 255, 255))),
+                            "stormy": ("Stormy", mkpal((150, 160, 192), belly=(202, 208, 226))),
+                            "sunset": ("Sunset", mkpal((255, 198, 182), belly=(255, 232, 214)))},
+                     signature=("aurora", "Aurora", mkpal((150, 220, 220), belly=(220, 250, 244)), "aurora")),
+    "lanternmoth": dict(name="Lanternmoth", ears="feather", tail=None, wings="moth", curly=True, egg=(236, 214, 130), special="melon",
+                        coats={"moonlight": ("Moonlight", mkpal((248, 236, 192), wing=(206, 190, 240), spot=(140, 112, 196))),
+                               "dusk": ("Dusk", mkpal((202, 182, 236), wing=(255, 202, 172), spot=(214, 128, 100))),
+                               "moss": ("Moss", mkpal((192, 214, 170), wing=(240, 232, 190), spot=(140, 164, 100)))},
+                        signature=("glowbug", "Glowbug", mkpal((66, 70, 116), belly=(255, 236, 140), wing=(96, 102, 158), spot=(255, 226, 110)), "glow")),
+    "pebblepup": dict(name="Pebblepup", ears="nubs", tail="nub", moss=True, speckle=True, egg=(150, 150, 142), special="mushroom",
+                      coats={"granite": ("Granite", mkpal((178, 178, 184))),
+                             "sandstone": ("Sandstone", mkpal((216, 188, 152))),
+                             "slate": ("Slate", mkpal((132, 148, 172)))},
+                      signature=("geode", "Geode", mkpal((196, 170, 240), crystal=True), "crystal")),
+})
 
 RARE = {"blueberry": ("Blueberry", (88, 124, 238)), "strawberry": ("Rosy", (255, 108, 150)), "lemon": ("Sunny", (250, 204, 60))}
 
@@ -256,6 +274,13 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                         C = (cx - rx - 3.2, cy + ry * 0.15); D = (cx - rx * 0.55, cy + ry * 0.15)
                         if in_tri(X, y, A, B, C) or in_tri(X, y, A, C, D):
                             wm[y][x] = True; wp[y][x] = "rib" if in_tri(X, y, (A[0], A[1] + 0.6), (B[0] + 0.6, B[1] + 1.4), (C[0] + 0.9, C[1] - 0.6)) and abs((X - A[0]) * (C[1] - A[1]) - (y - A[1]) * (C[0] - A[0])) < 4 else "wing"
+                    elif wings == "moth":
+                        ur = (4.0, 3.4) if big else (3.0, 2.6)
+                        lr = (2.6, 2.2) if big else (2.0, 1.7)
+                        ucx, ucy = cx - rx - 1.4, cy - ry * 0.45
+                        if in_ell(X, y, ucx, ucy, *ur) or in_ell(X, y, cx - rx - 0.4, cy + ry * 0.3, *lr):
+                            wm[y][x] = True
+                            wp[y][x] = "eye" if in_ell(X, y, ucx - 0.3, ucy, 0.8, 0.8) else ("spot" if in_ell(X, y, ucx - 0.3, ucy, 1.7 if big else 1.2, 1.5 if big else 1.1) else "wing")
                     else:
                         ur = (3.4, 3.0) if big else (2.7, 2.4)
                         lr = (2.4, 2.0) if big else (2.0, 1.6)
@@ -263,7 +288,8 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                             wm[y][x] = True
                             wp[y][x] = "whi" if in_ell(X, y, cx - rx - 2.4, cy - ry * 0.75, 1.0, 0.9) else "wing"
         wc = pal.get("wing", pal["shade"])
-        f.layer(wm, lambda x, y: BASE["white"] if wp[y][x] == "whi" else (darker(wc, 0.8) if wp[y][x] == "rib" else wc), O)
+        wcol = {"whi": BASE["white"], "rib": darker(wc, 0.8), "spot": pal.get("spot", darker(wc, 0.7)), "eye": mix(pal.get("spot", wc), (255, 255, 255), 0.55)}
+        f.layer(wm, lambda x, y: wcol.get(wp[y][x], wc), O)
 
     # ---------- shapes ----------
     def tri_l(a, b, c):
@@ -304,6 +330,20 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
     elif ears == "horns":
         for tt in tri_l((cx - rx * 0.62, cy - ry * 0.62), (cx - rx * 0.3, cy - ry * 0.88), (cx - rx * 0.62, cy - ry - ear_h * 0.95)):
             back.append(("horn", lambda x, y, tt=tt: in_tri(x, y, *tt)))
+    elif ears == "feather":
+        for tt in tri_l((cx - 1.2, cy - ry * 0.85), (cx - rx * 0.8, cy - ry - ear_h * 1.05), (cx - rx * 0.3, cy - ry - ear_h * 1.5)):
+            back.append(("feather", lambda x, y, tt=tt: in_tri(x, y, *tt)))
+    elif ears == "nubs":
+        r = 1.6 if big else 1.25
+        for s_ in (-1, 1):
+            back.append(("ear", lambda x, y, s_=s_: in_ell(x, y, cx + s_ * rx * 0.62, cy - ry * 0.8, r, r)))
+    if sp.get("moss"):
+        if pal.get("crystal"):
+            for (a, h) in ((-2.4, 2.6), (0.0, 3.8), (2.2, 2.2)):
+                back.append(("moss", lambda x, y, a=a, h=h: in_tri(x, y, (cx + a - 1.3, cy - ry + 1.0), (cx + a + 1.3, cy - ry + 1.0), (cx + a, cy - ry - h))))
+        else:
+            for (a, b, r) in ((-2.5, 0.3, 1.6), (0.0, -0.3, 1.9), (2.3, 0.4, 1.5)):
+                back.append(("moss", lambda x, y, a=a, b=b, r=r: in_ell(x, y, cx + a, cy - ry + b, r, r * 0.9)))
     if sp.get("crest"):
         back.append(("crest", lambda x, y: in_tri(x, y, (cx - 1.6, cy - ry + 0.8), (cx + 1.6, cy - ry + 0.8), (cx, cy - ry - 2.4))))
 
@@ -339,6 +379,14 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
 
     curly = sp.get("curly")
     bumps = []
+    if sp.get("cloud"):
+        import math
+        n = 10 if big else 8
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            if math.sin(a) > 0.55:
+                continue   # flatter bottom
+            bumps.append((cx + (rx - 0.6) * math.cos(a), cy + (ry - 0.6) * math.sin(a)))
     if curly:
         import math
         n = 14 if big else 11
@@ -349,7 +397,8 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
     def in_body(x, y):
         if in_ell(x, y, cx, cy, rx, ry):
             return True
-        return curly and any(in_ell(x, y, bx, by, 1.35, 1.35) for bx, by in bumps)
+        br = 2.1 if sp.get("cloud") else 1.35
+        return bool(bumps) and any(in_ell(x, y, bx, by, br, br) for bx, by in bumps)
 
     mask = [[False] * W for _ in range(H)]
     part = [[None] * W for _ in range(H)]
@@ -367,7 +416,7 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                         p = kind; break
             if p is None and any(in_tri(x, y, *tt) for tt in tufts):
                 p = "tuft"
-            if p is None and any(in_ell(x, y, cx + s * rx * 0.5, foot_y + l, st["foot_rx"], 1.3) for s, l in ((-1, lift[0]), (1, lift[1]))):
+            if p is None and sp.get("feet", True) and any(in_ell(x, y, cx + s * rx * 0.5, foot_y + l, st["foot_rx"], 1.3) for s, l in ((-1, lift[0]), (1, lift[1]))):
                 p = "foot"
             if p is None:
                 for kind, pred in tails:
@@ -411,6 +460,17 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
         elif pat == "ember":
             if (x * 7 + y * 3) % 13 == 0 and ny < 0.3:
                 return (255, 150, 64)
+        elif pat == "aurora":
+            bands = [(140, 230, 200), (140, 200, 244), (190, 162, 244), (244, 172, 222)]
+            return bands[max(0, min(3, int((nx + 1) / 2 * 4)))]
+        elif pat == "glow":
+            if (x * 7 + y * 3) % 11 == 0 and ny < 0.15:
+                return pal.get("spot", STAR)
+        elif pat == "crystal":
+            if (x * 3 + y) % 13 == 0:
+                return (255, 255, 255)
+            if (x + y) % 4 == 0:
+                return pal["hi"]
         elif pat == "rainbow":
             i = max(0, min(5, int((ny + 1) / 2 * 6)))
             return RAINBOW[i]
@@ -436,6 +496,8 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
             return pal["shade"]
         if curly and (x * 3 + y * 5) % 11 == 0:
             return pal["shade"]
+        if sp.get("speckle") and (x * 5 + y * 7) % 9 == 0:
+            return pal["shade"]
         return pal["body"]
 
     def col(x, y):
@@ -457,6 +519,12 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
             return dark
         if p == "horn":
             return pal.get("horn", (250, 236, 196))
+        if p == "feather":
+            return pal.get("wing", pal["belly"]) if x + 0.5 < cx + 0.5 else darker(pal.get("wing", pal["belly"]), 0.9)
+        if p == "moss":
+            if pal.get("crystal"):
+                return (236, 220, 255) if x + 0.5 < cx + 0.5 else (196, 168, 240)
+            return (104, 176, 96) if (x + y) % 3 else (76, 146, 80)
         if p == "crest":
             return pal.get("wing", pal["shade"])
         if p == "puff":
@@ -887,7 +955,12 @@ if __name__ == "__main__":
             CUR["pattern"] = pat
             anims = build_anims({**BASE, **pal})
             fn = f"{key}_{ck}.png"
-            sheet(anims).save(f"pets/{fn}")
+            im = sheet(anims)
+            if kind != "normal":
+                for i, a in enumerate(anims):
+                    if not a[0].startswith("adult_"):
+                        im.paste((0, 0, 0, 0), (0, i * H, im.width, (i + 1) * H))
+            im.save(f"pets/{fn}")
             entry["coats"][ck] = {"name": cn, "kind": kind, "file": fn, **({"food": food} if food else {})}
             if "animations" not in meta:
                 meta["columns"] = max(len(a[3]) for a in anims)

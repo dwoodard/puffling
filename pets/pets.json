@@ -48,7 +48,7 @@
    }
   },
   "doodle": {
-   "name": "Doodle Dog",
+   "name": "Dog",
    "special": "cookie",
    "coats": {
     "cream": {
@@ -314,6 +314,141 @@
      "kind": "signature",
      "file": "fairy_rainbow.png",
      "food": "honey"
+    }
+   }
+  },
+  "cloudlet": {
+   "name": "Cloudlet",
+   "special": "snowcone",
+   "coats": {
+    "fluffy": {
+     "name": "Fluffy",
+     "kind": "normal",
+     "file": "cloudlet_fluffy.png"
+    },
+    "stormy": {
+     "name": "Stormy",
+     "kind": "normal",
+     "file": "cloudlet_stormy.png"
+    },
+    "sunset": {
+     "name": "Sunset",
+     "kind": "normal",
+     "file": "cloudlet_sunset.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "cloudlet_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "cloudlet_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "cloudlet_lemon.png",
+     "food": "lemon"
+    },
+    "aurora": {
+     "name": "Aurora",
+     "kind": "signature",
+     "file": "cloudlet_aurora.png",
+     "food": "snowcone"
+    }
+   }
+  },
+  "lanternmoth": {
+   "name": "Lanternmoth",
+   "special": "melon",
+   "coats": {
+    "moonlight": {
+     "name": "Moonlight",
+     "kind": "normal",
+     "file": "lanternmoth_moonlight.png"
+    },
+    "dusk": {
+     "name": "Dusk",
+     "kind": "normal",
+     "file": "lanternmoth_dusk.png"
+    },
+    "moss": {
+     "name": "Moss",
+     "kind": "normal",
+     "file": "lanternmoth_moss.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "lanternmoth_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "lanternmoth_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "lanternmoth_lemon.png",
+     "food": "lemon"
+    },
+    "glowbug": {
+     "name": "Glowbug",
+     "kind": "signature",
+     "file": "lanternmoth_glowbug.png",
+     "food": "melon"
+    }
+   }
+  },
+  "pebblepup": {
+   "name": "Pebblepup",
+   "special": "mushroom",
+   "coats": {
+    "granite": {
+     "name": "Granite",
+     "kind": "normal",
+     "file": "pebblepup_granite.png"
+    },
+    "sandstone": {
+     "name": "Sandstone",
+     "kind": "normal",
+     "file": "pebblepup_sandstone.png"
+    },
+    "slate": {
+     "name": "Slate",
+     "kind": "normal",
+     "file": "pebblepup_slate.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "pebblepup_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "pebblepup_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "pebblepup_lemon.png",
+     "food": "lemon"
+    },
+    "geode": {
+     "name": "Geode",
+     "kind": "signature",
+     "file": "pebblepup_geode.png",
+     "food": "mushroom"
     }
    }
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Puffling</title>
-<meta name="claude:search" content="A Tamagotchi-style virtual pet game with pixel-art sprites: puffling, doodle dog, cat, bunny, dragon, panda and fairy. Hatch an egg, then feed, bathe, play with, walk, teach tricks to and put your pet to bed while its hunger, energy, cleanliness and fun bars change over time. A cozy pixel room scene with buttons below; the pet grows into an adult or a scruffy form depending on care.">
+<meta name="claude:search" content="A Tamagotchi-style virtual pet game with pixel-art sprites: puffling, dog, cat, bunny, dragon, panda, fairy, cloudlet, lanternmoth and pebblepup. Friends scan each other's QR codes for playdates. Hatch an egg, then feed, bathe, play with, walk, teach tricks to and put your pet to bed while its hunger, energy, cleanliness and fun bars change over time. A cozy pixel room scene with buttons below; the pet grows into an adult or a scruffy form depending on care.">
 <meta name="theme-color" content="#ffe9dc">
 <meta name="description" content="Raise your own Puffling, a tiny pixel pet.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -69,6 +69,13 @@
     <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="icon-btn" id="closeSheet" aria-label="Close">✕</button></div>
     <div id="sheetBody"></div>
   </div>
+</div>
+
+<div id="scanner" class="scanner" hidden>
+  <video id="scanVideo" playsinline muted autoplay></video>
+  <div class="scan-frame" aria-hidden="true"></div>
+  <p id="scanMsg" class="scan-msg"></p>
+  <button class="btn" id="scanCancel">Cancel</button>
 </div>
 
 <div id="toast" class="toast" hidden></div>

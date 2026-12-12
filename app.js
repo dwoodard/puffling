@@ -18,6 +18,7 @@
   const TRICKS = { roll: 'Roll over', dead: 'Play dead' };
   const STAGE_LABEL = { egg: 'Egg', baby: 'Baby', adult: 'Adult', scruffy: 'Scruffy' };
   const KEY = 'puffling.save.v1';
+  const PLAYDATE_MS = 15 * MIN;    // a playdate code only works this long after it is shown
 
   // Foods. Feeding the same rare food on every day of the baby stage reveals a rare coat.
   // Each species also has one favorite food that unlocks its own signature coat.
@@ -33,6 +34,9 @@
     chili:      { e: '🌶️', n: 'Chili pepper',  hunger: 22, fun: 6, hint: 'fiery', msg: 'Spicy! 🔥' },
     bamboo:     { e: '🎋', n: 'Bamboo',        hunger: 30, fun: 6, hint: 'jade green' },
     honey:      { e: '🍯', n: 'Honey',         hunger: 24, fun: 6, hint: 'rainbow' },
+    snowcone:   { e: '🍧', n: 'Snow cone',     hunger: 20, fun: 7, hint: 'shimmery aurora', msg: 'Brain freeze! ❄️' },
+    melon:      { e: '🍈', n: 'Moon melon',    hunger: 28, fun: 6, hint: 'glowing' },
+    mushroom:   { e: '🍄', n: 'Mushroom',      hunger: 28, fun: 6, hint: 'sparkly crystal' },
   };
   const MENU = ['apple', 'blueberry', 'strawberry', 'lemon'];
 
@@ -54,7 +58,7 @@
 
   function newEgg(species) {
     return {
-      name: '', species, coat: pick(normalCoats(species)), adultCoat: null, stage: 'egg', age: 0,
+      id: Math.random().toString(36).slice(2, 10), name: '', species, coat: pick(normalCoats(species)), adultCoat: null, stage: 'egg', age: 0,
       stats: { hunger: 80, energy: 80, hygiene: 85, fun: 75 },
       asleep: false, care: { sum: 0, time: 0 }, tricks: { roll: 0, dead: 0 }, foods: {},
       last: Date.now(), born: Date.now(),
@@ -79,6 +83,7 @@
       if (p.stage === 'baby') p.age = Math.min(p.age, BABY_MS - HOUR);  // babies now grow over days
     }
     state.friends = (state.friends || []).map((f) => f.sp ? f : { n: f.n, sp: 'puffling', c: f.v || 'mint', s: f.s });
+    if (state.pet && !state.pet.id) state.pet.id = Math.random().toString(36).slice(2, 10);
     if (state.pet) note2book(state.pet.species, state.pet.coat);
     state.v = 2;
   }
@@ -237,6 +242,13 @@
       const f = action.friend;
       drawSprite(file, `${prefix}_visit`, action.start, now, 14, y, false);
       drawSprite(coatFile(f.sp, f.c), `${f.s}_visit`, action.start - 500, now, 50, y, true);
+      if (action.playdate) {
+        const k = (now - action.start) / 1000;
+        for (let i = 0; i < 3; i++) {
+          const t = (k * 0.7 + i / 3) % 1;
+          drawHeart(Math.round(45 + Math.sin((t + i) * 6) * 4), Math.round(42 - t * 34));
+        }
+      }
     } else if (action) {
       let x = 32, flip = false;
       if (action.path) ({ x, flip } = action.path((now - action.start) / (action.until - action.start)));
@@ -247,6 +259,11 @@
       drawSprite(file, `${prefix}_${mood()}`, 0, now, 32, y, false);
     }
     if (p.asleep && !action) { ctx.fillStyle = 'rgba(25, 20, 70, 0.45)'; ctx.fillRect(0, 0, SW, SH); }
+  }
+
+  function drawHeart(x, y) {
+    ctx.fillStyle = '#f04262';
+    for (const [dx, dy, w] of [[0, 0, 2], [3, 0, 2], [0, 1, 5], [1, 2, 3], [2, 3, 1]]) ctx.fillRect(x + dx, y + dy, w, 1);
   }
 
   // ---------- life events ----------
@@ -501,28 +518,27 @@
     });
   }
 
-  function friendLink() {
-    const p = state.pet;
-    const base = location.href.split('#')[0];
-    const s = p.stage === 'egg' ? 'baby' : p.stage;
-    return `${base}#friend=${enc({ n: p.name, sp: p.species, c: s === 'adult' && p.adultCoat ? p.adultCoat : p.coat, s })}`;
-  }
-
   function openVisit() {
     const rows = state.friends.map((f, i) => `<div class="row"><canvas width="32" height="32" data-thumb="${i}"></canvas>
-      <div class="grow"><strong>${esc(f.n)}</strong><div class="sub">${esc(STAGE_LABEL[f.s] || '')} ${esc((SP()[f.sp] || {}).name || '')}</div></div>
+      <div class="grow"><strong>${esc(f.n)}</strong><div class="sub">${esc(STAGE_LABEL[f.s] || '')} ${esc((SP()[f.sp] || {}).name || '')}${f.h ? ` · ❤️ ${f.h}` : ''}</div></div>
       <button class="btn primary" data-visit="${i}">Visit</button></div>`).join('');
-    openSheet('Visit a friend', `${rows}
+    openSheet('Visit a friend', `
+      <h3>Playdate (when you're together)</h3>
+      <p class="small">Show your code, or scan your friend's. A playdate gives a big happiness boost and a friendship heart ❤️.</p>
+      <div class="seg"><button class="btn" id="showCode">📱 Show my code</button><button class="btn" id="scanCode">📷 Scan code</button></div>
+      <h3>Friends</h3>${rows}
       <h3>Add friends</h3>
       <p class="small">Send your pet's link to a friend (AirDrop works great when you're together). When they open it, your pet shows up in their friend list.</p>
       <button class="btn" id="share">💌 Share ${esc(state.pet.name)}'s link</button>`, (b) => {
       b.querySelectorAll('[data-visit]').forEach((el) => { el.onclick = () => doVisit(+el.dataset.visit); });
+      b.querySelector('#showCode').onclick = openMyCode;
+      b.querySelector('#scanCode').onclick = openScanner;
       b.querySelectorAll('[data-thumb]').forEach((c) => {
         const f = state.friends[+c.dataset.thumb];
         thumb(c, coatFile(f.sp, f.c), `${f.s}_idle`);
       });
       b.querySelector('#share').onclick = async () => {
-        const url = friendLink(), text = `Come meet ${state.pet.name}, my ${SP()[state.pet.species].name}!`;
+        const url = codeFor(state.pet, false), text = `Come meet ${state.pet.name}, my ${SP()[state.pet.species].name}!`;
         try {
           if (navigator.share) { await navigator.share({ title: 'Puffling', text, url }); return; }
         } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -671,23 +687,128 @@
   addEventListener('hashchange', () => { readFriendLink(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { tick(); save(); } else { tick(); syncUI(); } });
 
-  // friend links: #friend=<code>
-  function readFriendLink() {
-    const m = location.hash.match(/friend=([\w-]+)/);
-    if (!m) return;
+  // Friend codes travel in links and QR codes as #friend=<code>. Returns { f, t } or null.
+  function parseFriend(text) {
+    const m = String(text).match(/friend=([\w-]+)/);
+    if (!m) return null;
     try {
       let f = dec(m[1]);
       if (f && !f.sp && f.v) f = { n: f.n, sp: 'puffling', c: f.v, s: f.s };   // links from v1
-      if (f && f.n && SP()[f.sp] && SP()[f.sp].coats[f.c] && ['baby', 'adult', 'scruffy'].includes(f.s)) {
-        f = { n: String(f.n).slice(0, 16), sp: f.sp, c: f.c, s: f.s };
-        const i = state.friends.findIndex((x) => x.n === f.n && x.sp === f.sp);
-        if (i >= 0) state.friends[i] = f; else state.friends.push(f);
-        save();
-        setTimeout(() => toast(`${f.n} is now your friend! Visit them from 💌`, 3500), 600);
-      }
-    } catch { /* ignore bad links */ }
+      if (!(f && f.n && SP()[f.sp] && SP()[f.sp].coats[f.c] && ['baby', 'adult', 'scruffy'].includes(f.s))) return null;
+      const out = { n: String(f.n).slice(0, 16), sp: f.sp, c: f.c, s: f.s };
+      if (typeof f.i === 'string') out.i = f.i.slice(0, 12);
+      return { f: out, t: typeof f.t === 'number' ? f.t : 0 };
+    } catch { return null; }
+  }
+  function addFriend(f) {
+    if (state.pet && f.i && f.i === state.pet.id) return null;   // that's me
+    const i = state.friends.findIndex((x) => (f.i && x.i === f.i) || (x.n === f.n && x.sp === f.sp));
+    if (i >= 0) { state.friends[i] = { ...state.friends[i], ...f }; save(); return state.friends[i]; }
+    state.friends.push(f); save();
+    return f;
+  }
+  function readFriendLink() {
+    if (!/friend=/.test(location.hash)) return;
+    const got = parseFriend(location.hash);
+    if (got && addFriend(got.f)) setTimeout(() => toast(`${got.f.n} is now your friend! Visit them from 💌`, 3500), 600);
     history.replaceState(null, '', location.href.split('#')[0]);
   }
+
+  // ---------- QR playdates ----------
+  const scripts = {};
+  const loadScript = (src) => scripts[src] || (scripts[src] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete scripts[src]; rej(new Error(src)); };
+    document.head.appendChild(s);
+  }));
+
+  function codeFor(p, withTime) {
+    const s = p.stage === 'egg' ? 'baby' : p.stage;
+    const o = { n: p.name, sp: p.species, c: s === 'adult' && p.adultCoat ? p.adultCoat : p.coat, s, i: p.id };
+    if (withTime) o.t = Date.now();
+    return `${location.href.split('#')[0]}#friend=${enc(o)}`;
+  }
+
+  async function openMyCode() {
+    try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
+    const qr = window.qrcode(0, 'M'); qr.addData(codeFor(state.pet, true)); qr.make();
+    const n = qr.getModuleCount(), q = 4, size = n + q * 2;
+    openSheet(`${state.pet.name}'s playdate code`, `
+      <div class="qr-wrap"><canvas id="qrc" width="${size}" height="${size}" aria-label="Playdate QR code"></canvas></div>
+      <p class="small center">On your friend's phone: open Puffling, tap 💌 Visit, then 📷 Scan code. This code works for 15 minutes.</p>
+      <button class="btn primary" id="scanBack">📷 Now scan their code</button>`, (b) => {
+      const c = b.querySelector('#qrc').getContext('2d');
+      c.fillStyle = '#fff'; c.fillRect(0, 0, size, size); c.fillStyle = '#000';
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(k + q, r + q, 1, 1);
+      b.querySelector('#scanBack').onclick = openScanner;
+    });
+  }
+
+  let scan = null;   // { stream, timer }
+  async function openScanner() {
+    closeSheet();
+    const ov = $('scanner'), video = $('scanVideo'), msg = $('scanMsg');
+    msg.textContent = "Point the camera at your friend's playdate code";
+    ov.hidden = false;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      msg.textContent = "This browser can't use the camera. Ask your friend to share their link instead.";
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    } catch (e) {
+      msg.textContent = 'The camera is blocked. Allow camera access for Puffling in your phone settings, then try again.';
+      return;
+    }
+    scan = { stream, timer: 0 };
+    video.srcObject = stream;
+    try { await video.play(); } catch {}
+    try { await loadScript('vendor/jsqr.min.js'); } catch { msg.textContent = 'Could not load the scanner. Check your connection.'; return; }
+    const cv = document.createElement('canvas'), cx2 = cv.getContext('2d');
+    let warned = false;
+    const look = () => {
+      if (!scan) return;
+      if (video.readyState >= 2 && video.videoWidth) {
+        const k = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
+        cv.width = Math.round(video.videoWidth * k); cv.height = Math.round(video.videoHeight * k);
+        cx2.drawImage(video, 0, 0, cv.width, cv.height);
+        const img = cx2.getImageData(0, 0, cv.width, cv.height);
+        const hit = window.jsQR(img.data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+        if (hit && hit.data) {
+          const got = parseFriend(hit.data);
+          if (got) { stopScanner(); gotPlaydate(got); return; }
+          if (!warned) { msg.textContent = "That's not a Puffling playdate code."; warned = true; }
+        }
+      }
+      scan.timer = setTimeout(look, 180);
+    };
+    look();
+  }
+  function stopScanner() {
+    if (scan) { clearTimeout(scan.timer); scan.stream.getTracks().forEach((t) => t.stop()); scan = null; }
+    $('scanVideo').srcObject = null;
+    $('scanner').hidden = true;
+  }
+
+  function gotPlaydate({ f, t }) {
+    const p = state.pet;
+    const friend = addFriend(f);
+    if (!friend) return toast("That's your own code! Scan your friend's code instead.");
+    if (!t || Math.abs(Date.now() - t) > PLAYDATE_MS) {
+      return toast(`${f.n} is now your friend. That code is old, so ask them to show a fresh one for a playdate.`, 4000);
+    }
+    tick();
+    p.asleep = false;
+    bump({ fun: 35, energy: -5, hunger: -4 });
+    friend.h = (friend.h || 0) + 1;
+    save(); syncUI();
+    play('visit', 5200, {
+      friend, playdate: true, msg: `Playdate with ${friend.n}! ❤️ ${friend.h}`,
+      onEnd: () => openSheet('Your turn!', `<p class="small">Show your code so ${esc(friend.n)} gets a playdate too.</p>
+        <button class="btn primary" id="myCode">📱 Show my code</button>`, (b) => { b.querySelector('#myCode').onclick = openMyCode; }),
+    });
+  }
+  $('scanCancel').onclick = stopScanner;
 
   // ---------- boot ----------
   async function boot() {

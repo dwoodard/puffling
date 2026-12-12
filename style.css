@@ -104,3 +104,13 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .coat.signature { border-color: #ffd36b; background: linear-gradient(#fff9e8, var(--card)); }
 @media (prefers-color-scheme: dark) { .coat.signature { background: var(--card); } }
 .coat .clue { position: absolute; top: 4px; right: 5px; font-size: 13px; }
+
+.seg .btn { flex: 1; font-size: 14px; }
+.qr-wrap { background: #fff; border-radius: 18px; padding: 14px; margin: 4px auto 10px; max-width: 290px; }
+.qr-wrap canvas { width: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.center { text-align: center; }
+.scanner { position: fixed; inset: 0; background: #000; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 20px calc(env(safe-area-inset-bottom) + 24px); }
+.scanner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-frame { position: absolute; top: 50%; left: 50%; width: 64vmin; height: 64vmin; transform: translate(-50%, -55%); border: 4px solid rgba(255,255,255,.9); border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35); }
+.scan-msg { position: relative; color: #fff; text-align: center; font-weight: 600; margin: 0 0 14px; text-shadow: 0 1px 3px #000; max-width: 340px; }
+.scanner .btn { position: relative; max-width: 340px; }
