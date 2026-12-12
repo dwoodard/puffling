@@ -1,0 +1,46 @@
+# Puffling
+
+A tiny pixel pet you raise on your phone. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
+
+## Put it on GitHub Pages
+
+1. Create a repo (for example `puffling`) and push these files to the `main` branch.
+2. In the repo, go to **Settings → Pages**, set **Source** to "Deploy from a branch", pick `main` and `/ (root)`, and save.
+3. After a minute it's live at `https://<your-username>.github.io/puffling/`.
+
+All paths are relative, so it works from a subfolder like that.
+
+## Playing on a phone
+
+- **iPhone:** open the link in Safari, tap **Share → Add to Home Screen**, then open it from the Home Screen icon.
+- **Android:** open in Chrome and tap **Install app** (or the Install link in the game).
+
+Install it before the egg hatches. On iPhone, the Home Screen app keeps its own save, separate from Safari's. Home Screen apps are also exempt from Safari's rule that clears a site's data after 7 days without a visit.
+
+## How it works
+
+| File | What it does |
+|---|---|
+| `index.html`, `style.css` | Layout and UI |
+| `app.js` | Game logic: stats, moods, actions, tricks, growing up, saving |
+| `sw.js` | Offline support (caches the app after the first visit) |
+| `manifest.webmanifest`, `icons/` | Makes it installable |
+| `sprites/` | Sprite sheets (coral, mint, lavender) and `puffling.json` (where each animation is on the sheet) |
+
+- **Saving:** `localStorage`, key `puffling.save.v1`. Saved every 5 seconds and whenever the app is closed.
+- **Time away:** stats are calculated from the time passed since the last visit, capped at 48 hours.
+- **Growing up:** a baby grows up after 12 game hours. If its average wellness (the mean of the four stats) was 50 or higher, it becomes an **Adult**. Otherwise it becomes a **Scruffy**.
+- **Friends:** a friend link carries just the pet's name, color and stage in the URL (`#friend=...`). Opening it adds that pet to your friend list.
+- **Backup:** Settings → Copy backup code / Restore from code.
+- **Test speed:** Settings → 60× or 600× to fast-forward time while testing.
+
+Tuning numbers (decay rates, hatch time, growing-up time) are at the top of `app.js`.
+
+## Updating
+
+Change `VERSION` in `sw.js` (for example `puffling-v2`) whenever you deploy. Otherwise installed phones keep showing the cached old version.
+
+## Not possible without a server
+
+- **Push notifications** ("Mochi is hungry!") need a small backend to send them.
+- **Live friend visits:** right now a visit uses your friend's pet as it was when they shared the link.

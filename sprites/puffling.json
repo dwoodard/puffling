@@ -1,0 +1,259 @@
+{
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "columns": 4,
+  "rows": 41,
+  "variants": {
+    "coral": "puffling_coral.png",
+    "mint": "puffling_mint.png",
+    "lavender": "puffling_lavender.png"
+  },
+  "animations": {
+    "egg_idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "egg_hatch": {
+      "row": 1,
+      "frames": 4,
+      "fps": 4,
+      "loop": false
+    },
+    "baby_idle": {
+      "row": 2,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "baby_happy": {
+      "row": 3,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "baby_eat": {
+      "row": 4,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "baby_sleep": {
+      "row": 5,
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    },
+    "baby_sad": {
+      "row": 6,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "baby_hungry": {
+      "row": 7,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "baby_playful": {
+      "row": 8,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "baby_dirty": {
+      "row": 9,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "baby_walk": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "baby_trick_roll": {
+      "row": 11,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "baby_trick_dead": {
+      "row": 12,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "baby_bath": {
+      "row": 13,
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    },
+    "baby_visit": {
+      "row": 14,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "adult_idle": {
+      "row": 15,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "adult_happy": {
+      "row": 16,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "adult_eat": {
+      "row": 17,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "adult_sleep": {
+      "row": 18,
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    },
+    "adult_sad": {
+      "row": 19,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "adult_hungry": {
+      "row": 20,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "adult_playful": {
+      "row": 21,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "adult_dirty": {
+      "row": 22,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "adult_walk": {
+      "row": 23,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "adult_trick_roll": {
+      "row": 24,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "adult_trick_dead": {
+      "row": 25,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "adult_bath": {
+      "row": 26,
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    },
+    "adult_visit": {
+      "row": 27,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "scruffy_idle": {
+      "row": 28,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "scruffy_happy": {
+      "row": 29,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "scruffy_eat": {
+      "row": 30,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "scruffy_sleep": {
+      "row": 31,
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    },
+    "scruffy_sad": {
+      "row": 32,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "scruffy_hungry": {
+      "row": 33,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "scruffy_playful": {
+      "row": 34,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "scruffy_dirty": {
+      "row": 35,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "scruffy_walk": {
+      "row": 36,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "scruffy_trick_roll": {
+      "row": 37,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "scruffy_trick_dead": {
+      "row": 38,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "scruffy_bath": {
+      "row": 39,
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    },
+    "scruffy_visit": {
+      "row": 40,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    }
+  }
+}
