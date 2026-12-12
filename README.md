@@ -48,7 +48,7 @@ Install it before the egg hatches. On iPhone, the Home Screen app keeps its own 
   - 🫐 Blueberries → Blueberry, 🍓 Strawberry → Rosy, 🍋 Lemon → Sunny (every species)
   - Each species' favorite food unlocks its super-rare signature coat: Puffling ⭐ Starry Night, Dog 🍪 Cookies & Cream, Cat 🐟 Calico, Bunny 🌸 Blossom, Dragon 🌶️ Ember, Panda 🎋 Jade, Fairy 🍯 Rainbow, Cloudlet 🍧 Aurora, Lanternmoth 🍈 Glowbug, Pebblepup 🍄 Geode, Penguin 🦐 Iceberg, Hummingbird 🌺 Jewel, Guinea Pig 🥬 Tricolor
   - If more than one food qualifies, the one fed most often wins. The **Pet Book** shows every coat discovered on this device.
-- **House:** each pet gets its own room (up to `MAX_ROOMS`, 6). The 🏠 button shows the house, which grows a floor for every two rooms. All pets keep living while you're in another room. Awake housemates can play together. Each pet's room matches its habitat (`HABITATS` in `app.js`: a snowy den for penguins, a cave for dragons, a hutch for guinea pigs…), and any habitat can be picked in the pet's profile. `FREE_ROOMS` in `app.js` is where a paid room extension would plug in.
+- **House:** each pet gets its own room: 4 to start, up to 8 with room packs or a membership (`BASE_ROOMS`, `MAX_ROOMS`, `maxRooms()`). The 🏠 button shows the house, which grows a floor for every two rooms. All pets keep living while you're in another room. Awake housemates can play together. Each pet's room matches its habitat (`HABITATS` in `app.js`: a snowy den for penguins, a cave for dragons, a hutch for guinea pigs…), and any habitat can be picked in the pet's profile. `FREE_ROOMS` in `app.js` is where a paid room extension would plug in.
 - **Pet profile:** tap the pet's name at the top for rename, room style, Grandma's House, gift eggs and the Meadow.
 - **Grandma's House:** send a pet away for 1, 3 or 7 game days. Time stands still there (no hunger, no growing), and the pet comes home with its stats topped up. Pick up early any time.
 - **The Meadow:** a grown-up pet can retire there to free its room. Meadow pets can still be visited and brought home when a room is free.
@@ -58,6 +58,8 @@ Install it before the egg hatches. On iPhone, the Home Screen app keeps its own 
 - **Friends:** a friend link carries just the pet's name, species, coat, stage and a random pet id in the URL (`#friend=...`). Opening it adds that pet to your friend list.
 - **QR playdates:** Visit → Show my code puts the same info in a QR code plus the time it was shown. A friend scans it with Visit → Scan code (in-app camera, works in the installed app). Codes newer than 15 minutes count as a playdate: big fun boost and a friendship heart. Older codes just add the friend. No server is involved.
 - **Backup:** Settings → Copy backup code / Restore from code.
+- **Hatch certificate:** shows when an egg hatches; open it again from the pet's profile or the Pet Book. Each pet has likes and dislikes (snacks, rooms); disliked rooms make fun drop faster.
+- **Secret pets in the store apps:** an egg code for a secret pet (or the owner pass) downloads it from the website and keeps it on the phone (`importChars` in `app.js`).
 - **Touch play:** drag left/right to walk, swipe up to jump, hold for a cuddle, rub for a belly rub, flick the ball to play fetch, and drag food to your pet.
 - **Playdate games:** pick 💃 Dance party or 🙈 Hide and seek on the QR code screen (or on the visit bar). Both phones play the same game from the shared start time.
 - **Test speed (owner pass only):** Settings → 60× or 600× to fast-forward time while testing.
@@ -97,7 +99,7 @@ Change `VERSION` in `play/sw.js` (for example `puffling-play-v9`) whenever you d
 
 ## Memberships, packs and codes
 
-- Plans and packs (with prices and perks) are in `play/config.js`: Family membership, Classroom membership, Room extension, Deluxe furniture, Season pass.
+- Plans and packs (with prices and perks) are in `play/config.js`: Family membership (shareable with up to 6 family phones), Classroom membership (adds school furniture), Room extension (+2), Big house (+4), Deluxe furniture, Season pass.
 - There's no payment provider yet. Everything is unlocked with **signed codes**: `<payload>.<signature>`, signed with the admin's private key and checked in the game with the public key in `config.js`. No server, no accounts, no child data. Codes can be opened as a link (`#redeem=...`), scanned as a QR code, or pasted in Settings → Memberships.
 - Grown-up screens sit behind a parental gate (a multiplication question, or the teacher PIN in classroom mode).
 - **Classroom mode** (Classroom membership): pets' time stops on weekends, a teacher PIN guards settings and the shop, a pet helper of the day rotates through a list of first names (kept only on the device), and the teacher can give the class treats.

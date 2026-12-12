@@ -85,7 +85,7 @@ Every season below has art and releases **automatically** at local midnight on i
 ## 💳 Purchases (RevenueCat, codes, web sales)
 
 - [ ] Create the products in App Store Connect **and** Play Console with these IDs (or change them in `play/config.js` → `store.products`):
-  `puffling.family.monthly`, `puffling.family.yearly`, `puffling.rooms2`, `puffling.deluxe`, `puffling.seasonpass` (and `puffling.classroom.yearly` if Apple asks).
+  `puffling.family.monthly`, `puffling.family.yearly`, `puffling.rooms2`, `puffling.rooms4`, `puffling.deluxe`, `puffling.seasonpass` (and `puffling.classroom.yearly` if Apple asks).
 - [ ] RevenueCat account → project → connect the iOS app and the Android app (store keys).
 - [ ] Entitlements `family`, `classroom`, `rooms2`, `deluxe`; one Current offering with a package per product.
 - [ ] Paste the two **public SDK keys** into `play/config.js` → `store.revenuecat`, then `npx cap sync`.
@@ -162,6 +162,21 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 - [x] Playdate games picked on the QR code screen; also on the visit bar for friend visits and housemates.
 - [ ] Ideas for later: drag the pet into the bath or onto its bed; draw a circle to spin (and "teach" it over a few days); two kids on one tablet each dragging a pet; more playdate games (tag, picnic, high-five).
 - [ ] Test the gestures on the iPhone 7 and an Android phone (especially that swipes don't scroll the page and long-press doesn't pop up a menu).
+
+## 🐣 Certificates, likes and dislikes, rooms, family sharing (added December 12, 2026)
+
+- [x] Hatching shows a "Certificate of Hatching": name, kind, coat, hatch date, personality, home room, loves and doesn't-likes. Open it any time from the pet's profile (tap the card or 📜 Certificate) or by tapping a discovered coat in the Pet Book.
+- [x] Likes and dislikes: favorite food (per kind), one liked and one disliked snack (per pet), favorite room (home), disliked room types by home (night pets: bright rooms; snow pets: hot places; dragons: cold and wet; flyers: cramped spaces; sea pets: dry places…). A disliked room makes fun drop faster and the pet grumbles about it; the home room makes it drop slower. Disliked food still counts toward rare coats but gives a "Bleh!" and no fun.
+- [ ] Let the pet editor set a custom pet's disliked room types (`species.dislikes.rooms` in pets.json already works) and a custom room's traits (`rooms.<key>.traits`).
+- [x] Rooms: everyone starts with 4. Room extension (+2), Big house (+4), family/classroom membership (+2); the house tops out at 8. Families who already had more pets keep them.
+- [ ] Create `puffling.rooms4` (Big house) in both stores and the `rooms4` entitlement in RevenueCat.
+- [x] Family membership codes say "up to 6": the parent's Memberships screen shows the family code as a QR to scan on each family member's phone.
+- [ ] Limits are on the honor system for codes (they're checked offline, so the app can't count phones). The live play server could count phones per family code later.
+- [ ] Apple: turn on Family Sharing for the family subscriptions (up to 6 people, automatic after Restore purchases).
+- [ ] Google Play can't share in-app purchases with family. Until there's a server that issues codes automatically, Android families email for a free family code: set `supportEmail` in `play/config.js`.
+- [x] School furniture for the Classroom membership: school desk, class library, chalkboard and playground slide (each with its own pet activity).
+- [x] Secret pets in the store apps: redeeming an egg code for a secret pet (or an owner pass) downloads that pet from the website once and keeps it on the phone; if the phone ever clears its storage, it downloads it again. Needs the website to stay reachable (see 🔴 hosting).
+- [ ] Apple review risk: code-unlocked content that reviewers can't see can be rejected as a "hidden feature". This is only for your own family's devices, so keep codes for secret pets private and don't mention secret pets in the store listing.
 
 ---
 
