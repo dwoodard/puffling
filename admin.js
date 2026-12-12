@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LEDGER = 'puffling.admin.ledger', KEYSTORE = 'puffling.admin.key';
-  const GAME_URL = new URL('./', location.href).href;
+  const GAME_URL = new URL('play/', location.href).href;
   const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const b64uText = (s) => b64u(new TextEncoder().encode(s));
   const fromB64u = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return atob(s); };
@@ -42,8 +42,8 @@
   $('signout').onclick = () => { sessionStorage.removeItem(KEYSTORE); localStorage.removeItem(KEYSTORE); location.reload(); };
 
   async function loadData() {
-    try { pets = await (await fetch('pets/pets.json')).json(); } catch { pets = { species: {} }; }
-    try { seasons = await (await fetch('seasons.json', { cache: 'no-cache' })).json(); } catch { seasons = { seasons: [] }; }
+    try { pets = await (await fetch('play/pets/pets.json')).json(); } catch { pets = { species: {} }; }
+    try { seasons = await (await fetch('play/seasons.json', { cache: 'no-cache' })).json(); } catch { seasons = { seasons: [] }; }
   }
 
   // ---------- creating codes ----------
@@ -151,10 +151,23 @@
   // ---------- seasons + plans ----------
   function renderSeasons() {
     const drawn = (k) => pets.species[k] ? `✓ ${esc(pets.species[k].name)}` : `<span class="muted">${esc(k)} (needs art)</span>`;
-    const y = new Date().getFullYear(), cyc = (((y - seasons.cycleStart) % 2) + 2) % 2;
-    $('seasons').innerHTML = (seasons.seasons || []).map((s) => `<tr><td>${s.e} ${esc(s.n)}</td><td>${s.start} → ${s.end}</td>
-      ${[0, 1].map((i) => `<td>${(s.years[i] || []).map(drawn).join('<br>')}${i === cyc ? '<br><span class="pill">this year</span>' : ''}</td>`).join('')}
-      <td>${(s.encore || []).map(drawn).join('<br>') || '<span class="muted">none</span>'}</td></tr>`).join('');
+    const now = new Date(), from = new Date(now.getFullYear(), now.getMonth(), 1), to = new Date(now.getFullYear() + 2, now.getMonth(), 1);
+    const rows = [];
+    for (const s of seasons.seasons || []) {
+      const first = s.firstYear || seasons.cycleStart || now.getFullYear();
+      const [sm, sd] = s.start.split('-').map(Number), [em, ed] = s.end.split('-').map(Number);
+      for (let Y = now.getFullYear() - 1; Y <= now.getFullYear() + 2; Y++) {
+        if (Y < first) continue;
+        const start = new Date(Y, sm - 1, sd), end = new Date((em < sm || (em === sm && ed < sd)) ? Y + 1 : Y, em - 1, ed, 23, 59);
+        if (end < from || start >= to) continue;
+        const cyc = (Y - first) % s.years.length;
+        rows.push({ s, start, end, cyc, eggs: [...new Set([...(s.years[cyc] || []), ...(s.encore || [])])], live: now >= start && now <= end });
+      }
+    }
+    rows.sort((a, b) => a.start - b.start);
+    const fmt = (d) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    $('seasons').innerHTML = rows.map((r) => `<tr><td>${r.s.e} ${esc(r.s.n)}${r.live ? '<br><span class="pill">now</span>' : ''}</td>
+      <td>${fmt(r.start)} →<br>${fmt(r.end)}</td><td>Year ${r.cyc + 1}</td><td>${r.eggs.map(drawn).join('<br>')}</td></tr>`).join('');
   }
   function renderPlans() {
     $('plans').innerHTML = Object.values(CFG.plans).map((p) => `<p><strong>${p.e} ${esc(p.n)}</strong> · ${esc(p.price)}<br><span class="muted">${p.perks.map(esc).join(' · ')}</span></p>`).join('')

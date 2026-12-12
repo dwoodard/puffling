@@ -1,0 +1,30 @@
+# Builds a test Android app (debug APK) from the game in /play every time it changes.
+# Download it from the run's "Artifacts" section on GitHub, then open it on an Android phone to install.
+name: Android test build
+on:
+  push:
+    branches: [main]
+    paths: ['play/**', 'native/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx cap sync android
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: puffling-android-test
+          path: native/android/app/build/outputs/apk/debug/app-debug.apk

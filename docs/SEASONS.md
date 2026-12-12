@@ -1,0 +1,38 @@
+# Seasonal pets: the next 24 months
+
+One season at a time, roughly one a month. Each season has two pets in year 1 and two different pets in year 2, then it repeats. Everyone gets **one free seasonal egg per season**; members (and season-pass buyers) get both. A pet a lot of kids love can be added to that season's `encore` list in `play/seasons.json` so it comes back every year.
+
+The schedule lives in `play/seasons.json`. A pet only appears once its art exists, so draw each pair about a month ahead. The admin page shows this same timeline with "needs art" flags.
+
+| Month | Season | Pets | Art |
+|---|---|---|---|
+| Dec 2026 | 🎄 Holiday (year 1) | **Reindeer**, Snow Fox | ✅ both drawn |
+| Jan 2027 | ⛄ Snow Days (year 1) | **Snowpal**, Snowy Owl | ✅ both drawn |
+| Feb 2027 | 💝 Valentine's | Lovebird, Heart Bunny | draw by mid-January |
+| Mar 1–19, 2027 | 🍀 Lucky Days | Lucky Ladybug, Clover Sprite | |
+| Mar 20 – Apr 2027 | 🌷 Spring | Lamb, Chick | |
+| May – mid-Jun 2027 | 🌼 Garden | Bumblebee, Butterfly | |
+| mid-Jun – Aug 2027 | 🌊 Summer | Sea Turtle, Axolotl | |
+| Sep 2027 | 🍎 Back to School | Bookworm, Hedgehog | |
+| Oct 2027 | 🎃 Halloween | Batling, Pumpkit | |
+| Nov 2027 | 🍂 Harvest | Turkey Chick, Red Squirrel | |
+| Dec 2027 | 🎄 Holiday (year 2) | Polar Bear Cub, Gingerbread Pup | |
+| Jan 2028 | ⛄ Snow Days (year 2) | Arctic Hare, Frost Sprite | |
+| Feb 2028 | 💝 Valentine's (year 2) | Honey Bear, Lovebug | |
+| Mar 1–19, 2028 | 🍀 Lucky Days (year 2) | Unicorn Foal, Clover Snail | |
+| Mar 20 – Apr 2028 | 🌷 Spring (year 2) | Duckling, Spring Fawn | |
+| May – mid-Jun 2028 | 🌼 Garden (year 2) | Dragonfly, Snail | |
+| mid-Jun – Aug 2028 | 🌊 Summer (year 2) | Dolphin, Crab | |
+| Sep 2028 | 🍎 Back to School (year 2) | Raccoon, Chipmunk | |
+| Oct 2028 | 🎃 Halloween (year 2) | Ghost Pup, Cornlet | |
+| Nov 2028 | 🍂 Harvest (year 2) | Harvest Mouse, Moose Calf | |
+
+Then December 2028 starts over with year 1 (Reindeer and Snow Fox), plus any encore pets.
+
+## Each new pet needs
+
+1. Art: add it to `tools/make_pets.py` (three normal coats, the three fruit coats, and one signature coat with its special food), run it, and copy `pets/` into `play/pets/`.
+2. In `play/app.js`: its special food in `FOODS` (if new), a habitat in `HABITAT_FOR`, and two boredom activities in `SPECIES_ACTS`.
+3. Bump `VERSION` in `play/sw.js` and add the new PNGs to `ASSETS`.
+
+All pets are original designs. Avoid look-alikes of famous characters (no red-nosed reindeer, no top-hat snowman, no famous bunnies or bears).

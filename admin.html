@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Puffling admin</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="play/style.css">
 <style>
   .admin { max-width: 760px; margin: 0 auto; padding: 18px 14px 60px; }
   .admin h1 { font-size: 24px; margin: 0 0 2px; }
@@ -86,28 +86,28 @@
       <div class="codebox" id="revokedJson"></div>
       <div class="row-actions">
         <button class="btn" id="copyRevoked">📋 Copy</button>
-        <a class="btn" href="https://github.com/dwoodard/puffling/edit/main/revoked.json" target="_blank" rel="noopener">Open revoked.json on GitHub</a>
+        <a class="btn" href="https://github.com/dwoodard/puffling/edit/main/play/revoked.json" target="_blank" rel="noopener">Open revoked.json on GitHub</a>
       </div>
     </section>
 
     <section>
       <h2>❄️ Seasonal eggs</h2>
-      <p class="muted">Year 1 and year 2 take turns, then repeat. Pets in "every year" come back each season. A pet only shows up in the game once its art has been made.</p>
-      <div class="scroll"><table><thead><tr><th>Season</th><th>Dates</th><th>Year 1</th><th>Year 2</th><th>Every year</th></tr></thead><tbody id="seasons"></tbody></table></div>
-      <div class="row-actions"><a class="btn" href="https://github.com/dwoodard/puffling/edit/main/seasons.json" target="_blank" rel="noopener">Edit seasons.json on GitHub</a></div>
+      <p class="muted">The next 24 months. Each season has a year 1 and a year 2 pair of pets, then repeats. Everyone gets one free seasonal egg per season; members get them all. A pet only shows up in the game once its art has been made, so draw the "needs art" pets a month or two ahead.</p>
+      <div class="scroll"><table><thead><tr><th>Season</th><th>Dates</th><th>Cycle</th><th>Eggs</th></tr></thead><tbody id="seasons"></tbody></table></div>
+      <div class="row-actions"><a class="btn" href="https://github.com/dwoodard/puffling/edit/main/play/seasons.json" target="_blank" rel="noopener">Edit seasons.json on GitHub</a></div>
     </section>
 
     <section>
       <h2>💳 Plans and packs</h2>
       <div id="plans"></div>
-      <div class="row-actions"><a class="btn" href="https://github.com/dwoodard/puffling/edit/main/config.js" target="_blank" rel="noopener">Edit prices in config.js</a></div>
+      <div class="row-actions"><a class="btn" href="https://github.com/dwoodard/puffling/edit/main/play/config.js" target="_blank" rel="noopener">Edit prices in config.js</a></div>
     </section>
 
     <button class="btn" id="signout">Sign out</button>
   </div>
 </main>
-<script src="config.js"></script>
-<script src="vendor/qrcode.min.js"></script>
+<script src="play/config.js"></script>
+<script src="play/vendor/qrcode.min.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

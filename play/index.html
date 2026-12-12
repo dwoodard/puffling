@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Puffling</title>
+<meta name="claude:search" content="A Tamagotchi-style virtual pet game with pixel-art sprites: puffling, dog, cat, bunny, dragon, panda, fairy, cloudlet, lanternmoth and pebblepup. Friends scan each other's QR codes for playdates. Hatch an egg, then feed, bathe, play with, walk, teach tricks to and put your pet to bed while its hunger, energy, cleanliness and fun bars change over time. A cozy pixel room scene with buttons below; the pet grows into an adult or a scruffy form depending on care.">
+<meta name="theme-color" content="#ffe9dc">
+<meta name="description" content="Raise your own Puffling, a tiny pixel pet.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Puffling">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <button class="profile-btn" id="openProfile" aria-label="Pet profile">
+      <span id="petName" class="title">Puffling</span>
+      <span id="petStage" class="stage">Egg</span>
+    </button>
+    <div class="top-btns"><button class="coin-btn" id="coins" aria-label="Coins and furniture shop">🪙 0</button><button class="icon-btn" id="openHouse" aria-label="Your house">🏠</button><button class="icon-btn" id="openSettings" aria-label="Settings">⚙️</button></div>
+  </header>
+
+  <nav id="petChips" class="chips" hidden aria-label="Your pets"></nav>
+  <p id="helper" class="helper" hidden></p>
+
+  <div id="installHint" class="hint" hidden>
+    <strong>Keep your pet safe:</strong> <span id="hintLead"></span>
+    <span id="installHow"></span>
+    <button id="installBtn" class="link-btn" hidden>Install</button>
+    <button id="dismissHint" class="link-btn">Later</button>
+  </div>
+
+  <section class="scene-card">
+    <canvas id="scene" width="96" height="64" aria-label="Your pet"></canvas>
+    <p id="status" class="status" aria-live="polite">…</p>
+  </section>
+
+  <section id="eggPanel" class="egg-panel" hidden>
+    <p>Your egg is warming up. Tap it to give it a wiggle!</p>
+    <div class="bar big"><span id="eggBar"></span></div>
+  </section>
+
+  <section id="petPanel" hidden>
+    <div class="stats">
+      <div class="stat"><label>Hunger</label><div class="bar"><span id="bar-hunger"></span></div></div>
+      <div class="stat"><label>Energy</label><div class="bar"><span id="bar-energy"></span></div></div>
+      <div class="stat"><label>Clean</label><div class="bar"><span id="bar-hygiene"></span></div></div>
+      <div class="stat"><label>Fun</label><div class="bar"><span id="bar-fun"></span></div></div>
+    </div>
+    <p id="growth" class="growth"></p>
+    <div class="actions" id="actionsGrid">
+      <button data-act="feed"><span>🍓</span>Feed</button>
+      <button data-act="bath"><span>🛁</span>Bath</button>
+      <button data-act="play"><span>🎾</span>Play</button>
+      <button data-act="walk"><span>🌳</span>Walk</button>
+      <button data-act="tricks"><span>⭐</span>Tricks</button>
+      <button data-act="visit"><span>💌</span>Visit</button>
+      <button data-act="sleep" id="sleepBtn"><span>🌙</span>Sleep</button>
+      <button data-act="book"><span>📖</span>Book</button>
+    </div>
+    <div class="visit-bar" id="visitBar" hidden>
+      <button data-vmode="hang"><span>🛋️</span>Hang out</button>
+      <button data-vmode="play"><span>🎾</span>Play</button>
+      <button data-vmode="tricks"><span>⭐</span>Tricks</button>
+      <button id="endVisit"><span>👋</span>Goodbye</button>
+    </div>
+  </section>
+</main>
+
+<div id="sheetWrap" class="sheet-wrap" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="icon-btn" id="closeSheet" aria-label="Close">✕</button></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="scanner" class="scanner" hidden>
+  <video id="scanVideo" playsinline muted autoplay></video>
+  <div class="scan-frame" aria-hidden="true"></div>
+  <p id="scanMsg" class="scan-msg"></p>
+  <button class="btn" id="scanCancel">Cancel</button>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="config.js"></script>
+<script src="ads.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

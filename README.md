@@ -1,6 +1,18 @@
 # Puffling
 
-Tiny pixel pets you raise on your phone. Seasonal pets: Snow Fox and Snowy Owl (winter, year 1). Classic pets: Dog, Cat, Bunny, Guinea Pig. Wild friends: Panda, Penguin, Hummingbird. Magical pets: Puffling, Dragon, Fairy, and three originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
+Tiny pixel pets you raise on your phone. Seasonal pets so far: Reindeer and Snow Fox (December), Snowpal and Snowy Owl (January). Classic pets: Dog, Cat, Bunny, Guinea Pig. Wild friends: Panda, Penguin, Hummingbird. Magical pets: Puffling, Dragon, Fairy, and three originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
+
+## What's where
+
+| Folder | What it is |
+|---|---|
+| `/` | The website: `index.html` (landing page), `privacy.html`, `admin.html` + `admin.js` |
+| `/play` | The game itself (this is what the phone apps contain). Its own service worker and manifest |
+| `/native` | App Store and Google Play projects (Capacitor 8). See `docs/APP-STORES.md` |
+| `/docs` | `APP-STORES.md` (store checklist, purchases, reward videos) and `SEASONS.md` (the 24-month pet plan) |
+| `/tools` | `make_pets.py`, the pixel-art generator |
+
+Live: website `https://dwoodard.github.io/puffling/`, game `https://dwoodard.github.io/puffling/play/`. The game used to be at the top level. Old links, QR codes and Home Screen icons are sent on to `/play/`, and the old service worker (`/sw.js`) now only cleans itself up. Saves are kept, since they live in the same site's storage.
 
 ## Put it on GitHub Pages
 
@@ -52,7 +64,7 @@ Tuning numbers (decay rates, hatch time, growing-up time) are at the top of `app
 
 ## Updating
 
-Change `VERSION` in `sw.js` (for example `puffling-v2`) whenever you deploy. Otherwise installed phones keep showing the cached old version.
+Change `VERSION` in `play/sw.js` (for example `puffling-play-v9`) whenever you deploy, and list any new files in `ASSETS`. Otherwise installed phones keep showing the cached old version. Then run `npx cap sync` in `/native` before building the phone apps.
 
 ## Not possible without a server
 
@@ -70,22 +82,27 @@ Change `VERSION` in `sw.js` (for example `puffling-v2`) whenever you deploy. Oth
 - Pets earn coins from care (feeding, baths, play, walks, tricks, visits, playdates), up to 80 a day, plus bonuses for hatching and growing up.
 - The 🪙 button opens the furniture shop. Furniture is placed per room from the pet's profile (left or right side) and adds activities: beanbag snuggle naps, a nest tree for flyers, a splash pool, a play tunnel, a moon lamp, a treasure hoard for dragons… Sleeping pets curl up on a beanbag, canopy bed, nest or hoard. The catalog is in `config.js`.
 
+## Computer job
+
+- In the Tricks sheet, **💻 Work on the computer**: the pet types away at a little laptop and earns coins. 3 jobs a day, 5 coins each (members always get 15). These coins don't count toward the daily care limit.
+- In the app store builds, a grown-up can allow an optional reward video (30 seconds or less, kid-safe network, always skippable) that raises the job to 15 coins. Off by default; members never see them; the web version never shows ads. Settings in `ads` in `play/config.js`; the bridge is `play/ads.js`. Try the flow with a pretend video at `play/?adtest=1`. Rules and setup: `docs/APP-STORES.md`.
+
 ## Seasonal eggs
 
-- `seasons.json` lists each season's dates and two lists of pets: year 1 and year 2 take turns, then repeat (`cycleStart` is year 1). Pets in `encore` come back every year.
+- `play/seasons.json` lists each season's dates, its `firstYear`, and two lists of pets: year 1 and year 2 take turns, then repeat. Pets in `encore` come back every year. The 24-month plan is in `docs/SEASONS.md`.
 - Everyone gets **one free seasonal egg per season**. Members (or a Season pass) can hatch them all. Seasonal pets you hatched are yours forever.
-- A pet only appears once its art exists: add it to `SPECIES` and `GROUPS` (group `seasonal`) in `tools/make_pets.py`, run it, and add its key to the season in `seasons.json`.
+- A pet only appears once its art exists: add it to `SPECIES` and `GROUPS` (group `seasonal`) in `tools/make_pets.py`, run it, and add its key to the season in `play/seasons.json`.
 
 ## Memberships, packs and codes
 
-- Plans and packs (with prices and perks) are in `config.js`: Family membership, Classroom membership, Room extension, Deluxe furniture, Season pass.
+- Plans and packs (with prices and perks) are in `play/config.js`: Family membership, Classroom membership, Room extension, Deluxe furniture, Season pass.
 - There's no payment provider yet. Everything is unlocked with **signed codes**: `<payload>.<signature>`, signed with the admin's private key and checked in the game with the public key in `config.js`. No server, no accounts, no child data. Codes can be opened as a link (`#redeem=...`), scanned as a QR code, or pasted in Settings → Memberships.
 - Grown-up screens sit behind a parental gate (a multiplication question, or the teacher PIN in classroom mode).
 - **Classroom mode** (Classroom membership): pets' time stops on weekends, a teacher PIN guards settings and the shop, a pet helper of the day rotates through a list of first names (kept only on the device), and the teacher can give the class treats.
-- To turn off a code (refund, leak), add its id to `revoked.json`. Games check it each time they open online.
+- To turn off a code (refund, leak), add its id to `play/revoked.json`. Games check it each time they open online.
 
 ## Admin page
 
-`admin.html` is the admin page (not linked from the game). Admins are listed in `config.js` (`admins`). Signing in needs an admin email **and the admin key**. The key is what actually protects it: it signs every code. Keep it in a password manager; never commit it. From the admin page you can create codes for memberships, packs, coins, eggs and furniture (shown as a link, QR code and email draft), keep a ledger (backup/restore, CSV export), revoke codes, and see the seasonal schedule.
+`admin.html` is the admin page (not linked from the game). Admins are listed in `play/config.js` (`admins`). Signing in needs an admin email **and the admin key**. The key is what actually protects it: it signs every code. Keep it in a password manager; never commit it. From the admin page you can create codes for memberships, packs, coins, eggs and furniture (shown as a link, QR code and email draft), keep a ledger (backup/restore, CSV export), revoke codes, and see the next 24 months of seasonal eggs.
 
 **Next step for real payments:** a small Laravel + Filament app (Stripe checkout on the web, App Store / Google Play purchases in the native apps) that creates these same signed codes automatically and emails them, with Filament as the admin panel. The game wouldn't need to change.

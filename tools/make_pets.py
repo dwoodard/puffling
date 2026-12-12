@@ -255,6 +255,22 @@ SPECIES.update({
                      signature=("moonlit", "Moonlit", mkpal((64, 70, 128), belly=(196, 204, 240)), "stars")),
 })
 
+SPECIES.update({
+    # December, year 1
+    "reindeer": dict(name="Reindeer", ears="antlers", tail="puff", nose="dog", egg=(196, 150, 110), special="carrot",
+                     coats={"tundra": ("Tundra", mkpal((168, 118, 82), belly=(240, 226, 204), horn=(226, 196, 150))),
+                            "frosted": ("Frosted", mkpal((206, 200, 196), belly=(250, 248, 244), horn=(236, 214, 178))),
+                            "chestnut": ("Chestnut", mkpal((134, 86, 60), belly=(226, 204, 178), horn=(214, 182, 136)))},
+                     signature=("snowflake", "Snowflake", mkpal((214, 228, 246), belly=(250, 252, 255), horn=(250, 240, 214)), "snowflakes")),
+    # January, year 1 (an original snowman: scarf and carrot nose, no hat)
+    "snowpal": dict(name="Snowpal", ears=None, tail=None, wings="sticks", nose="carrot", feet=False, scarf=True, buttons=True,
+                    egg=(226, 236, 248), special="icecream",
+                    coats={"classic": ("Red Scarf", mkpal((248, 250, 255), belly=(255, 255, 255), scarf=(220, 60, 70))),
+                           "bluebell": ("Blue Scarf", mkpal((246, 249, 255), belly=(255, 255, 255), scarf=(70, 120, 220))),
+                           "minty": ("Green Scarf", mkpal((246, 250, 248), belly=(255, 255, 255), scarf=(60, 160, 110)))},
+                    signature=("glitter", "Glitter Snow", mkpal((236, 232, 255), belly=(250, 248, 255), scarf=(180, 120, 230)), "frost")),
+})
+
 RARE = {"blueberry": ("Blueberry", (88, 124, 238)), "strawberry": ("Rosy", (255, 108, 150)), "lemon": ("Sunny", (250, 204, 60))}
 
 CUR = {"sp": SPECIES["puffling"], "pattern": None}
@@ -266,6 +282,14 @@ SPOT = (94, 64, 52)
 
 def darker(c, k=0.85):
     return tuple(int(v * k) for v in c)
+
+
+def seg_d(x, y, a, b):
+    px, py = x + 0.5, y + 0.5
+    ax, ay = a; bx, by = b
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy or 1)))
+    return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
 
 
 def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
@@ -310,6 +334,12 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                         C = (cx - rx - 3.2, cy + ry * 0.15); D = (cx - rx * 0.55, cy + ry * 0.15)
                         if in_tri(X, y, A, B, C) or in_tri(X, y, A, C, D):
                             wm[y][x] = True; wp[y][x] = "rib" if in_tri(X, y, (A[0], A[1] + 0.6), (B[0] + 0.6, B[1] + 1.4), (C[0] + 0.9, C[1] - 0.6)) and abs((X - A[0]) * (C[1] - A[1]) - (y - A[1]) * (C[0] - A[0])) < 4 else "wing"
+                    elif wings == "sticks":
+                        sh = (cx - rx + 1.0, cy + 0.5)
+                        tip = (cx - rx - (3.0 if big else 2.5), cy - (3.5 if big else 3.0))
+                        twig = ((sh[0] + tip[0]) / 2 - 0.5, (sh[1] + tip[1]) / 2 - 0.5)
+                        if seg_d(X, y, sh, tip) < 0.75 or seg_d(X, y, twig, (twig[0] - 1.5, twig[1] - 2.5)) < 0.7:
+                            wm[y][x] = True; wp[y][x] = "stick"
                     elif wings == "flipper":
                         if in_ell(X, y, cx - rx + 0.2, cy + ry * 0.12, 1.7 if big else 1.3, ry * 0.55):
                             wm[y][x] = True; wp[y][x] = "flip"
@@ -338,7 +368,7 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                             wm[y][x] = True
                             wp[y][x] = "whi" if in_ell(X, y, cx - rx - 2.4, cy - ry * 0.75, 1.0, 0.9) else "wing"
         wc = pal.get("wing", pal["shade"])
-        wcol = {"whi": BASE["white"], "rib": darker(wc, 0.8), "flip": pal["shade"], "blur": mix(pal["body"], (255, 255, 255), 0.55), "spot": pal.get("spot", darker(wc, 0.7)), "eye": mix(pal.get("spot", wc), (255, 255, 255), 0.55)}
+        wcol = {"whi": BASE["white"], "rib": darker(wc, 0.8), "flip": pal["shade"], "stick": (122, 86, 60), "blur": mix(pal["body"], (255, 255, 255), 0.55), "spot": pal.get("spot", darker(wc, 0.7)), "eye": mix(pal.get("spot", wc), (255, 255, 255), 0.55)}
         f.layer(wm, lambda x, y: wcol.get(wp[y][x], wc), O)
 
     # ---------- shapes ----------
@@ -383,6 +413,17 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
     elif ears == "feather":
         for tt in tri_l((cx - 1.2, cy - ry * 0.85), (cx - rx * 0.8, cy - ry - ear_h * 1.05), (cx - rx * 0.3, cy - ry - ear_h * 1.5)):
             back.append(("feather", lambda x, y, tt=tt: in_tri(x, y, *tt)))
+    elif ears == "antlers":
+        h_ = ear_h * (1.7 if big else 1.4)
+        for s_ in (-1, 1):
+            base = (cx + s_ * rx * 0.42, cy - ry * 0.82)
+            top = (cx + s_ * rx * 0.78, cy - ry - h_)
+            mid = ((base[0] + top[0]) / 2, (base[1] + top[1]) / 2)
+            tine1 = (mid[0] + s_ * 2.2, mid[1] - 1.2)
+            tine2 = (mid[0] - s_ * 1.6, mid[1] - 2.4)
+            back.append(("horn", lambda x, y, b=base, t=top, m_=mid, t1=tine1, t2=tine2:
+                         seg_d(x, y, b, t) < 0.8 or seg_d(x, y, m_, t1) < 0.7 or seg_d(x, y, m_, t2) < 0.7))
+            back.append(("ear", lambda x, y, s_=s_: in_ell(x, y, cx + s_ * rx * 0.9, cy - ry * 0.45, 1.8 if big else 1.4, 1.0)))
     elif ears == "petal":
         er = (1.6, 1.2) if big else (1.3, 1.0)
         for s_ in (-1, 1):
@@ -536,6 +577,11 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
         elif pat == "shimmer":
             cols = [(80, 204, 170), (92, 152, 232), (172, 112, 224)]
             return cols[((x + y) // 2 + int((ny + 1) * 3)) % 3] if (x + y) % 2 == 0 else None
+        elif pat == "snowflakes":
+            for (sx, sy) in ((-0.7, -0.3), (0.66, -0.45), (0.6, 0.5), (-0.5, 0.6), (0.05, -0.85)):
+                px, py = int(cx + sx * rx), int(cy + sy * ry)
+                if (x, y) == (px, py) or (big and abs(x - px) + abs(y - py) == 1):
+                    return (255, 255, 255)
         elif pat == "candy":
             if (x + y) % 6 < 2 and abs(ny) < 0.85:
                 return (226, 52, 72)
@@ -561,6 +607,13 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
         pc = pattern_col(x, y, nx, ny, pal["body"])
         if pc is not None:
             return darker(pc, 0.86) if shade else pc
+        if sp.get("scarf"):
+            if abs((y + 0.5) - (m + 3.0)) < (1.3 if big else 1.0):
+                return pal.get("scarf", (220, 60, 70))
+            if int(cx + rx * 0.3) <= x <= int(cx + rx * 0.3) + 1 and m + 3 < y + 0.5 < m + (7.5 if big else 6):
+                return darker(pal.get("scarf", (220, 60, 70)), 0.9)
+        if sp.get("buttons") and x == int(cx) + face_dx and any(y == int(m + 6 + k * 3) for k in range(3)):
+            return (52, 50, 62)
         if sp.get("mask") and in_ell(x, y, cx + face_dx, ey + 1.4, st["eye_dx"] + 2.6, 3.2):
             return pal["belly"]
         if sp.get("gorget") and in_ell(x, y, cx + face_dx, m + (4.6 if big else 3.8), 3.0 if big else 2.2, 1.0):
@@ -699,6 +752,10 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
         f.put(c0, m - 1, BK); f.put(c1, m - 1, BK); f.put(c0, m, BD); f.put(c1, m, BD)
         if big:
             f.put(c0 - 1, m - 1, BK); f.put(c1 + 1, m - 1, BD)
+    elif nose == "carrot":
+        for k in range(0, 4 if big else 3):
+            f.put(c1 + k, m - 1, (244, 132, 44) if k < 2 else (230, 110, 30))
+        f.put(c0, m - 1, (244, 132, 44))
     elif nose == "owlbeak":
         f.put(c0, m - 1, (110, 104, 116)); f.put(c1, m - 1, (110, 104, 116)); f.put(c0, m, (80, 74, 86)) if False else f.put(c1 if face_dx >= 0 else c0, m, (80, 74, 86))
     elif nose == "needle":
@@ -1021,7 +1078,7 @@ def sheet(anims, scale=1):
 
 
 GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'guineapig': 'classic', 'dragon': 'magical',
-          'snowfox': 'seasonal', 'snowyowl': 'seasonal',
+          'snowfox': 'seasonal', 'snowyowl': 'seasonal', 'reindeer': 'seasonal', 'snowpal': 'seasonal',
           'panda': 'wild', 'penguin': 'wild', 'hummingbird': 'wild', 'fairy': 'magical', 'cloudlet': 'magical', 'lanternmoth': 'magical', 'pebblepup': 'magical'}
 CATEGORIES = {"classic": "Classic pets", "wild": "Wild friends", "magical": "Magical pets", "seasonal": "Seasonal eggs"}
 

@@ -3,92 +3,238 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Puffling</title>
-<meta name="claude:search" content="A Tamagotchi-style virtual pet game with pixel-art sprites: puffling, dog, cat, bunny, dragon, panda, fairy, cloudlet, lanternmoth and pebblepup. Friends scan each other's QR codes for playdates. Hatch an egg, then feed, bathe, play with, walk, teach tricks to and put your pet to bed while its hunger, energy, cleanliness and fun bars change over time. A cozy pixel room scene with buttons below; the pet grows into an adult or a scruffy form depending on care.">
+<title>Puffling: a tiny pixel pet</title>
+<meta name="description" content="Puffling is a free pixel pet game for kids. Hatch an egg, raise your pet, discover rare coats, and visit friends with QR playdates. Plays on old and new phones.">
 <meta name="theme-color" content="#ffe9dc">
-<meta name="description" content="Raise your own Puffling, a tiny pixel pet.">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Puffling">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="play/icons/icon-192.png">
+<link rel="apple-touch-icon" href="play/icons/apple-touch-icon.png">
+<meta property="og:title" content="Puffling: a tiny pixel pet">
+<meta property="og:description" content="Hatch, raise and play with a pixel pet. Free, no accounts, plays right in your browser.">
+<meta property="og:image" content="https://dwoodard.github.io/puffling/play/icons/icon-512.png">
+<script>
+  // Old links and the installed app land here: send them straight to the game.
+  (function () {
+    function go() {
+      var h = location.hash;
+      var standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+      if (/^#(friend|egg|redeem)=/.test(h) || standalone) location.replace('play/' + h);
+    }
+    go();
+    window.addEventListener('hashchange', go);
+  })();
+</script>
+<style>
+  :root {
+    --bg: #fff4ec; --card: #ffffff; --ink: #42263a; --muted: #8a7280; --line: #f0dfd2; --accent: #ff8f6b; --mint: #7cc9a6; --sky: #cfe9ff; --sun: #ffe08a;
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  a { color: inherit; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 18px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 14px) 0 6px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; text-decoration: none; }
+  .brand img { width: 36px; height: 36px; border-radius: 10px; image-rendering: pixelated; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 14px 22px; font: inherit; font-weight: 800;
+    text-decoration: none; background: var(--card); color: var(--ink); box-shadow: 0 2px 0 var(--line); cursor: pointer; }
+  .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 3px 0 #e2714f; font-size: 18px; }
+  .btn.small { padding: 9px 16px; font-size: 15px; }
+  .hero { text-align: center; padding: 26px 0 10px; }
+  .hero h1 { font-size: clamp(34px, 7vw, 58px); line-height: 1.05; margin: 8px 0 12px; letter-spacing: -0.02em; }
+  .hero p.lead { font-size: clamp(17px, 2.6vw, 21px); color: var(--muted); max-width: 560px; margin: 0 auto 22px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .note { color: var(--muted); font-size: 14px; margin-top: 12px; }
+  .parade { margin: 26px auto 0; height: 132px; border-radius: 26px; position: relative; overflow: hidden;
+    background: linear-gradient(#cfe9ff 0 64%, #bfe3b4 64% 100%); max-width: 760px; }
+  .parade canvas { position: absolute; bottom: 10px; width: 96px; height: 96px; image-rendering: pixelated; image-rendering: crisp-edges; }
+  section { padding: 34px 0 6px; }
+  h2 { font-size: 28px; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
+  .card .e { font-size: 30px; }
+  .grid.features { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .features .card { padding: 14px; }
+  .features .card p { font-size: 14px; }
+  .card h3 { margin: 6px 0 4px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); line-height: 1.45; }
+  .season { display: flex; gap: 14px; align-items: center; }
+  .season .eggs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .season canvas { width: 64px; height: 64px; image-rendering: pixelated; background: #fff7f0; border-radius: 14px; }
+  .soon { width: 64px; height: 64px; border-radius: 14px; background: #f6ebe3; display: grid; place-items: center; font-size: 24px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 800; background: var(--sun); border-radius: 999px; padding: 2px 9px; margin-left: 6px; }
+  .steps { margin: 0; padding-left: 20px; line-height: 1.7; }
+  .stores { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .store { border: 2px dashed var(--line); border-radius: 14px; padding: 10px 16px; font-weight: 700; color: var(--muted); }
+  .plans .card strong { font-size: 18px; }
+  .price { font-weight: 800; color: var(--accent); margin: 4px 0 8px; }
+  .plans ul { margin: 0; padding-left: 18px; color: var(--muted); line-height: 1.5; }
+  footer { padding: 40px 0 calc(env(safe-area-inset-bottom) + 30px); color: var(--muted); font-size: 14px; text-align: center; }
+  footer a { margin: 0 8px; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1d1720; --card: #29212d; --ink: #f6eaf0; --muted: #b6a5b2; --line: #3b3040; }
+    .season canvas, .soon { background: #332a38; }
+  }
+</style>
 </head>
 <body>
-<main class="app">
+<div class="wrap">
   <header class="top">
-    <button class="profile-btn" id="openProfile" aria-label="Pet profile">
-      <span id="petName" class="title">Puffling</span>
-      <span id="petStage" class="stage">Egg</span>
-    </button>
-    <div class="top-btns"><button class="coin-btn" id="coins" aria-label="Coins and furniture shop">🪙 0</button><button class="icon-btn" id="openHouse" aria-label="Your house">🏠</button><button class="icon-btn" id="openSettings" aria-label="Settings">⚙️</button></div>
+    <a class="brand" href="./"><img src="play/icons/icon-192.png" alt="">Puffling</a>
+    <a class="btn small" href="play/">Play</a>
   </header>
 
-  <nav id="petChips" class="chips" hidden aria-label="Your pets"></nav>
-  <p id="helper" class="helper" hidden></p>
-
-  <div id="installHint" class="hint" hidden>
-    <strong>Keep your pet safe:</strong> <span id="hintLead"></span>
-    <span id="installHow"></span>
-    <button id="installBtn" class="link-btn" hidden>Install</button>
-    <button id="dismissHint" class="link-btn">Later</button>
+  <div class="hero">
+    <h1>A tiny pixel pet<br>to hatch, raise and love.</h1>
+    <p class="lead">Pick an egg, watch it hatch, and help your pet grow from baby to teen to grown-up. Feed it, bathe it, teach it tricks, and visit friends.</p>
+    <div class="cta">
+      <a class="btn primary" href="play/">▶ Play now, free</a>
+      <a class="btn" href="#phone">📱 Put it on your phone</a>
+    </div>
+    <p class="note">No accounts. No downloads. Works on phones as old as the iPhone 7.</p>
+    <div class="parade" id="parade" aria-hidden="true"></div>
   </div>
 
-  <section class="scene-card">
-    <canvas id="scene" width="96" height="64" aria-label="Your pet"></canvas>
-    <p id="status" class="status" aria-live="polite">…</p>
-  </section>
-
-  <section id="eggPanel" class="egg-panel" hidden>
-    <p>Your egg is warming up. Tap it to give it a wiggle!</p>
-    <div class="bar big"><span id="eggBar"></span></div>
-  </section>
-
-  <section id="petPanel" hidden>
-    <div class="stats">
-      <div class="stat"><label>Hunger</label><div class="bar"><span id="bar-hunger"></span></div></div>
-      <div class="stat"><label>Energy</label><div class="bar"><span id="bar-energy"></span></div></div>
-      <div class="stat"><label>Clean</label><div class="bar"><span id="bar-hygiene"></span></div></div>
-      <div class="stat"><label>Fun</label><div class="bar"><span id="bar-fun"></span></div></div>
-    </div>
-    <p id="growth" class="growth"></p>
-    <div class="actions" id="actionsGrid">
-      <button data-act="feed"><span>🍓</span>Feed</button>
-      <button data-act="bath"><span>🛁</span>Bath</button>
-      <button data-act="play"><span>🎾</span>Play</button>
-      <button data-act="walk"><span>🌳</span>Walk</button>
-      <button data-act="tricks"><span>⭐</span>Tricks</button>
-      <button data-act="visit"><span>💌</span>Visit</button>
-      <button data-act="sleep" id="sleepBtn"><span>🌙</span>Sleep</button>
-      <button data-act="book"><span>📖</span>Book</button>
-    </div>
-    <div class="visit-bar" id="visitBar" hidden>
-      <button data-vmode="hang"><span>🛋️</span>Hang out</button>
-      <button data-vmode="play"><span>🎾</span>Play</button>
-      <button data-vmode="tricks"><span>⭐</span>Tricks</button>
-      <button id="endVisit"><span>👋</span>Goodbye</button>
+  <section>
+    <h2>So much to do</h2>
+    <p class="sub">Every pet has its own personality, room and favorite things.</p>
+    <div class="grid features">
+      <div class="card"><div class="e">🥚</div><h3>Hatch and grow up</h3><p>Eggs hatch in under a minute. Then baby, teen and grown-up stages take about a week each.</p></div>
+      <div class="card"><div class="e">🫐</div><h3>Discover rare coats</h3><p>What you feed your pet while it grows changes its grown-up colors. Blueberries every day? Expect a blue surprise.</p></div>
+      <div class="card"><div class="e">🎾</div><h3>Tricks and jobs</h3><p>Teach roll over and play dead, or let your pet work on its little computer to earn coins.</p></div>
+      <div class="card"><div class="e">🛋️</div><h3>Furniture and rooms</h3><p>Spend coins on beanbags, nest trees and splash pools. Every pet gets its own room in your house.</p></div>
+      <div class="card"><div class="e">📷</div><h3>QR playdates</h3><p>Scan a friend's code and your pets hang out, play together and show off tricks.</p></div>
+      <div class="card"><div class="e">🎄</div><h3>Seasonal eggs</h3><p>New holiday pets all year. Everyone gets one free seasonal egg each season.</p></div>
     </div>
   </section>
-</main>
 
-<div id="sheetWrap" class="sheet-wrap" hidden>
-  <div class="sheet" role="dialog" aria-modal="true">
-    <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="icon-btn" id="closeSheet" aria-label="Close">✕</button></div>
-    <div id="sheetBody"></div>
-  </div>
+  <section>
+    <h2>Seasonal eggs</h2>
+    <p class="sub">What's hatching now and next.</p>
+    <div class="grid" id="seasons"><div class="card"><p>Loading…</p></div></div>
+  </section>
+
+  <section id="phone">
+    <h2>Put Puffling on your phone</h2>
+    <p class="sub">It installs like an app, works offline, and your pets stay saved on the phone.</p>
+    <div class="grid">
+      <div class="card"><h3>iPhone or iPad</h3>
+        <ol class="steps"><li>Open <strong>dwoodard.github.io/puffling</strong> in <strong>Safari</strong>.</li><li>Tap <strong>Play</strong>, then the Share button.</li><li>Choose <strong>Add to Home Screen</strong>.</li></ol></div>
+      <div class="card"><h3>Android</h3>
+        <ol class="steps"><li>Open this page in <strong>Chrome</strong>.</li><li>Tap <strong>Play</strong>, then the ⋮ menu.</li><li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li></ol></div>
+      <div class="card"><h3>App stores</h3><p>Puffling is on its way to the app stores.</p>
+        <div class="stores"><span class="store">App Store · coming soon</span><span class="store">Google Play · coming soon</span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>For grown-ups</h2>
+    <p class="sub">Puffling is free to play, with optional extras that help us keep making new pets.</p>
+    <div class="grid plans" id="plans"></div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card"><div class="e">🔒</div><h3>Private by design</h3><p>No sign-up, no names or emails, and no ads on the web. Pets are saved only on your child's device. Purchases and links sit behind a grown-up check.</p></div>
+      <div class="card"><div class="e">🏫</div><h3>For classrooms</h3><p>Classroom mode pauses pets on weekends, adds a teacher PIN and a pet helper of the day, with no student data at all.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <a href="privacy.html">Privacy</a> · <a href="play/">Play Puffling</a>
+    <p>© 2026 Puffling. All pets are original pixel art.</p>
+  </footer>
 </div>
 
-<div id="scanner" class="scanner" hidden>
-  <video id="scanVideo" playsinline muted autoplay></video>
-  <div class="scan-frame" aria-hidden="true"></div>
-  <p id="scanMsg" class="scan-msg"></p>
-  <button class="btn" id="scanCancel">Cancel</button>
-</div>
+<script src="play/config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var BASE = 'play/';
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var CFG = window.PUFFLING_CONFIG || {};
 
-<div id="toast" class="toast" hidden></div>
-<script src="config.js"></script>
-<script src="app.js"></script>
+  // plans from the game's config
+  var plans = CFG.plans || {};
+  document.getElementById('plans').innerHTML = Object.keys(plans).map(function (k) {
+    var p = plans[k];
+    return '<div class="card"><strong>' + p.e + ' ' + esc(p.n) + '</strong><div class="price">' + esc(p.price) + '</div><ul>' +
+      p.perks.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+  }).join('');
+
+  var imgs = {};
+  function sheet(file) {
+    if (!imgs[file]) { imgs[file] = new Image(); imgs[file].src = BASE + 'pets/' + file; }
+    return imgs[file];
+  }
+  // draw one animated sprite into a 32x32 canvas
+  function animate(canvas, file, anim, atlas, offset) {
+    var c = canvas.getContext('2d'), a = atlas.animations[anim], img = sheet(file);
+    canvas.width = 32; canvas.height = 32;
+    function frame(now) {
+      if (img.complete && img.naturalWidth) {
+        var f = Math.floor(((now + offset) / 1000) * a.fps) % a.frames;
+        c.clearRect(0, 0, 32, 32);
+        c.drawImage(img, f * 32, a.row * 32, 32, 32, 0, 0, 32, 32);
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  Promise.all([
+    fetch(BASE + 'pets/pets.json').then(function (r) { return r.json(); }),
+    fetch(BASE + 'seasons.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return { seasons: [] }; })
+  ]).then(function (res) {
+    var atlas = res[0], seasons = res[1], SP = atlas.species;
+
+    // the parade: a few classic pets bouncing along
+    var picks = [['puffling', 'coral'], ['doodle', null], ['cat', null], ['dragon', null], ['penguin', null], ['reindeer', 'tundra'], ['bunny', null], ['fairy', null]];
+    var parade = document.getElementById('parade'), wide = parade.clientWidth;
+    var shown = picks.filter(function (p) { return SP[p[0]]; }).slice(0, Math.max(3, Math.min(8, Math.floor(wide / 100))));
+    shown.forEach(function (p, i) {
+      var sp = SP[p[0]], coat = p[1] && sp.coats[p[1]] ? p[1] : Object.keys(sp.coats)[0];
+      var cv = document.createElement('canvas');
+      cv.style.left = Math.round((i + 0.5) * (wide / shown.length) - 48) + 'px';
+      parade.appendChild(cv);
+      animate(cv, sp.coats[coat].file, i % 3 === 0 ? 'adult_happy' : 'adult_idle', atlas, i * 377);
+    });
+
+    // seasons: the one running now and the next two
+    var now = new Date(), occ = [];
+    (seasons.seasons || []).forEach(function (s) {
+      var first = s.firstYear || seasons.cycleStart || now.getFullYear();
+      var st = s.start.split('-').map(Number), en = s.end.split('-').map(Number);
+      for (var Y = now.getFullYear() - 1; Y <= now.getFullYear() + 1; Y++) {
+        if (Y < first) continue;
+        var start = new Date(Y, st[0] - 1, st[1]);
+        var end = new Date((en[0] < st[0] || (en[0] === st[0] && en[1] < st[1])) ? Y + 1 : Y, en[0] - 1, en[1], 23, 59);
+        if (end < now) continue;
+        var cyc = (Y - first) % s.years.length;
+        occ.push({ s: s, start: start, end: end, live: now >= start, eggs: (s.years[cyc] || []).concat(s.encore || []) });
+      }
+    });
+    occ.sort(function (a, b) { return a.start - b.start; });
+    var box = document.getElementById('seasons');
+    box.innerHTML = '';
+    occ.slice(0, 3).forEach(function (o) {
+      var d = document.createElement('div');
+      d.className = 'card season';
+      var when = o.live ? 'Hatching now until ' + o.end.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
+                        : 'Starts ' + o.start.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+      d.innerHTML = '<div style="flex:1"><h3>' + o.s.e + ' ' + esc(o.s.n) + (o.live ? '<span class="tag">now</span>' : '') + '</h3><p>' + when + '</p>' +
+        '<p>' + o.eggs.map(function (k) { return SP[k] ? esc(SP[k].name) : 'A surprise pet'; }).join(' · ') + '</p></div><div class="eggs"></div>';
+      var eggs = d.querySelector('.eggs');
+      o.eggs.forEach(function (k, i) {
+        if (SP[k]) {
+          var cv = document.createElement('canvas'); eggs.appendChild(cv);
+          var c = Object.keys(SP[k].coats)[0];
+          animate(cv, SP[k].coats[c].file, o.live ? 'adult_idle' : 'egg_idle', atlas, i * 311);
+        } else {
+          var q = document.createElement('div'); q.className = 'soon'; q.textContent = '🥚'; eggs.appendChild(q);
+        }
+      });
+      box.appendChild(d);
+    });
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>
