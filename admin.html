@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Puffling admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .admin { max-width: 760px; margin: 0 auto; padding: 18px 14px 60px; }
+  .admin h1 { font-size: 24px; margin: 0 0 2px; }
+  .admin section { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin: 14px 0; }
+  .admin h2 { font-size: 17px; margin: 0 0 10px; }
+  .admin label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+  .admin select, .admin input { width: 100%; font: 16px inherit; font-family: inherit; padding: 11px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); -webkit-user-select: text; user-select: text; }
+  .admin .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .admin .out { margin-top: 12px; }
+  .admin .codebox { font: 12px ui-monospace, monospace; word-break: break-all; background: var(--bg); border-radius: 12px; padding: 10px; border: 1px solid var(--line); -webkit-user-select: all; user-select: all; }
+  .admin table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .admin th, .admin td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .admin td .btn { width: auto; padding: 6px 10px; font-size: 12px; margin: 0 4px 4px 0; display: inline-flex; }
+  .admin .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #dff3e8; color: #24603f; }
+  .admin .pill.off { background: #fde2e2; color: #8a2a2a; }
+  .admin .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .admin .row-actions .btn { width: auto; flex: 1; }
+  .admin .muted { color: var(--muted); font-size: 13px; }
+  .admin .scroll { overflow-x: auto; }
+  .admin .qr { background: #fff; padding: 10px; border-radius: 12px; width: 200px; margin: 10px auto; }
+  .admin .qr canvas { width: 100%; image-rendering: pixelated; display: block; }
+  @media (max-width: 600px) { .admin .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="admin">
+  <h1>Puffling admin</h1>
+  <p class="muted" id="who">Sign in to gift and manage memberships, packs, coins, eggs and furniture.</p>
+
+  <section id="signin">
+    <h2>Sign in</h2>
+    <label for="email">Admin email</label>
+    <input id="email" type="email" autocomplete="username" placeholder="you@example.com">
+    <label for="key">Admin key</label>
+    <input id="key" type="password" autocomplete="current-password" placeholder="PUFFADMIN-…">
+    <label class="muted"><input type="checkbox" id="remember" style="width:auto"> Remember me on this device</label>
+    <button class="btn primary" id="go">Sign in</button>
+    <p class="muted">The admin key is what keeps this page safe: it signs every code. Keep it in a password manager and never share it.</p>
+  </section>
+
+  <div id="app" hidden>
+    <section>
+      <h2>🎁 Create a gift or code</h2>
+      <div class="grid2">
+        <div><label for="kind">What to give</label>
+          <select id="kind">
+            <option value="plan:family">🏡 Family membership</option>
+            <option value="plan:classroom">🍎 Classroom membership</option>
+            <option value="pack:rooms2">🚪 Room extension pack</option>
+            <option value="pack:deluxe">👑 Deluxe furniture pack</option>
+            <option value="pack:season">🎟️ Season pass</option>
+            <option value="coins">🪙 Coins</option>
+            <option value="egg">🥚 An egg</option>
+            <option value="furn">🛋️ Furniture</option>
+          </select></div>
+        <div id="optBox"></div>
+      </div>
+      <label for="note">Who is it for? (kept only on this page, never put in the code)</label>
+      <input id="note" placeholder="e.g. Mrs. Lee's 2nd grade, or the Jensen family">
+      <button class="btn primary" id="make" style="margin-top:12px">Create code</button>
+      <div class="out" id="out" hidden></div>
+    </section>
+
+    <section>
+      <h2>📒 Codes you've created</h2>
+      <p class="muted">Saved in this browser. Export a backup now and then, and import it on another device.</p>
+      <div class="scroll"><table><thead><tr><th>Created</th><th>Gift</th><th>For</th><th>Status</th><th></th></tr></thead><tbody id="ledger"></tbody></table></div>
+      <div class="row-actions">
+        <button class="btn" id="exportJson">⬇️ Backup (.json)</button>
+        <button class="btn" id="exportCsv">⬇️ Spreadsheet (.csv)</button>
+        <label class="btn" style="margin:0">⬆️ Import backup<input type="file" id="importJson" accept="application/json" hidden></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>🚫 Turn codes off</h2>
+      <p class="muted">Revoke a code above (for a refund or a leaked code), then publish the list: open revoked.json on GitHub, replace everything with the text below, and commit. Games pick it up the next time they open online.</p>
+      <div class="codebox" id="revokedJson"></div>
+      <div class="row-actions">
+        <button class="btn" id="copyRevoked">📋 Copy</button>
+        <a class="btn" href="https://github.com/dwoodard/puffling/edit/main/revoked.json" target="_blank" rel="noopener">Open revoked.json on GitHub</a>
+      </div>
+    </section>
+
+    <section>
+      <h2>❄️ Seasonal eggs</h2>
+      <p class="muted">Year 1 and year 2 take turns, then repeat. Pets in "every year" come back each season. A pet only shows up in the game once its art has been made.</p>
+      <div class="scroll"><table><thead><tr><th>Season</th><th>Dates</th><th>Year 1</th><th>Year 2</th><th>Every year</th></tr></thead><tbody id="seasons"></tbody></table></div>
+      <div class="row-actions"><a class="btn" href="https://github.com/dwoodard/puffling/edit/main/seasons.json" target="_blank" rel="noopener">Edit seasons.json on GitHub</a></div>
+    </section>
+
+    <section>
+      <h2>💳 Plans and packs</h2>
+      <div id="plans"></div>
+      <div class="row-actions"><a class="btn" href="https://github.com/dwoodard/puffling/edit/main/config.js" target="_blank" rel="noopener">Edit prices in config.js</a></div>
+    </section>
+
+    <button class="btn" id="signout">Sign out</button>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="vendor/qrcode.min.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

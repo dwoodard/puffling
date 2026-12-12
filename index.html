@@ -23,10 +23,11 @@
       <span id="petName" class="title">Puffling</span>
       <span id="petStage" class="stage">Egg</span>
     </button>
-    <div class="top-btns"><button class="icon-btn" id="openHouse" aria-label="Your house">🏠</button><button class="icon-btn" id="openSettings" aria-label="Settings">⚙️</button></div>
+    <div class="top-btns"><button class="coin-btn" id="coins" aria-label="Coins and furniture shop">🪙 0</button><button class="icon-btn" id="openHouse" aria-label="Your house">🏠</button><button class="icon-btn" id="openSettings" aria-label="Settings">⚙️</button></div>
   </header>
 
   <nav id="petChips" class="chips" hidden aria-label="Your pets"></nav>
+  <p id="helper" class="helper" hidden></p>
 
   <div id="installHint" class="hint" hidden>
     <strong>Keep your pet safe:</strong> <span id="hintLead"></span>
@@ -53,7 +54,7 @@
       <div class="stat"><label>Fun</label><div class="bar"><span id="bar-fun"></span></div></div>
     </div>
     <p id="growth" class="growth"></p>
-    <div class="actions">
+    <div class="actions" id="actionsGrid">
       <button data-act="feed"><span>🍓</span>Feed</button>
       <button data-act="bath"><span>🛁</span>Bath</button>
       <button data-act="play"><span>🎾</span>Play</button>
@@ -62,6 +63,12 @@
       <button data-act="visit"><span>💌</span>Visit</button>
       <button data-act="sleep" id="sleepBtn"><span>🌙</span>Sleep</button>
       <button data-act="book"><span>📖</span>Book</button>
+    </div>
+    <div class="visit-bar" id="visitBar" hidden>
+      <button data-vmode="hang"><span>🛋️</span>Hang out</button>
+      <button data-vmode="play"><span>🎾</span>Play</button>
+      <button data-vmode="tricks"><span>⭐</span>Tricks</button>
+      <button id="endVisit"><span>👋</span>Goodbye</button>
     </div>
   </section>
 </main>
@@ -81,6 +88,7 @@
 </div>
 
 <div id="toast" class="toast" hidden></div>
+<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

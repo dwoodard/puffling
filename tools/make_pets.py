@@ -241,6 +241,20 @@ SPECIES.update({
                       signature=("tricolor", "Tricolor", mkpal((252, 248, 242), belly=(255, 255, 255)), "patches")),
 })
 
+SPECIES.update({
+    # Seasonal pets (winter, year 1)
+    "snowfox": dict(name="Snow Fox", ears="cat", tail="fluffy", nose="dog", egg=(214, 232, 246), special="peppermint",
+                    coats={"arctic": ("Arctic", mkpal((246, 248, 252), belly=(255, 255, 255))),
+                           "silver": ("Silver", mkpal((198, 206, 220), belly=(244, 246, 250))),
+                           "ember": ("Red Fox", mkpal((232, 128, 70), belly=(252, 244, 236)))},
+                    signature=("candycane", "Candy Cane", mkpal((252, 246, 246), belly=(255, 255, 255)), "candy")),
+    "snowyowl": dict(name="Snowy Owl", ears="nubs", tail=None, wings="flipper", nose="owlbeak", mask=True, egg=(232, 236, 242), special="mooncake",
+                     coats={"snowy": ("Snowy", mkpal((244, 244, 248), belly=(255, 255, 255)), "owlspots"),
+                            "barn": ("Barn", mkpal((214, 168, 112), belly=(252, 244, 230))),
+                            "dusk": ("Dusk", mkpal((150, 158, 186), belly=(226, 230, 240)))},
+                     signature=("moonlit", "Moonlit", mkpal((64, 70, 128), belly=(196, 204, 240)), "stars")),
+})
+
 RARE = {"blueberry": ("Blueberry", (88, 124, 238)), "strawberry": ("Rosy", (255, 108, 150)), "lemon": ("Sunny", (250, 204, 60))}
 
 CUR = {"sp": SPECIES["puffling"], "pattern": None}
@@ -522,6 +536,12 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
         elif pat == "shimmer":
             cols = [(80, 204, 170), (92, 152, 232), (172, 112, 224)]
             return cols[((x + y) // 2 + int((ny + 1) * 3)) % 3] if (x + y) % 2 == 0 else None
+        elif pat == "candy":
+            if (x + y) % 6 < 2 and abs(ny) < 0.85:
+                return (226, 52, 72)
+        elif pat == "owlspots":
+            if (x * 7 + y * 5) % 13 == 0 and ny < 0.5:
+                return (70, 66, 80)
         elif pat == "rainbow":
             i = max(0, min(5, int((ny + 1) / 2 * 6)))
             return RAINBOW[i]
@@ -679,6 +699,8 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
         f.put(c0, m - 1, BK); f.put(c1, m - 1, BK); f.put(c0, m, BD); f.put(c1, m, BD)
         if big:
             f.put(c0 - 1, m - 1, BK); f.put(c1 + 1, m - 1, BD)
+    elif nose == "owlbeak":
+        f.put(c0, m - 1, (110, 104, 116)); f.put(c1, m - 1, (110, 104, 116)); f.put(c0, m, (80, 74, 86)) if False else f.put(c1 if face_dx >= 0 else c0, m, (80, 74, 86))
     elif nose == "needle":
         edge = int(cx + rx) - 1
         for k in range(edge, edge + (6 if big else 4)):
@@ -999,8 +1021,9 @@ def sheet(anims, scale=1):
 
 
 GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'guineapig': 'classic', 'dragon': 'magical',
+          'snowfox': 'seasonal', 'snowyowl': 'seasonal',
           'panda': 'wild', 'penguin': 'wild', 'hummingbird': 'wild', 'fairy': 'magical', 'cloudlet': 'magical', 'lanternmoth': 'magical', 'pebblepup': 'magical'}
-CATEGORIES = {"classic": "Classic pets", "wild": "Wild friends", "magical": "Magical pets"}
+CATEGORIES = {"classic": "Classic pets", "wild": "Wild friends", "magical": "Magical pets", "seasonal": "Seasonal eggs"}
 
 
 def coat_list(key, sp):

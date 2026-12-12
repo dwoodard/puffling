@@ -1,10 +1,13 @@
 // Offline support. Bump VERSION whenever you deploy changes so phones pick them up.
-const VERSION = 'puffling-v6';
+const VERSION = 'puffling-v7';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
+  './config.js',
   './app.js',
+  './seasons.json',
+  './revoked.json',
   './manifest.webmanifest',
   './vendor/qrcode.min.js',
   './vendor/jsqr.min.js',
@@ -103,6 +106,20 @@ const ASSETS = [
   './pets/puffling_mint.png',
   './pets/puffling_starry.png',
   './pets/puffling_strawberry.png',
+  './pets/snowfox_arctic.png',
+  './pets/snowfox_blueberry.png',
+  './pets/snowfox_candycane.png',
+  './pets/snowfox_ember.png',
+  './pets/snowfox_lemon.png',
+  './pets/snowfox_silver.png',
+  './pets/snowfox_strawberry.png',
+  './pets/snowyowl_barn.png',
+  './pets/snowyowl_blueberry.png',
+  './pets/snowyowl_dusk.png',
+  './pets/snowyowl_lemon.png',
+  './pets/snowyowl_moonlit.png',
+  './pets/snowyowl_snowy.png',
+  './pets/snowyowl_strawberry.png',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -115,6 +132,12 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // The revocation list and season schedule must be fresh: try the network first, fall back to the cache offline.
+  if (/\/(revoked|seasons)\.json$/.test(new URL(req.url).pathname)) {
+    e.respondWith(fetch(req).then((res) => { if (res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone())); return res.clone(); })
+      .catch(() => caches.match(req, { ignoreSearch: true })));
+    return;
+  }
   e.respondWith(caches.open(VERSION).then(async (cache) => {
     const hit = await cache.match(req, { ignoreSearch: true });
     const net = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);

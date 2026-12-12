@@ -132,3 +132,22 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .profile { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 10px; }
 .profile canvas { width: 64px; height: 64px; image-rendering: pixelated; flex: none; }
 .profile .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.coin-btn { border: 0; background: var(--card); color: var(--ink); height: 40px; border-radius: 99px; padding: 0 12px; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; box-shadow: 0 1px 0 var(--line); }
+.helper { margin: -4px 2px 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.visit-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.visit-bar button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 16px; padding: 10px 4px 9px; font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.visit-bar button span { font-size: 22px; line-height: 1; }
+.visit-bar button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.egg-pick em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--accent); }
+.egg-pick.seasonal { border-color: #b9d8ff; }
+.row .fe { font-size: 26px; line-height: 1; }
+.furn-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.furn-slots label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.furn-slots select { font: 15px inherit; font-family: inherit; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.plan { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.plan.on { border-color: var(--good); }
+.plan-h { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.plan-h span { color: var(--muted); font-size: 13px; }
+.plan ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.gate-q { font-size: 26px; font-weight: 800; margin: 6px 0 10px; }

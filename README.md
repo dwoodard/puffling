@@ -1,6 +1,6 @@
 # Puffling
 
-Tiny pixel pets you raise on your phone. Classic pets: Dog, Cat, Bunny, Guinea Pig. Wild friends: Panda, Penguin, Hummingbird. Magical pets: Puffling, Dragon, Fairy, and three originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
+Tiny pixel pets you raise on your phone. Seasonal pets: Snow Fox and Snowy Owl (winter, year 1). Classic pets: Dog, Cat, Bunny, Guinea Pig. Wild friends: Panda, Penguin, Hummingbird. Magical pets: Puffling, Dragon, Fairy, and three originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
 
 ## Put it on GitHub Pages
 
@@ -58,3 +58,34 @@ Change `VERSION` in `sw.js` (for example `puffling-v2`) whenever you deploy. Oth
 
 - **Push notifications** ("Mochi is hungry!") need a small backend to send them.
 - **Live friend visits:** right now a visit uses your friend's pet as it was when they shared the link.
+
+## Personalities, boredom and visits
+
+- Every pet gets a **personality** when it hatches (Playful, Sleepy, Curious, Shy, Cuddly, Brave, Silly, Foodie). It changes how fast stats drop, what the pet does when bored, and a few bonuses (Brave learns tricks faster, Cuddly loves petting, and so on).
+- **Boredom activities:** after about 10 seconds without a tap, an awake, content pet entertains itself. Every species has two of its own (dragons practice fire breath, penguins belly-slide, guinea pigs popcorn…), plus personality and furniture activities. Defined in `ACTS`, `SPECIES_ACTS` and `furnAct()` in `app.js`.
+- **Visits** (friends, Meadow pets, housemates, QR playdates) last until you tap Goodbye. While visiting: Hang out (they take turns doing their own thing, then doze off together), Play, or Tricks together.
+
+## Coins and furniture
+
+- Pets earn coins from care (feeding, baths, play, walks, tricks, visits, playdates), up to 80 a day, plus bonuses for hatching and growing up.
+- The 🪙 button opens the furniture shop. Furniture is placed per room from the pet's profile (left or right side) and adds activities: beanbag snuggle naps, a nest tree for flyers, a splash pool, a play tunnel, a moon lamp, a treasure hoard for dragons… Sleeping pets curl up on a beanbag, canopy bed, nest or hoard. The catalog is in `config.js`.
+
+## Seasonal eggs
+
+- `seasons.json` lists each season's dates and two lists of pets: year 1 and year 2 take turns, then repeat (`cycleStart` is year 1). Pets in `encore` come back every year.
+- Everyone gets **one free seasonal egg per season**. Members (or a Season pass) can hatch them all. Seasonal pets you hatched are yours forever.
+- A pet only appears once its art exists: add it to `SPECIES` and `GROUPS` (group `seasonal`) in `tools/make_pets.py`, run it, and add its key to the season in `seasons.json`.
+
+## Memberships, packs and codes
+
+- Plans and packs (with prices and perks) are in `config.js`: Family membership, Classroom membership, Room extension, Deluxe furniture, Season pass.
+- There's no payment provider yet. Everything is unlocked with **signed codes**: `<payload>.<signature>`, signed with the admin's private key and checked in the game with the public key in `config.js`. No server, no accounts, no child data. Codes can be opened as a link (`#redeem=...`), scanned as a QR code, or pasted in Settings → Memberships.
+- Grown-up screens sit behind a parental gate (a multiplication question, or the teacher PIN in classroom mode).
+- **Classroom mode** (Classroom membership): pets' time stops on weekends, a teacher PIN guards settings and the shop, a pet helper of the day rotates through a list of first names (kept only on the device), and the teacher can give the class treats.
+- To turn off a code (refund, leak), add its id to `revoked.json`. Games check it each time they open online.
+
+## Admin page
+
+`admin.html` is the admin page (not linked from the game). Admins are listed in `config.js` (`admins`). Signing in needs an admin email **and the admin key**. The key is what actually protects it: it signs every code. Keep it in a password manager; never commit it. From the admin page you can create codes for memberships, packs, coins, eggs and furniture (shown as a link, QR code and email draft), keep a ledger (backup/restore, CSV export), revoke codes, and see the seasonal schedule.
+
+**Next step for real payments:** a small Laravel + Filament app (Stripe checkout on the web, App Store / Google Play purchases in the native apps) that creates these same signed codes automatically and emails them, with Filament as the admin panel. The game wouldn't need to change.

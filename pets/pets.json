@@ -599,6 +599,98 @@
      "food": "lettuce"
     }
    }
+  },
+  "snowfox": {
+   "name": "Snow Fox",
+   "group": "seasonal",
+   "special": "peppermint",
+   "coats": {
+    "arctic": {
+     "name": "Arctic",
+     "kind": "normal",
+     "file": "snowfox_arctic.png"
+    },
+    "silver": {
+     "name": "Silver",
+     "kind": "normal",
+     "file": "snowfox_silver.png"
+    },
+    "ember": {
+     "name": "Red Fox",
+     "kind": "normal",
+     "file": "snowfox_ember.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "snowfox_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "snowfox_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "snowfox_lemon.png",
+     "food": "lemon"
+    },
+    "candycane": {
+     "name": "Candy Cane",
+     "kind": "signature",
+     "file": "snowfox_candycane.png",
+     "food": "peppermint"
+    }
+   }
+  },
+  "snowyowl": {
+   "name": "Snowy Owl",
+   "group": "seasonal",
+   "special": "mooncake",
+   "coats": {
+    "snowy": {
+     "name": "Snowy",
+     "kind": "normal",
+     "file": "snowyowl_snowy.png"
+    },
+    "barn": {
+     "name": "Barn",
+     "kind": "normal",
+     "file": "snowyowl_barn.png"
+    },
+    "dusk": {
+     "name": "Dusk",
+     "kind": "normal",
+     "file": "snowyowl_dusk.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "snowyowl_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "snowyowl_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "snowyowl_lemon.png",
+     "food": "lemon"
+    },
+    "moonlit": {
+     "name": "Moonlit",
+     "kind": "signature",
+     "file": "snowyowl_moonlit.png",
+     "food": "mooncake"
+    }
+   }
   }
  },
  "columns": 4,
@@ -932,6 +1024,7 @@
  "categories": {
   "classic": "Classic pets",
   "wild": "Wild friends",
-  "magical": "Magical pets"
+  "magical": "Magical pets",
+  "seasonal": "Seasonal eggs"
  }
 }

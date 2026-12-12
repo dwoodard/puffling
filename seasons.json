@@ -1,0 +1,11 @@
+{
+  "note": "Seasonal eggs. 'years' rotates: year 1 uses years[0], year 2 uses years[1], then it repeats. Pets listed in 'encore' come back every year in that season. Only pets that have been drawn (exist in pets/pets.json) are offered.",
+  "cycleStart": 2026,
+  "seasons": [
+    { "id": "valentine", "n": "Valentine's", "e": "💝", "start": "02-01", "end": "02-20", "years": [["lovebird", "heartbun"], ["honeybear", "lovebug"]], "encore": [] },
+    { "id": "spring",    "n": "Spring",      "e": "🌷", "start": "03-20", "end": "04-25", "years": [["lamb", "chick"], ["duckling", "bumblebee"]], "encore": [] },
+    { "id": "summer",    "n": "Summer",      "e": "🌊", "start": "06-15", "end": "08-15", "years": [["seaturtle", "axolotl"], ["crab", "dolphin"]], "encore": [] },
+    { "id": "halloween", "n": "Halloween",   "e": "🎃", "start": "10-01", "end": "11-02", "years": [["batling", "pumpkit"], ["ghostpup", "scarecrow"]], "encore": [] },
+    { "id": "winter",    "n": "Winter",      "e": "❄️", "start": "12-01", "end": "01-06", "years": [["snowfox", "snowyowl"], ["reindeer", "polarbear"]], "encore": [] }
+  ]
+}
