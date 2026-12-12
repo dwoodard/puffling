@@ -29,14 +29,14 @@ Change the game in `/play` as usual. Run `npx cap sync` before each app build.
 
 ## Accounts and fees
 
-* **Apple Developer Program:** $99 a year. Enroll as an organization (your LLC) so the store shows the company name. Organizations need a D-U-N-S number (free, can take a couple of weeks).
+* **Apple Developer Program:** $99 a year. Enroll as an organization (Zibble Zabble LLC) so the store shows the company name. Organizations need a D-U-N-S number (free, can take a couple of weeks).
 * **Google Play Console:** $25 once. A **personal** account created after Nov 13, 2023 must run a closed test with **12 testers for 14 days in a row** before it can publish. An **organization** account (also needs D-U-N-S) skips that.
 * Apple's Small Business Program cuts Apple's commission to 15% for small developers. Free apps with no sales pay no store fee.
 
 ## Checklist before submitting
 
 **Both stores**
-- [ ] Privacy policy URL: `https://dwoodard.github.io/puffling/privacy.html` (add a contact email at the bottom first)
+- [ ] Privacy policy URL: `https://dwoodard.github.io/puffling/privacy.html` (publisher: Zibble Zabble LLC; add a contact email before submitting)
 - [ ] Support URL: the website
 - [ ] Screenshots: 6.9" and 6.5" iPhone, plus Android phone. Take them from the simulator or a phone
 - [ ] Age rating questionnaire: no violence, no user-generated content shared online, no ads (until reward videos are added), camera used for QR only

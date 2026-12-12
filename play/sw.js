@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you deploy changes so phones pick them up.
-const VERSION = 'puffling-play-v8';
+const VERSION = 'puffling-play-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -64,6 +64,13 @@ const ASSETS = [
   './pets/guineapig_lemon.png',
   './pets/guineapig_strawberry.png',
   './pets/guineapig_tricolor.png',
+  './pets/heartbun_blueberry.png',
+  './pets/heartbun_cloud.png',
+  './pets/heartbun_cocoa.png',
+  './pets/heartbun_cupid.png',
+  './pets/heartbun_lemon.png',
+  './pets/heartbun_strawberry.png',
+  './pets/heartbun_valentine.png',
   './pets/hummingbird_blueberry.png',
   './pets/hummingbird_jewel.png',
   './pets/hummingbird_lemon.png',
@@ -78,6 +85,13 @@ const ASSETS = [
   './pets/lanternmoth_moonlight.png',
   './pets/lanternmoth_moss.png',
   './pets/lanternmoth_strawberry.png',
+  './pets/lovebird_blueberry.png',
+  './pets/lovebird_lemon.png',
+  './pets/lovebird_peachface.png',
+  './pets/lovebird_sky.png',
+  './pets/lovebird_strawberry.png',
+  './pets/lovebird_sunrise.png',
+  './pets/lovebird_sweetheart.png',
   './pets/panda_blueberry.png',
   './pets/panda_classic.png',
   './pets/panda_cocoa.png',

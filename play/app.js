@@ -19,6 +19,7 @@
     asleep: { hunger: -4, energy: 16, hygiene: -2, fun: 0 },
   };
   const MAX_OFFLINE = 48 * HOUR;  // never simulate more than this much real time in one go
+  const DEFAULT_NAMES = { snowpal: 'Franky' };   // some pets hatch with a name of their own
   const NAMES = ['Mochi', 'Pip', 'Biscuit', 'Nugget', 'Sprout', 'Pudding', 'Tofu', 'Waffles', 'Bean', 'Dumpling', 'Clover', 'Pepper'];
   const TRICKS = { roll: 'Roll over', dead: 'Play dead' };
   const STAGE_LABEL = { egg: 'Egg', baby: 'Baby', teen: 'Teen', adult: 'Adult', scruffy: 'Scruffy' };
@@ -50,6 +51,8 @@
     icecream:   { e: '🍦', n: 'Ice cream',     hunger: 20, fun: 8, hint: 'glittery', msg: 'Brain freeze! ❄️' },
     peppermint: { e: '🍬', n: 'Peppermint',    hunger: 16, fun: 8, hint: 'candy cane' },
     mooncake:   { e: '🥮', n: 'Mooncake',      hunger: 28, fun: 6, hint: 'moonlit' },
+    rosepetal:  { e: '🌹', n: 'Rose petals',   hunger: 20, fun: 7, hint: 'sweetheart' },
+    chocolate:  { e: '🍫', n: 'Chocolate',     hunger: 22, fun: 8, hint: 'valentine red', msg: 'Mmm, chocolate! 💝' },
   };
   const MENU = ['apple', 'blueberry', 'strawberry', 'lemon'];
 
@@ -72,7 +75,7 @@
   };
   const HABITAT_FOR = { puffling: 'cozy', doodle: 'backyard', cat: 'sunroom', bunny: 'burrow', dragon: 'cave', panda: 'bamboo', fairy: 'forest',
     cloudlet: 'sky', lanternmoth: 'night', pebblepup: 'crystal', penguin: 'snow', hummingbird: 'garden', guineapig: 'hutch',
-    snowfox: 'snow', snowyowl: 'snow', reindeer: 'snow', snowpal: 'snow' };
+    snowfox: 'snow', snowyowl: 'snow', reindeer: 'snow', snowpal: 'snow', lovebird: 'garden', heartbun: 'burrow' };
   const habitatFor = (sp) => HABITAT_FOR[sp] || 'cozy';
 
   // ---------- personalities ----------
@@ -126,6 +129,9 @@
     jingle:     { t: (n) => `${n} jingles happily`, anim: 'happy', ms: 2800, fx: 'sparkles' },
     snowball:   { t: (n) => `${n} is rolling a snowball`, anim: 'playful', ms: 3800, fx: 'snowball' },
     wave:       { t: (n) => `${n} waves a stick arm 👋`, anim: 'happy', ms: 2600 },
+    sing:       { t: (n) => `${n} sings a sweet song`, anim: 'happy', ms: 3200, fx: 'notes' },
+    preen:      { t: (n) => `${n} fluffs up its feathers`, anim: 'idle', ms: 3000, fx: 'puffs' },
+    kisses:     { t: (n) => `${n} blows kisses 💕`, anim: 'happy', ms: 3000, fx: 'thinkheart' },
     // personality activities
     nap:        { t: (n) => `${n} is taking a little nap`, anim: 'sleep', ms: 6500 },
     wander:     { t: (n) => `${n} is exploring`, anim: 'walk', ms: 4400, path: sway(22) },
@@ -142,7 +148,7 @@
     dragon: ['firebreath', 'countgold'], panda: ['roll', 'bamboo'], fairy: ['fairydust', 'twirl'], cloudlet: ['rain', 'drift'],
     lanternmoth: ['glow', 'flutter'], pebblepup: ['stack', 'dig'], penguin: ['bellyslide', 'waddle'], hummingbird: ['hover', 'sip'],
     guineapig: ['popcorn', 'wheek'], snowfox: ['snowdive', 'tailchase'], snowyowl: ['hoot', 'nap'],
-    reindeer: ['prance', 'jingle'], snowpal: ['snowball', 'wave'],
+    reindeer: ['prance', 'jingle'], snowpal: ['snowball', 'wave'], lovebird: ['sing', 'preen'], heartbun: ['binky', 'kisses'],
   };
   const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl']);
 
@@ -739,7 +745,7 @@
   // ---------- life events ----------
   function hatchNow(p) {
     p.stage = 'baby'; p.age = 0; p.growAge = 0; p.stageLen = stageLength(); p.last = Date.now();
-    p.name = p.name || pick(NAMES);
+    p.name = p.name || DEFAULT_NAMES[p.species] || pick(NAMES);
     p.personality = p.personality || pick(Object.keys(PERSONALITIES));
     hatching.delete(p.id);
     earn(5);
@@ -1191,8 +1197,14 @@
     });
   }
 
+  // Seasonal pets are a surprise: they only show up in the book once you've hatched (or been given) one.
+  function hadSpecies(k) {
+    return Object.keys(state.book).some((x) => x.startsWith(`${k}:`)) || state.pets.some((q) => q.species === k)
+      || (state.meadow || []).some((q) => q.species === k);
+  }
+  const inBook = (k) => SP()[k].group !== 'seasonal' || hadSpecies(k);
   function openBook() {
-    const html = Object.entries(SP()).map(([k, sp]) => {
+    const html = Object.entries(SP()).filter(([k]) => inBook(k)).map(([k, sp]) => {
       const cells = Object.entries(sp.coats).map(([ck, c]) => {
         const got = state.book[`${k}:${ck}`];
         const clue = c.food ? FOODS[c.food].e : '';
@@ -1201,8 +1213,10 @@
       }).join('');
       return `<h3>${esc(sp.name)}</h3><div class="coats">${cells}</div>`;
     }).join('');
-    const total = Object.values(SP()).reduce((a, sp) => a + Object.keys(sp.coats).length, 0);
-    openSheet('Pet book', `<p class="small">${Object.keys(state.book).length} of ${total} coats discovered. The emoji under a mystery coat is a clue: feed that food almost every day while your pet is growing up.</p>${html}`, (b) => {
+    const shown = Object.keys(SP()).filter(inBook);
+    const total = shown.reduce((a, k) => a + Object.keys(SP()[k].coats).length, 0);
+    const found = Object.keys(state.book).filter((x) => shown.includes(x.split(':')[0])).length;
+    openSheet('Pet book', `<p class="small">${found} of ${total} coats discovered. 🎁 Seasonal pets appear here once you hatch one. The emoji under a mystery coat is a clue: feed that food almost every day while your pet is growing up.</p>${html}`, (b) => {
       b.querySelectorAll('[data-file]').forEach((c) => thumb(c, c.dataset.file, 'adult_idle', c.dataset.got !== '1'));
     });
   }
@@ -1567,6 +1581,61 @@
     return out;
   }
   const seasonOpen = (season) => isMember() || hasPack(`season:${season.key}`);
+
+  // A season starts on its own at local midnight on its start date (seasons.json). The first time the game sees a
+  // season that's live, it plays a little announcement: the new eggs wobble, hatch, and show who's inside.
+  let announcing = false;
+  function checkNewSeason() {
+    if (announcing || !atlas || !SEASONS) return;
+    if (!state.seenSeasons) state.seenSeasons = {};
+    const fresh = activeSeasons().filter((s) => !state.seenSeasons[s.key]);
+    if (!fresh.length) return;
+    fresh.forEach((s) => { state.seenSeasons[s.key] = Date.now(); });
+    save();
+    if (!state.pets.length) return;                 // brand-new players see the eggs in the egg picker right away
+    if (!sheetWrap.hidden || visit) { fresh.forEach((s) => { delete state.seenSeasons[s.key]; }); return; }   // try again later
+    announceSeason(fresh[0]);
+  }
+  const SEASON_FX = { winter: '❄️', snowdays: '❄️', valentine: '💗', lucky: '🍀', spring: '🌸', garden: '🌼', summer: '🫧', school: '✏️', halloween: '🍂', harvest: '🍁' };
+  function announceSeason(s) {
+    announcing = true;
+    const fx = SEASON_FX[s.id] || '✨', open = seasonOpen(s);
+    const el = document.createElement('div');
+    el.className = 'announce';
+    el.innerHTML = `<div class="ann-fall">${Array.from({ length: 18 }, (_, i) => `<span style="left:${(i * 37) % 100}%;animation-delay:${(i * 0.37) % 4}s;animation-duration:${4 + (i % 5)}s">${fx}</span>`).join('')}</div>
+      <div class="ann-card">
+        <div class="ann-kicker">New seasonal eggs!</div>
+        <h2>${s.e} ${esc(s.n)} eggs are here</h2>
+        <div class="ann-eggs">${s.eggs.map((k, i) => `<div class="ann-egg" data-i="${i}"><canvas width="32" height="32" data-sp="${k}"></canvas><span>${esc(SP()[k].name)}</span></div>`).join('')}</div>
+        <p class="small">${open ? 'You can hatch every one of them!' : 'Pick one for free!'} Hatching until ${s.end.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}.</p>
+        <div class="seg"><button class="btn primary" id="annGo">🥚 See the eggs</button><button class="btn" id="annLater">Later</button></div>
+      </div>`;
+    document.body.appendChild(el);
+    const t0 = performance.now(), cvs = [...el.querySelectorAll('canvas')];
+    const frameOf = (anim, ms, loop) => { const a = atlas.animations[anim]; let f = Math.floor((ms / 1000) * a.fps); f = loop ? f % a.frames : Math.min(f, a.frames - 1); return { a, f }; };
+    let raf = 0;
+    const draw = (now) => {
+      cvs.forEach((c, i) => {
+        const k = c.dataset.sp, img = sheet(coatFile(k, normalCoats(k)[0])), t = now - t0 - i * 700, box = c.parentNode;
+        if (!img) return;
+        const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 32, 32);
+        let pick;
+        if (t < 1800) pick = frameOf('egg_idle', Math.max(0, t) * (t > 900 ? 2.5 : 1), true);   // wobble, faster and faster
+        else if (t < 2800) pick = frameOf('egg_hatch', t - 1800, false);
+        else { pick = frameOf('baby_happy', t - 2800, true); box.classList.add('hatched'); }
+        x.drawImage(img, pick.f * 32, pick.a.row * 32, 32, 32, 0, 0, 32, 32);
+      });
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    const close = () => { cancelAnimationFrame(raf); el.classList.add('out'); setTimeout(() => { el.remove(); announcing = false; }, 300); };
+    el.querySelector('#annLater').onclick = close;
+    el.querySelector('#annGo').onclick = () => {
+      close();
+      if (state.pets.length < maxRooms()) openEggPicker(false);
+      else { toast('Your house is full! Move a pet to the Meadow or add rooms to hatch a seasonal egg.', 4500); openHouse(); }
+    };
+  }
 
   // ---------- parental gate ----------
   function gate(then) {
@@ -2034,7 +2103,7 @@
   // ---------- mystery eggs ----------
   function eggLabel(p) { return p.mystery ? 'Mystery egg' : p.gift ? `Gift ${SP()[p.species].name} egg` : `${SP()[p.species].name} egg`; }
   function pickMystery() {
-    const keys = Object.keys(SP());
+    const keys = Object.keys(SP()).filter((k) => SP()[k].group !== 'seasonal');
     return keys[Math.floor(Math.random() * keys.length)];
   }
 
@@ -2053,7 +2122,8 @@
     tick(); save(); syncUI();
     if (!state.pet) openEggPicker(true);
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
-    let lastSave = performance.now(), lastBars = 0;
+    let lastSave = performance.now(), lastBars = 0, lastSeason = performance.now();
+    setTimeout(checkNewSeason, 1500);
     const loop = (now) => {
       tick();
       visitTick(now);
@@ -2062,6 +2132,7 @@
       updateStatus(now);
       if (now - lastBars > 250) { updateBars(); lastBars = now; }
       if (now - lastSave > 5000) { save(); lastSave = now; }
+      if (now - lastSeason > 60000) { checkNewSeason(); lastSeason = now; }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);

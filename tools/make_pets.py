@@ -256,6 +256,18 @@ SPECIES.update({
 })
 
 SPECIES.update({
+    # February, year 1
+    "lovebird": dict(name="Lovebird", ears=None, tail=None, wings="flipper", nose="beak", mask=True, egg=(170, 220, 150), special="rosepetal",
+                     feet_color=(150, 150, 170),
+                     coats={"peachface": ("Peach-faced", mkpal((120, 196, 104), belly=(255, 172, 140))),
+                            "sky": ("Sky", mkpal((104, 170, 220), belly=(246, 240, 236))),
+                            "sunrise": ("Sunrise", mkpal((248, 200, 80), belly=(255, 150, 110)))},
+                     signature=("sweetheart", "Sweetheart", mkpal((250, 170, 196), belly=(255, 236, 240)), "hearts")),
+    "heartbun": dict(name="Heart Bunny", ears="long", tail="puff", nose="bunny", egg=(255, 200, 214), special="chocolate",
+                     coats={"cupid": ("Cupid", mkpal((255, 214, 226), belly=(255, 246, 248)), "hearts"),
+                            "cocoa": ("Cocoa Heart", mkpal((176, 124, 98), belly=(244, 222, 204)), "hearts"),
+                            "cloud": ("Cloud", mkpal((244, 240, 250), belly=(255, 255, 255)), "hearts")},
+                     signature=("valentine", "Valentine", mkpal((226, 70, 104), belly=(255, 214, 224)), "stars")),
     # December, year 1
     "reindeer": dict(name="Reindeer", ears="antlers", tail="puff", nose="dog", egg=(196, 150, 110), special="carrot",
                      coats={"tundra": ("Tundra", mkpal((168, 118, 82), belly=(240, 226, 204), horn=(226, 196, 150))),
@@ -263,7 +275,7 @@ SPECIES.update({
                             "chestnut": ("Chestnut", mkpal((134, 86, 60), belly=(226, 204, 178), horn=(214, 182, 136)))},
                      signature=("snowflake", "Snowflake", mkpal((214, 228, 246), belly=(250, 252, 255), horn=(250, 240, 214)), "snowflakes")),
     # January, year 1 (an original snowman: scarf and carrot nose, no hat)
-    "snowpal": dict(name="Snowpal", ears=None, tail=None, wings="sticks", nose="carrot", feet=False, scarf=True, buttons=True,
+    "snowpal": dict(name="Franky", ears=None, tail=None, wings="sticks", nose="carrot", feet=False, scarf=True, buttons=True,
                     egg=(226, 236, 248), special="icecream",
                     coats={"classic": ("Red Scarf", mkpal((248, 250, 255), belly=(255, 255, 255), scarf=(220, 60, 70))),
                            "bluebell": ("Blue Scarf", mkpal((246, 249, 255), belly=(255, 255, 255), scarf=(70, 120, 220))),
@@ -552,6 +564,12 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                     return (255, 220, 90)
                 if abs(x - px) + abs(y - py) == 1 and (big or y == py):
                     return (255, 255, 255)
+        elif pat == "hearts":
+            HEART = ((0, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)) if big else ((0, 0), (1, 0), (0, 1), (1, 1))
+            for (sx, sy) in ((-0.72, -0.3), (0.62, -0.5), (0.6, 0.45), (-0.5, 0.58)):
+                px, py = int(cx + sx * rx) - 1, int(cy + sy * ry) - 1
+                if (x - px, y - py) in HEART:
+                    return (236, 70, 110)
         elif pat == "ember":
             if (x * 7 + y * 3) % 13 == 0 and ny < 0.3:
                 return (255, 150, 64)
@@ -1079,6 +1097,7 @@ def sheet(anims, scale=1):
 
 GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'guineapig': 'classic', 'dragon': 'magical',
           'snowfox': 'seasonal', 'snowyowl': 'seasonal', 'reindeer': 'seasonal', 'snowpal': 'seasonal',
+          'lovebird': 'seasonal', 'heartbun': 'seasonal',
           'panda': 'wild', 'penguin': 'wild', 'hummingbird': 'wild', 'fairy': 'magical', 'cloudlet': 'magical', 'lanternmoth': 'magical', 'pebblepup': 'magical'}
 CATEGORIES = {"classic": "Classic pets", "wild": "Wild friends", "magical": "Magical pets", "seasonal": "Seasonal eggs"}
 

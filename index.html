@@ -110,7 +110,7 @@
 
   <section>
     <h2>Seasonal eggs</h2>
-    <p class="sub">What's hatching now and next.</p>
+    <p class="sub">New eggs arrive on their own each season. Who's inside the next ones is a secret until they hatch.</p>
     <div class="grid" id="seasons"><div class="card"><p>Loading…</p></div></div>
   </section>
 
@@ -139,7 +139,7 @@
 
   <footer>
     <a href="privacy.html">Privacy</a> · <a href="play/">Play Puffling</a>
-    <p>© 2026 Puffling. All pets are original pixel art.</p>
+    <p>© 2026 Zibble Zabble LLC. All pets are original pixel art.</p>
   </footer>
 </div>
 
@@ -220,10 +220,10 @@
       var when = o.live ? 'Hatching now until ' + o.end.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
                         : 'Starts ' + o.start.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
       d.innerHTML = '<div style="flex:1"><h3>' + o.s.e + ' ' + esc(o.s.n) + (o.live ? '<span class="tag">now</span>' : '') + '</h3><p>' + when + '</p>' +
-        '<p>' + o.eggs.map(function (k) { return SP[k] ? esc(SP[k].name) : 'A surprise pet'; }).join(' · ') + '</p></div><div class="eggs"></div>';
+        '<p>' + (o.live ? o.eggs.map(function (k) { return SP[k] ? esc(SP[k].name) : 'A surprise pet'; }).join(' · ') : 'Surprise pets! Who could be inside?') + '</p></div><div class="eggs"></div>';
       var eggs = d.querySelector('.eggs');
       o.eggs.forEach(function (k, i) {
-        if (SP[k]) {
+        if (SP[k] && o.live) {
           var cv = document.createElement('canvas'); eggs.appendChild(cv);
           var c = Object.keys(SP[k].coats)[0];
           animate(cv, SP[k].coats[c].file, o.live ? 'adult_idle' : 'egg_idle', atlas, i * 311);

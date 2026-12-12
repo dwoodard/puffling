@@ -692,6 +692,98 @@
     }
    }
   },
+  "lovebird": {
+   "name": "Lovebird",
+   "group": "seasonal",
+   "special": "rosepetal",
+   "coats": {
+    "peachface": {
+     "name": "Peach-faced",
+     "kind": "normal",
+     "file": "lovebird_peachface.png"
+    },
+    "sky": {
+     "name": "Sky",
+     "kind": "normal",
+     "file": "lovebird_sky.png"
+    },
+    "sunrise": {
+     "name": "Sunrise",
+     "kind": "normal",
+     "file": "lovebird_sunrise.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "lovebird_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "lovebird_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "lovebird_lemon.png",
+     "food": "lemon"
+    },
+    "sweetheart": {
+     "name": "Sweetheart",
+     "kind": "signature",
+     "file": "lovebird_sweetheart.png",
+     "food": "rosepetal"
+    }
+   }
+  },
+  "heartbun": {
+   "name": "Heart Bunny",
+   "group": "seasonal",
+   "special": "chocolate",
+   "coats": {
+    "cupid": {
+     "name": "Cupid",
+     "kind": "normal",
+     "file": "heartbun_cupid.png"
+    },
+    "cocoa": {
+     "name": "Cocoa Heart",
+     "kind": "normal",
+     "file": "heartbun_cocoa.png"
+    },
+    "cloud": {
+     "name": "Cloud",
+     "kind": "normal",
+     "file": "heartbun_cloud.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "heartbun_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "heartbun_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "heartbun_lemon.png",
+     "food": "lemon"
+    },
+    "valentine": {
+     "name": "Valentine",
+     "kind": "signature",
+     "file": "heartbun_valentine.png",
+     "food": "chocolate"
+    }
+   }
+  },
   "reindeer": {
    "name": "Reindeer",
    "group": "seasonal",
@@ -739,7 +831,7 @@
    }
   },
   "snowpal": {
-   "name": "Snowpal",
+   "name": "Franky",
    "group": "seasonal",
    "special": "icecream",
    "coats": {

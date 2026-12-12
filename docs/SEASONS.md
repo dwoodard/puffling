@@ -2,13 +2,15 @@
 
 One season at a time, roughly one a month. Each season has two pets in year 1 and two different pets in year 2, then it repeats. Everyone gets **one free seasonal egg per season**; members (and season-pass buyers) get both. A pet a lot of kids love can be added to that season's `encore` list in `play/seasons.json` so it comes back every year.
 
+**Releases are automatic.** Each season opens at local midnight on its start date and closes after its end date, using the phone's own clock. The first time a player opens Puffling during a new season, an announcement pops up: the new eggs wobble, hatch, and reveal who's inside. Seasonal pets stay hidden from the Pet Book (and from mystery eggs and the website's "coming next" list) until a player hatches one, so each season is a surprise.
+
 The schedule lives in `play/seasons.json`. A pet only appears once its art exists, so draw each pair about a month ahead. The admin page shows this same timeline with "needs art" flags.
 
 | Month | Season | Pets | Art |
 |---|---|---|---|
 | Dec 2026 | 🎄 Holiday (year 1) | **Reindeer**, Snow Fox | ✅ both drawn |
-| Jan 2027 | ⛄ Snow Days (year 1) | **Snowpal**, Snowy Owl | ✅ both drawn |
-| Feb 2027 | 💝 Valentine's | Lovebird, Heart Bunny | draw by mid-January |
+| Jan 2027 | ⛄ Snow Days (year 1) | **Franky** (snowman), Snowy Owl | ✅ both drawn |
+| Feb 2027 | 💝 Valentine's | Lovebird, Heart Bunny | ✅ both drawn |
 | Mar 1–19, 2027 | 🍀 Lucky Days | Lucky Ladybug, Clover Sprite | |
 | Mar 20 – Apr 2027 | 🌷 Spring | Lamb, Chick | |
 | May – mid-Jun 2027 | 🌼 Garden | Bumblebee, Butterfly | |
@@ -27,7 +29,7 @@ The schedule lives in `play/seasons.json`. A pet only appears once its art exist
 | Oct 2028 | 🎃 Halloween (year 2) | Ghost Pup, Cornlet | |
 | Nov 2028 | 🍂 Harvest (year 2) | Harvest Mouse, Moose Calf | |
 
-Then December 2028 starts over with year 1 (Reindeer and Snow Fox), plus any encore pets.
+Franky hatches already named Franky (kids can rename him). Then December 2028 starts over with year 1 (Reindeer and Snow Fox), plus any encore pets.
 
 ## Each new pet needs
 

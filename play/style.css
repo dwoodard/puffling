@@ -161,3 +161,24 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .adtest-ball { position: absolute; left: 45%; bottom: 8px; font-size: 32px; animation: adtest-bounce 0.8s ease-in-out infinite alternate; }
 @keyframes adtest-bounce { to { transform: translateY(-70px) rotate(180deg); } }
 .adtest-left { margin-bottom: 10px; }
+
+/* new-season announcement */
+.announce { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 18px;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 236, 214, 0.97), rgba(66, 38, 58, 0.92)); animation: ann-in 0.35s ease-out; overflow: hidden; }
+.announce.out { opacity: 0; transition: opacity 0.3s; }
+@keyframes ann-in { from { opacity: 0; } to { opacity: 1; } }
+.ann-fall span { position: absolute; top: -40px; font-size: 22px; animation: ann-fall linear infinite; opacity: 0.85; }
+@keyframes ann-fall { to { transform: translateY(110vh) rotate(260deg); } }
+.ann-card { position: relative; background: var(--card); color: var(--ink); border-radius: 24px; padding: 20px 18px 16px; width: min(360px, 100%);
+  text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25); animation: ann-pop 0.5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes ann-pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+.ann-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.ann-card h2 { margin: 4px 0 12px; font-size: 24px; }
+.ann-eggs { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 8px; }
+.ann-egg { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ann-egg canvas { width: min(112px, 24vw); height: min(112px, 24vw); image-rendering: pixelated; border-radius: 20px; background: #fff7f0; }
+.ann-egg span { font-weight: 800; opacity: 0; transform: translateY(6px); transition: opacity 0.4s, transform 0.4s; }
+.ann-egg.hatched span { opacity: 1; transform: none; }
+.ann-egg.hatched canvas { animation: ann-glow 1.2s ease-out 1; }
+@keyframes ann-glow { 0% { box-shadow: 0 0 0 0 rgba(255, 200, 80, 0.9); } 100% { box-shadow: 0 0 0 22px rgba(255, 200, 80, 0); } }
+@media (prefers-color-scheme: dark) { .ann-egg canvas { background: #332a38; } }
