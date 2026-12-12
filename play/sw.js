@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you deploy changes so phones pick them up.
-const VERSION = 'puffling-play-v10';
+const VERSION = 'puffling-play-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -141,6 +141,13 @@ const ASSETS = [
   './pets/lovebird_strawberry.png',
   './pets/lovebird_sunrise.png',
   './pets/lovebird_sweetheart.png',
+  './pets/nessie_blueberry.png',
+  './pets/nessie_heather.png',
+  './pets/nessie_lemon.png',
+  './pets/nessie_loch.png',
+  './pets/nessie_misty.png',
+  './pets/nessie_peat.png',
+  './pets/nessie_strawberry.png',
   './pets/panda_blueberry.png',
   './pets/panda_classic.png',
   './pets/panda_cocoa.png',
@@ -177,6 +184,13 @@ const ASSETS = [
   './pets/reindeer_snowflake.png',
   './pets/reindeer_strawberry.png',
   './pets/reindeer_tundra.png',
+  './pets/sasquatch_blueberry.png',
+  './pets/sasquatch_forest.png',
+  './pets/sasquatch_lemon.png',
+  './pets/sasquatch_mossy.png',
+  './pets/sasquatch_rusty.png',
+  './pets/sasquatch_silver.png',
+  './pets/sasquatch_strawberry.png',
   './pets/seaturtle_blueberry.png',
   './pets/seaturtle_green.png',
   './pets/seaturtle_hawksbill.png',

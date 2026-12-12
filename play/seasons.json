@@ -1,5 +1,5 @@
 {
-  "note": "Seasonal eggs, one season at a time. Each season starts in 'firstYear' with years[0] (year 1), then uses years[1] (year 2) the next year, then repeats. Pets listed in 'encore' come back every year in that season. A season only shows pets that have been drawn (exist in pets/pets.json), so you can plan ahead safely. Dates are month-day and include both ends.",
+  "note": "Seasonal eggs, one season at a time. Each season starts in 'firstYear' with years[0] (year 1), then uses years[1] (year 2) the next year, then repeats. Pets listed in 'encore' come back every year in that season. A season can have 2 or 3 pets per year. A season only shows pets that have been drawn (exist in pets/pets.json), so you can plan ahead safely. Dates are month-day and include both ends.",
   "seasons": [
     { "id": "winter",    "n": "Holiday",          "e": "🎄", "start": "12-01", "end": "12-31", "firstYear": 2026, "years": [["reindeer", "snowfox"], ["polarbear", "gingerpup"]], "encore": [] },
     { "id": "snowdays",  "n": "Snow Days",        "e": "⛄", "start": "01-01", "end": "01-31", "firstYear": 2027, "years": [["snowpal", "snowyowl"], ["arctichare", "frostsprite"]], "encore": [] },
@@ -7,9 +7,9 @@
     { "id": "lucky",     "n": "Lucky Days",       "e": "🍀", "start": "03-01", "end": "03-19", "firstYear": 2027, "years": [["ladybug", "cloversprite"], ["unicornfoal", "cloversnail"]], "encore": [] },
     { "id": "spring",    "n": "Spring",           "e": "🌷", "start": "03-20", "end": "04-30", "firstYear": 2027, "years": [["lamb", "chick"], ["duckling", "fawn"]], "encore": [] },
     { "id": "garden",    "n": "Garden",           "e": "🌼", "start": "05-01", "end": "06-14", "firstYear": 2027, "years": [["bumblebee", "butterfly"], ["dragonfly", "snail"]], "encore": [] },
-    { "id": "summer",    "n": "Summer",           "e": "🌊", "start": "06-15", "end": "08-31", "firstYear": 2027, "years": [["seaturtle", "axolotl"], ["dolphin", "crab"]], "encore": [] },
+    { "id": "summer",    "n": "Summer",           "e": "🌊", "start": "06-15", "end": "08-31", "firstYear": 2027, "years": [["seaturtle", "axolotl", "nessie"], ["dolphin", "crab"]], "encore": [] },
     { "id": "school",    "n": "Back to School",   "e": "🍎", "start": "09-01", "end": "09-30", "firstYear": 2027, "years": [["bookworm", "hedgehog"], ["raccoon", "chipmunk"]], "encore": [] },
     { "id": "halloween", "n": "Halloween",        "e": "🎃", "start": "10-01", "end": "10-31", "firstYear": 2027, "years": [["batling", "pumpkit"], ["ghostpup", "cornlet"]], "encore": [] },
-    { "id": "harvest",   "n": "Harvest",          "e": "🍂", "start": "11-01", "end": "11-30", "firstYear": 2027, "years": [["turkeychick", "redsquirrel"], ["harvestmouse", "moosecalf"]], "encore": [] }
+    { "id": "harvest",   "n": "Harvest",          "e": "🍂", "start": "11-01", "end": "11-30", "firstYear": 2027, "years": [["turkeychick", "redsquirrel", "sasquatch"], ["harvestmouse", "moosecalf"]], "encore": [] }
   ]
 }

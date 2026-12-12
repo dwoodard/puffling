@@ -101,6 +101,21 @@ Change `VERSION` in `play/sw.js` (for example `puffling-play-v9`) whenever you d
 - **Classroom mode** (Classroom membership): pets' time stops on weekends, a teacher PIN guards settings and the shop, a pet helper of the day rotates through a list of first names (kept only on the device), and the teacher can give the class treats.
 - To turn off a code (refund, leak), add its id to `play/revoked.json`. Games check it each time they open online.
 
+## Pet editor
+
+`editor.html` (open it from the admin page; same admin sign-in) is a pixel editor for every pet:
+
+- Paint any frame of any animation for any coat: pencil, eraser, fill, color picker, mirror drawing, onion skin, undo, copy/paste frames, nudge, flip, and copy a whole animation from another one. A live preview plays the animation.
+- Coats: rename, set the kind (normal / rare / signature) and the food that reveals it, **New coat from this one** plus **Recolor** (swap any color across every frame), delete.
+- Pet details: name, where it shows up (classic / wild / magical / seasonal / 🤫 secret), favorite food, room, two bored activities, and an optional hatch name.
+- **New pet**: start blank (with an egg borrowed from another pet) or copy an existing pet. New pets start Secret. Frames left empty fall back to the pet's idle frames in the game, so you can draw just the idle and grow from there.
+- **Save to the game** commits straight to GitHub with a fine-grained token (only this repo, Contents read/write, stored only in that browser), updates the sprite list and offline cache, and the game updates about a minute later. **Download changes** saves the files instead.
+- Re-running the generator: `python3 tools/make_pets.py` then `python3 tools/sync_pets.py <its output folder>`. The sync keeps every coat and pet changed in the editor.
+
+## Owner pass and secret pets
+
+The admin page can make a **🔑 Owner pass** code. Redeemed on a device, it adds an "Owner eggs" section to the egg picker with every seasonal pet (any season, any year) and every 🤫 secret pet, anytime. Secret pets never show up for anyone else, not even in the Pet Book or mystery eggs. Revoke the code like any other if it leaks.
+
 ## Admin page
 
 `admin.html` is the admin page (not linked from the game). Admins are listed in `play/config.js` (`admins`). Signing in needs an admin email **and the admin key**. The key is what actually protects it: it signs every code. Keep it in a password manager; never commit it. From the admin page you can create codes for memberships, packs, coins, eggs and furniture (shown as a link, QR code and email draft), keep a ledger (backup/restore, CSV export), revoke codes, and see the next 24 months of seasonal eggs.

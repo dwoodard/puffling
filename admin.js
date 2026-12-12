@@ -53,8 +53,9 @@
     if (kind === 'plan:classroom') return `<label for="months">How long</label><select id="months"><option value="12" selected>1 school year (12 months)</option><option value="6">6 months</option><option value="1">1 month (pilot)</option></select>`;
     if (kind === 'pack:season') return `<label for="season">Which season</label><select id="season">${seasonInstances().map((s) => `<option value="${s.key}">${esc(s.label)}</option>`).join('')}</select>`;
     if (kind === 'coins') return `<label for="qty">How many coins</label><input id="qty" type="number" min="1" max="5000" value="100">`;
-    if (kind === 'egg') return `<label for="sp">Which pet</label><select id="sp">${Object.entries(pets.species).map(([k, s]) => `<option value="${k}">${esc(s.name)}${s.group === 'seasonal' ? ' (seasonal)' : ''}</option>`).join('')}</select>`;
+    if (kind === 'egg') return `<label for="sp">Which pet</label><select id="sp">${Object.entries(pets.species).map(([k, s]) => `<option value="${k}">${esc(s.name)}${s.group === 'seasonal' ? ' (seasonal)' : s.group === 'secret' ? ' (secret)' : ''}</option>`).join('')}</select>`;
     if (kind === 'furn') return `<div class="grid2"><div><label for="item">Which piece</label><select id="item">${Object.entries(CFG.furniture).map(([k, f]) => `<option value="${k}">${f.e} ${esc(f.n)}</option>`).join('')}</select></div><div><label for="qty">How many</label><input id="qty" type="number" min="1" max="10" value="1"></div></div>`;
+    if (kind === 'owner') return '<label>&nbsp;</label><p class="muted">Just for you. Unlocks every seasonal egg (any season, any year) and every secret pet, anytime, on the device that redeems it. Don\'t share it; revoke it if it leaks.</p>';
     return '<label>&nbsp;</label><p class="muted">Forever, on the device that redeems it.</p>';
   }
   $('kind').onchange = () => { $('optBox').innerHTML = optionsFor($('kind').value); };
@@ -71,6 +72,7 @@
     if (c.k === 'pack') return `${CFG.packs[c.p].e} ${CFG.packs[c.p].n}${c.s ? ` (${c.s})` : ''}`;
     if (c.k === 'coins') return `🪙 ${c.q} coins`;
     if (c.k === 'egg') return `🥚 ${(pets.species[c.p] || {}).name || c.p} egg`;
+    if (c.k === 'owner') return '🔑 Owner pass';
     if (c.k === 'furn') return `${CFG.furniture[c.p].e} ${CFG.furniture[c.p].n} ×${c.q}`;
     return c.k;
   }

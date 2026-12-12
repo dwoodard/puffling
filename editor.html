@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Puffling pet editor</title>
+<link rel="stylesheet" href="play/style.css">
+<style>
+  body { -webkit-user-select: auto; user-select: auto; }
+  .ed { max-width: 1180px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 12px 60px; }
+  .ed h1 { font-size: 22px; margin: 0; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+  .panel h2 { font-size: 15px; margin: 0 0 8px; }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 3px; }
+  select, input[type=text] { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .ed .btn { width: auto; flex: 0 0 auto; }
+  .btn.sm { padding: 7px 11px; font-size: 13px; }
+  .btn.on { background: var(--accent); color: #fff; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .tool { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: 20px; cursor: pointer; }
+  .tool.on { outline: 3px solid var(--accent); }
+  #big { width: min(100%, 576px); aspect-ratio: 1; image-rendering: pixelated; touch-action: none; border-radius: 12px; display: block; cursor: crosshair; background: #fff; }
+  .strip { display: flex; gap: 6px; margin: 8px 0; }
+  .strip canvas { width: 64px; height: 64px; image-rendering: pixelated; border-radius: 8px; border: 2px solid var(--line); background: #fff7f0; cursor: pointer; }
+  .strip canvas.on { border-color: var(--accent); }
+  #preview { width: 128px; height: 128px; image-rendering: pixelated; border-radius: 12px; background: #dff0fb; }
+  .coats { display: flex; flex-wrap: wrap; gap: 6px; }
+  .coats button { border: 2px solid var(--line); border-radius: 10px; background: #fff7f0; padding: 2px; cursor: pointer; }
+  .coats button.on { border-color: var(--accent); }
+  .coats canvas { width: 48px; height: 48px; image-rendering: pixelated; display: block; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .swatches button { width: 24px; height: 24px; border-radius: 6px; border: 1px solid rgba(0,0,0,.2); cursor: pointer; padding: 0; }
+  .color-row { display: flex; align-items: center; gap: 8px; }
+  .color-row input[type=color] { width: 48px; height: 40px; border: 0; padding: 0; background: none; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .changes { font-size: 13px; color: var(--muted); max-height: 120px; overflow: auto; }
+  .modal { position: fixed; inset: 0; background: rgba(30, 20, 40, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 14px; }
+  .modal .box { background: var(--card); border-radius: 18px; padding: 16px; width: min(460px, 100%); max-height: 90vh; overflow: auto; }
+  .recolor { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .recolor div { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+  .recolor input { width: 34px; height: 28px; border: 0; padding: 0; }
+  #gate { max-width: 460px; margin: 60px auto; text-align: center; }
+</style>
+</head>
+<body>
+<div id="gate" class="panel" hidden>
+  <h2>🎨 Pet editor</h2>
+  <p class="muted">Sign in on the admin page first (with "remember me" or in this same tab), then come back.</p>
+  <a class="btn primary" href="admin.html">Go to admin sign-in</a>
+</div>
+
+<div class="ed" id="ed" hidden>
+  <div class="top">
+    <div><h1>🎨 Pet editor</h1><div class="muted">Paint any pet, coat and animation, or make brand-new pets.</div></div>
+    <div class="btns"><a class="btn sm" href="admin.html">← Admin</a><button class="btn sm" id="ghBtn">🔗 GitHub</button></div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <div class="panel">
+        <div class="tools" id="tools">
+          <button class="tool on" data-tool="pencil" title="Pencil">✏️</button>
+          <button class="tool" data-tool="eraser" title="Eraser">🧽</button>
+          <button class="tool" data-tool="fill" title="Fill">🪣</button>
+          <button class="tool" data-tool="picker" title="Pick a color">💧</button>
+          <button class="tool" id="mirror" title="Mirror left and right while drawing">↔️</button>
+          <button class="tool" id="onion" title="Show the previous frame faintly">🧅</button>
+          <button class="tool" id="grid" title="Grid lines">#️⃣</button>
+          <button class="tool" id="undo" title="Undo">↩️</button>
+          <button class="tool" id="redo" title="Redo">↪️</button>
+        </div>
+        <canvas id="big" width="576" height="576"></canvas>
+        <div class="color-row" style="margin-top:8px">
+          <input type="color" id="color" value="#42263a">
+          <button class="btn sm" id="outline">Outline color</button>
+          <span class="muted">Colors in this coat:</span>
+        </div>
+        <div class="swatches" id="swatches"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Frames</h2>
+        <div class="row2">
+          <div><label for="anim">Animation</label><select id="anim"></select></div>
+          <div><label>Preview</label><canvas id="preview" width="32" height="32"></canvas></div>
+        </div>
+        <div class="strip" id="strip"></div>
+        <div class="btns">
+          <button class="btn sm" id="copyF">Copy frame</button>
+          <button class="btn sm" id="pasteF">Paste frame</button>
+          <button class="btn sm" id="allF">Use this frame for all 4</button>
+          <button class="btn sm" id="flipF">Flip ↔</button>
+          <button class="btn sm" id="clearF">Clear frame</button>
+          <button class="btn sm" data-nudge="-1,0">←</button><button class="btn sm" data-nudge="1,0">→</button>
+          <button class="btn sm" data-nudge="0,-1">↑</button><button class="btn sm" data-nudge="0,1">↓</button>
+        </div>
+        <label for="fromAnim">Copy a whole animation into this one</label>
+        <div class="row2"><select id="fromAnim"></select><button class="btn sm" id="copyAnim">Copy all 4 frames here</button></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>Pet</h2>
+        <div class="row2"><select id="species"></select><button class="btn sm" id="newPet">➕ New pet</button></div>
+        <label for="spName">Name</label><input type="text" id="spName">
+        <div class="row2">
+          <div><label for="spGroup">Where it shows up</label><select id="spGroup">
+            <option value="classic">Classic pets</option><option value="wild">Wild friends</option><option value="magical">Magical pets</option>
+            <option value="seasonal">Seasonal (via seasons.json)</option><option value="secret">🤫 Secret (owner pass only)</option></select></div>
+          <div><label for="spFood">Favorite food</label><select id="spFood"></select></div>
+        </div>
+        <div class="row2">
+          <div><label for="spRoom">Room</label><select id="spRoom"></select></div>
+          <div><label for="spHatch">Hatches named (optional)</label><input type="text" id="spHatch" placeholder="random name"></div>
+        </div>
+        <div class="row2">
+          <div><label for="spAct1">Bored activity 1</label><select id="spAct1"></select></div>
+          <div><label for="spAct2">Bored activity 2</label><select id="spAct2"></select></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Coats</h2>
+        <div class="coats" id="coats"></div>
+        <label for="ctName">Coat name</label><input type="text" id="ctName">
+        <div class="row2">
+          <div><label for="ctKind">Kind</label><select id="ctKind"><option value="normal">Normal (random at hatch)</option><option value="rare">Rare (from a food)</option><option value="signature">Signature (favorite food)</option></select></div>
+          <div><label for="ctFood">Food that reveals it</label><select id="ctFood"></select></div>
+        </div>
+        <div class="btns">
+          <button class="btn sm" id="dupCoat">➕ New coat from this one</button>
+          <button class="btn sm" id="recolor">🎨 Recolor</button>
+          <button class="btn sm" id="delCoat">🗑️ Delete coat</button>
+        </div>
+        <p class="muted">Rare and signature coats only need the grown-up frames.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Save</h2>
+        <div class="changes" id="changes">No changes yet.</div>
+        <div class="btns">
+          <button class="btn primary sm" id="save">💾 Save to the game</button>
+          <button class="btn sm" id="download">⬇️ Download changes</button>
+        </div>
+        <p class="muted" id="saveMsg">Saving publishes to GitHub; the game updates about a minute later.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="play/config.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

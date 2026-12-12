@@ -256,6 +256,18 @@ SPECIES.update({
 })
 
 SPECIES.update({
+    # Summer, year 1 (third pet)
+    "nessie": dict(name="Nessie", ears="nubs", tail="dragon", wings="flipper", crest=True, nose=None, scale=(1.1, 0.95), egg=(110, 180, 170), special="minnows",
+                   coats={"loch": ("Loch", mkpal((92, 170, 160), belly=(214, 236, 214), wing=(70, 140, 130), spot=(150, 214, 196)), "spots"),
+                          "heather": ("Heather", mkpal((170, 140, 200), belly=(236, 226, 246), wing=(130, 100, 170), spot=(210, 190, 236)), "spots"),
+                          "peat": ("Peat", mkpal((140, 120, 96), belly=(226, 212, 186), wing=(110, 90, 70), spot=(186, 166, 140)), "spots")},
+                   signature=("misty", "Misty Moonlight", mkpal((60, 80, 130), belly=(170, 200, 230), wing=(46, 60, 104)), "stars")),
+    # Harvest, year 1 (third pet)
+    "sasquatch": dict(name="Sasquatch", ears="round", tail=None, nose="dog", curly=True, mask=True, scale=(1.0, 1.08), egg=(150, 110, 80), special="chestnut",
+                      coats={"forest": ("Forest", mkpal((140, 96, 66), belly=(214, 180, 150), dark=(110, 72, 50))),
+                             "silver": ("Silverback", mkpal((150, 146, 150), belly=(214, 210, 210), dark=(110, 106, 112))),
+                             "rusty": ("Rusty", mkpal((186, 104, 60), belly=(236, 190, 150), dark=(140, 76, 44)))},
+                      signature=("mossy", "Mossback", mkpal((120, 150, 90), belly=(206, 220, 170), dark=(86, 110, 60), spot=(80, 140, 70)), "spots")),
     # March 1-19, year 1: Lucky Days
     "ladybug": dict(name="Lucky Ladybug", ears="antenna", antenna_tip=(52, 40, 48), tail=None, nose=None, scale=(1.08, 0.9), egg=(236, 90, 80), special="clover",
                     coats={"ruby": ("Ruby", mkpal((228, 64, 60), belly=(244, 110, 100)), "ladybug"),
@@ -1166,10 +1178,11 @@ def sheet(anims, scale=1):
 GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'guineapig': 'classic', 'dragon': 'magical',
           'snowfox': 'seasonal', 'snowyowl': 'seasonal', 'reindeer': 'seasonal', 'snowpal': 'seasonal',
           'lovebird': 'seasonal', 'heartbun': 'seasonal',
+          'nessie': 'seasonal', 'sasquatch': 'seasonal',
           'ladybug': 'seasonal', 'cloversprite': 'seasonal', 'lamb': 'seasonal', 'chick': 'seasonal',
           'bumblebee': 'seasonal', 'butterfly': 'seasonal', 'seaturtle': 'seasonal', 'axolotl': 'seasonal',
           'panda': 'wild', 'penguin': 'wild', 'hummingbird': 'wild', 'fairy': 'magical', 'cloudlet': 'magical', 'lanternmoth': 'magical', 'pebblepup': 'magical'}
-CATEGORIES = {"classic": "Classic pets", "wild": "Wild friends", "magical": "Magical pets", "seasonal": "Seasonal eggs"}
+CATEGORIES = {"classic": "Classic pets", "wild": "Wild friends", "magical": "Magical pets", "seasonal": "Seasonal eggs", "secret": "Secret pets"}
 
 
 def coat_list(key, sp):

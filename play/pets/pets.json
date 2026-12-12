@@ -692,6 +692,98 @@
     }
    }
   },
+  "nessie": {
+   "name": "Nessie",
+   "group": "seasonal",
+   "special": "minnows",
+   "coats": {
+    "loch": {
+     "name": "Loch",
+     "kind": "normal",
+     "file": "nessie_loch.png"
+    },
+    "heather": {
+     "name": "Heather",
+     "kind": "normal",
+     "file": "nessie_heather.png"
+    },
+    "peat": {
+     "name": "Peat",
+     "kind": "normal",
+     "file": "nessie_peat.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "nessie_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "nessie_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "nessie_lemon.png",
+     "food": "lemon"
+    },
+    "misty": {
+     "name": "Misty Moonlight",
+     "kind": "signature",
+     "file": "nessie_misty.png",
+     "food": "minnows"
+    }
+   }
+  },
+  "sasquatch": {
+   "name": "Sasquatch",
+   "group": "seasonal",
+   "special": "chestnut",
+   "coats": {
+    "forest": {
+     "name": "Forest",
+     "kind": "normal",
+     "file": "sasquatch_forest.png"
+    },
+    "silver": {
+     "name": "Silverback",
+     "kind": "normal",
+     "file": "sasquatch_silver.png"
+    },
+    "rusty": {
+     "name": "Rusty",
+     "kind": "normal",
+     "file": "sasquatch_rusty.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "sasquatch_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "sasquatch_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "sasquatch_lemon.png",
+     "food": "lemon"
+    },
+    "mossy": {
+     "name": "Mossback",
+     "kind": "signature",
+     "file": "sasquatch_mossy.png",
+     "food": "chestnut"
+    }
+   }
+  },
   "ladybug": {
    "name": "Lucky Ladybug",
    "group": "seasonal",
@@ -1577,6 +1669,7 @@
   "classic": "Classic pets",
   "wild": "Wild friends",
   "magical": "Magical pets",
-  "seasonal": "Seasonal eggs"
+  "seasonal": "Seasonal eggs",
+  "secret": "Secret pets"
  }
 }

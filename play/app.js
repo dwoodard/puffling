@@ -60,6 +60,8 @@
     sunflower:  { e: '🌻', n: 'Sunflower',     hunger: 24, fun: 7, hint: 'royal' },
     tulip:      { e: '🌷', n: 'Tulip nectar',  hunger: 20, fun: 7, hint: 'prism' },
     seaweed:    { e: '🌿', n: 'Seaweed',       hunger: 28, fun: 5, hint: 'coral reef' },
+    minnows:    { e: '🐠', n: 'Minnows',       hunger: 28, fun: 6, hint: 'misty moonlight' },
+    chestnut:   { e: '🌰', n: 'Chestnuts',     hunger: 30, fun: 5, hint: 'mossy' },
     worms:      { e: '🪱', n: 'Wiggly worms',  hunger: 28, fun: 6, hint: 'galaxy', msg: 'Slurp!' },
   };
   const MENU = ['apple', 'blueberry', 'strawberry', 'lemon'];
@@ -80,14 +82,17 @@
     snow:     { n: 'Snowy den',     wall: '#dff0fb', stripe: '#ffffff', floor: '#f6fbff', line: '#d6e8f5', rug: '#e6f2fb', walls: 'snow', ground: 'snow', props: ['icicles', 'igloo', 'iceblocks'] },
     garden:   { n: 'Flower garden', wall: '#cfeefb', stripe: '#9ccc7a', floor: '#96d073', line: '#7dbb5c', rug: '#86c565', walls: 'sky', ground: 'grass', props: ['vines', 'tallflowers', 'feeder'] },
     beach:    { n: 'Beach',         wall: '#bfe6ff', stripe: '#ffffff', floor: '#f4dfa8', line: '#e2c784', rug: '#f0d898', walls: 'sky', ground: 'sand', props: ['sea', 'umbrella', 'shells'] },
+    woods:    { n: 'Deep woods',    wall: '#cfe8f4', stripe: '#ffffff', floor: '#7fb862', line: '#68a04e', rug: '#78b05c', walls: 'sky', ground: 'grass', props: ['pines', 'stump'] },
     hutch:    { n: 'Cozy hutch',    wall: '#e6c294', stripe: '#d4ad7c', trim: '#c49a68', floor: '#efd78f', line: '#d9bd6a', rug: '#e3c875', walls: 'planks', ground: 'hay', props: ['hidey', 'bottle', 'bowl'] },
   };
   const HABITAT_FOR = { puffling: 'cozy', doodle: 'backyard', cat: 'sunroom', bunny: 'burrow', dragon: 'cave', panda: 'bamboo', fairy: 'forest',
     cloudlet: 'sky', lanternmoth: 'night', pebblepup: 'crystal', penguin: 'snow', hummingbird: 'garden', guineapig: 'hutch',
     snowfox: 'snow', snowyowl: 'snow', reindeer: 'snow', snowpal: 'snow', lovebird: 'garden', heartbun: 'burrow',
     ladybug: 'garden', cloversprite: 'forest', lamb: 'backyard', chick: 'hutch', bumblebee: 'garden', butterfly: 'garden',
-    seaturtle: 'beach', axolotl: 'beach' };
-  const habitatFor = (sp) => HABITAT_FOR[sp] || 'cozy';
+    seaturtle: 'beach', axolotl: 'beach', nessie: 'beach', sasquatch: 'woods' };
+  const spInfo = (sp) => (atlas && atlas.species[sp]) || {};
+  const habitatFor = (sp) => (HABITATS[spInfo(sp).habitat] && spInfo(sp).habitat) || HABITAT_FOR[sp] || 'cozy';
+  const speciesActs = (sp) => (spInfo(sp).acts || SPECIES_ACTS[sp] || []).filter((a) => ACTS[a]);
 
   // ---------- personalities ----------
   // Each pet gets one when it hatches. It changes how fast stats drop, what the pet does when bored, and a few bonuses.
@@ -148,6 +153,9 @@
     flap:       { t: (n) => `${n} flaps its little wings`, anim: 'happy', ms: 2600, path: hop(5, 3) },
     buzz:       { t: (n) => `${n} buzzes around the room`, anim: 'walk', ms: 4200, path: (t) => ({ x: Math.round(32 + 24 * Math.sin(t * Math.PI * 2)), y: -9 + 3 * Math.sin(t * Math.PI * 10), flip: Math.cos(t * Math.PI * 2) < 0 }) },
     paddle:     { t: (n) => `${n} paddles along the sand`, anim: 'walk', ms: 4600, path: sway(18, 0.5) },
+    splash:     { t: (n) => `${n} makes a big splash!`, anim: 'playful', ms: 3000, fx: 'snowspray' },
+    sneak:      { t: (n) => `${n} sneaks behind a tree 🌲`, anim: 'walk', ms: 4500, path: (t) => ({ x: Math.round(32 - 26 * Math.min(1, t * 3)), y: 0, flip: t < 0.33 }) },
+    stomp:      { t: (n) => `${n} does a big stomp dance`, anim: 'happy', ms: 3000, path: hop(3, 5), fx: 'dust' },
     grin:       { t: (n) => `${n} gives a great big smile`, anim: 'happy', ms: 2600, fx: 'thinkheart' },
     kisses:     { t: (n) => `${n} blows kisses 💕`, anim: 'happy', ms: 3000, fx: 'thinkheart' },
     // personality activities
@@ -168,7 +176,7 @@
     guineapig: ['popcorn', 'wheek'], snowfox: ['snowdive', 'tailchase'], snowyowl: ['hoot', 'nap'],
     reindeer: ['prance', 'jingle'], snowpal: ['snowball', 'wave'], lovebird: ['sing', 'preen'], heartbun: ['binky', 'kisses'],
     ladybug: ['crawl', 'wish'], cloversprite: ['fairydust', 'wish'], lamb: ['binky', 'nibble'], chick: ['peck', 'flap'],
-    bumblebee: ['buzz', 'sip'], butterfly: ['flutter', 'sip'], seaturtle: ['paddle', 'nap'], axolotl: ['grin', 'paddle'],
+    bumblebee: ['buzz', 'sip'], butterfly: ['flutter', 'sip'], seaturtle: ['paddle', 'nap'], axolotl: ['grin', 'paddle'], nessie: ['splash', 'paddle'], sasquatch: ['sneak', 'stomp'],
   };
   const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird']);
 
@@ -496,7 +504,16 @@
     return { row: a.row, f };
   }
 
+  let FILE_SP = null;
+  function resolveAnim(file, name) {
+    if (!FILE_SP) { FILE_SP = {}; for (const [k, sp] of Object.entries(atlas.species)) for (const c of Object.values(sp.coats)) FILE_SP[c.file] = k; }
+    const miss = spInfo(FILE_SP[file]).missing;
+    if (!miss || !miss.length || !miss.includes(name)) return name;
+    const idle = `${name.split('_')[0]}_idle`;
+    return !miss.includes(idle) ? idle : !miss.includes('adult_idle') ? 'adult_idle' : name;
+  }
   function drawFrame(c2d, file, name, t0, now, x, y, flip, fixed) {
+    name = resolveAnim(file, name);
     const fr = animFrame(name, t0, now, fixed), img = sheet(file);
     if (!fr || !img) return false;
     c2d.save();
@@ -681,6 +698,12 @@
           for (const [x, y] of [[8, 37], [16, 41], [10, 45], [20, 37]]) R('#cfe1ee', x, y, 1, 3);
           E('#42263a', 14, 46, 4.5, 5); E('#5b7a96', 14, 46.5, 3.5, 4); R(T.floor, 9, 46, 11, 6);
           break;
+        case 'pines':
+          for (const [x, h] of [[8, 30], [24, 22], [86, 28]]) { R('#7a5238', x - 1, WALL_H - 6, 3, 6); for (let i = 0; i < 3; i++) up(i % 2 ? '#3f8a55' : '#4f9e62', x - 7 + i, WALL_H - 6 - h + i * (h / 3), 15 - i * 2, Math.round(h / 2)); }
+          break;
+        case 'stump':
+          R('#42263a', 69, 50, 14, 8); R('#9b6b4a', 70, 51, 12, 6); E('#42263a', 76, 50, 7, 2.5); E('#e2b884', 76, 50, 6, 1.8); R('#c99a6a', 74, 50, 4, 1);
+          break;
         case 'sea':
           R('#6cc4ea', 0, WALL_H - 9, SW, 9); R('#4aa8d6', 0, WALL_H - 3, SW, 3);
           for (let x = 0; x < SW; x += 8) { R('#ffffff', x + 1, WALL_H - 9, 4, 1); R('#bfe8fa', x + 5, WALL_H - 6, 3, 1); }
@@ -779,7 +802,7 @@
   // ---------- life events ----------
   function hatchNow(p) {
     p.stage = 'baby'; p.age = 0; p.growAge = 0; p.stageLen = stageLength(); p.last = Date.now();
-    p.name = p.name || DEFAULT_NAMES[p.species] || pick(NAMES);
+    p.name = p.name || spInfo(p.species).defaultName || DEFAULT_NAMES[p.species] || pick(NAMES);
     p.personality = p.personality || pick(Object.keys(PERSONALITIES));
     hatching.delete(p.id);
     earn(5);
@@ -1046,6 +1069,15 @@
   }
 
   // Pets are grouped into categories (pets.json "categories"), so new groups can be added over time.
+  // The owner pass (a code made on the admin page) can hatch any seasonal or secret pet, anytime.
+  const isOwner = () => !!(state.owner && state.owner.id);
+  function ownerEggs() {
+    if (!isOwner()) return '';
+    const keys = Object.keys(SP()).filter((k) => SPECIAL_GROUPS.includes(SP()[k].group));
+    if (!keys.length) return '';
+    const cell = (k) => `<button class="egg-pick seasonal" data-owner="${k}"><canvas width="32" height="32" data-egg="${k}"></canvas><span>${esc(SP()[k].name)}</span><em>${SP()[k].group === 'secret' ? '🤫 Secret' : '🔑'}</em></button>`;
+    return `<h3>🔑 Owner eggs · any time</h3><div class="egg-grid">${keys.map(cell).join('')}</div>`;
+  }
   function openEggPicker(first) {
     const cats = atlas.categories || { all: 'Pets' };
     const seasonal = activeSeasons().map((s) => {
@@ -1059,7 +1091,7 @@
         <div class="egg-grid">${cells}</div>`;
     }).join('');
     const gifts = state.eggGifts.map((g, i) => `<button class="egg-pick" data-gift="${i}"><canvas width="32" height="32" data-egg="${g.sp}"></canvas><span>${esc(SP()[g.sp].name)}</span><em>🎁 Gift</em></button>`).join('');
-    const groups = Object.entries(cats).filter(([g]) => g !== 'seasonal').map(([g, label]) => {
+    const groups = Object.entries(cats).filter(([g]) => !SPECIAL_GROUPS.includes(g)).map(([g, label]) => {
       const keys = Object.keys(SP()).filter((k) => (SP()[k].group || 'all') === g);
       if (!keys.length) return '';
       const cells = keys.map((k) => `<button class="egg-pick" data-sp="${k}"><canvas width="32" height="32" data-egg="${k}"></canvas><span>${esc(SP()[k].name)}</span></button>`).join('');
@@ -1068,9 +1100,12 @@
     const adding = state.pets.length > 0;
     openSheet(first ? 'Choose your egg' : adding ? 'A new room, a new egg' : 'Choose a new egg', `
       <p class="small">${adding ? 'Your new pet gets its own room in the house. ' : ''}Each egg hatches into a different pet. Its color is a surprise!</p>
-      ${gifts ? `<h3>🎁 Egg gifts for you</h3><div class="egg-grid">${gifts}</div>` : ''}${seasonal}
+      ${gifts ? `<h3>🎁 Egg gifts for you</h3><div class="egg-grid">${gifts}</div>` : ''}${ownerEggs()}${seasonal}
       <button class="btn" data-sp="mystery">🎲 Mystery egg: let it be a surprise!</button>${groups}`, (b) => {
       const add = (e) => { state.pets.push(e); state.active = state.pets.length - 1; action = null; save(); closeSheet(); syncUI(); };
+      b.querySelectorAll('[data-owner]').forEach((el) => { el.onclick = () => {
+        const k = el.dataset.owner; add(newEgg(k)); say(`🔑 A ${SP()[k].name} egg! Keep it warm.`, 3000);
+      }; });
       b.querySelectorAll('[data-gift]').forEach((el) => { el.onclick = () => {
         const g = state.eggGifts.splice(+el.dataset.gift, 1)[0], e = newEgg(g.sp);
         e.gift = { from: 'Puffling', coat: null }; add(e); say(`🎁 A ${SP()[g.sp].name} egg! Keep it warm.`, 3000);
@@ -1236,7 +1271,8 @@
     return Object.keys(state.book).some((x) => x.startsWith(`${k}:`)) || state.pets.some((q) => q.species === k)
       || (state.meadow || []).some((q) => q.species === k);
   }
-  const inBook = (k) => SP()[k].group !== 'seasonal' || hadSpecies(k);
+  const SPECIAL_GROUPS = ['seasonal', 'secret'];
+  const inBook = (k) => !SPECIAL_GROUPS.includes(SP()[k].group) || hadSpecies(k);
   function openBook() {
     const html = Object.entries(SP()).filter(([k]) => inBook(k)).map(([k, sp]) => {
       const cells = Object.entries(sp.coats).map(([ck, c]) => {
@@ -1451,7 +1487,7 @@
   addEventListener('pointerdown', () => { lastTouch = performance.now(); }, { passive: true });
   function pickActivity(p) {
     const opts = [];
-    for (const a of SPECIES_ACTS[p.species] || []) opts.push(ACTS[a], ACTS[a]);
+    for (const a of speciesActs(p.species)) opts.push(ACTS[a], ACTS[a]);
     for (const a of persona(p).acts) opts.push(ACTS[a]);
     const f = placed(p);
     for (const side of ['L', 'R']) if (f[side]) { const fa = furnAct(f[side], p); if (fa) opts.push(fa, fa, fa); }
@@ -1514,7 +1550,7 @@
     if (visit.mode === 'hang') {
       // bored together: they take turns doing their own species' thing, then doze off side by side
       const phase = Math.floor(k / 3500) % 4, turn = Math.floor(k / 14000);
-      const one = (sp, stage) => { const list = SPECIES_ACTS[sp] || []; const a = ACTS[list[turn % Math.max(1, list.length)]]; return a ? { anim: `${stage}_${a.path ? 'happy' : a.anim}`, fx: a.path ? null : a.fx } : null; };
+      const one = (sp, stage) => { const list = speciesActs(sp); const a = ACTS[list[turn % Math.max(1, list.length)]]; return a ? { anim: `${stage}_${a.path ? 'happy' : a.anim}`, fx: a.path ? null : a.fx } : null; };
       if (phase === 0) { const a = one(p.species, mine); if (a) { a1 = a.anim; fx1 = a.fx; } }
       if (phase === 2) { const a = one(f.sp, f.s); if (a) { a2 = a.anim; fx2 = a.fx; } }
       if (phase === 3) { a1 = `${mine}_sleep`; a2 = `${f.s}_sleep`; }
@@ -1563,6 +1599,7 @@
       for (const id of j.ids || []) revoked.add(id);
       for (const [k, v] of Object.entries(state.plans)) if (revoked.has(v.id)) delete state.plans[k];
       for (const [k, v] of Object.entries(state.packs)) if (revoked.has(v)) delete state.packs[k];
+      if (state.owner && revoked.has(state.owner.id)) delete state.owner;
       save(); syncUI();
     } catch { /* offline: keep what we have */ }
   }
@@ -1586,6 +1623,8 @@
       earn(Math.min(5000, c.q | 0), true); msg = `🪙 ${c.q | 0} coins added!`;
     } else if (c.k === 'egg' && SP()[c.p]) {
       state.eggGifts.push({ sp: c.p, id: c.id }); msg = `🎁 A ${SP()[c.p].name} egg is waiting! Add a room in the 🏠 house to hatch it.`;
+    } else if (c.k === 'owner') {
+      state.owner = { id: c.id, at: Date.now() }; msg = '🔑 Owner pass on! Every seasonal and secret egg is yours to hatch, anytime.';
     } else if (c.k === 'furn' && FURN[c.p]) {
       state.furn[c.p] = (state.furn[c.p] || 0) + Math.max(1, c.q | 0); msg = `${FURN[c.p].e} ${FURN[c.p].n} added to your furniture!`;
     } else {
@@ -1654,9 +1693,10 @@
         if (!img) return;
         const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 32, 32);
         let pick;
+        const happy = resolveAnim(coatFile(k, normalCoats(k)[0]), 'baby_happy');
         if (t < 1800) pick = frameOf('egg_idle', Math.max(0, t) * (t > 900 ? 2.5 : 1), true);   // wobble, faster and faster
         else if (t < 2800) pick = frameOf('egg_hatch', t - 1800, false);
-        else { pick = frameOf('baby_happy', t - 2800, true); box.classList.add('hatched'); }
+        else { pick = frameOf(happy, t - 2800, true); box.classList.add('hatched'); }
         x.drawImage(img, pick.f * 32, pick.a.row * 32, 32, 32, 0, 0, 32, 32);
       });
       raf = requestAnimationFrame(draw);
@@ -2137,7 +2177,7 @@
   // ---------- mystery eggs ----------
   function eggLabel(p) { return p.mystery ? 'Mystery egg' : p.gift ? `Gift ${SP()[p.species].name} egg` : `${SP()[p.species].name} egg`; }
   function pickMystery() {
-    const keys = Object.keys(SP()).filter((k) => SP()[k].group !== 'seasonal');
+    const keys = Object.keys(SP()).filter((k) => !SPECIAL_GROUPS.includes(SP()[k].group));
     return keys[Math.floor(Math.random() * keys.length)];
   }
 
