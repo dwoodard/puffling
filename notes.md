@@ -2,7 +2,7 @@
 
 _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 
-**Where things stand:** the web game is live at https://dwoodard.github.io/puffling/ (game at `/play/`). It has 82 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 4 secret pets (John, Sam, Larry and David). Kids can also draw their own pets in the pet maker (`maker.html`). There's a pet editor, an admin page, QR playdates with games, touch play, hatch certificates, memberships through signed codes (family = 6 codes), and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
+**Where things stand:** the web game is live at https://dwoodard.github.io/puffling/ (game at `/play/`). It has 83 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 5 secret pets (John, Sam, Larry, David and Darryl). Kids can also draw their own pets in the pet maker (`maker.html`). There's a pet editor, an admin page, QR playdates with games, touch play, hatch certificates, memberships through signed codes (family = 6 codes), and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
 
 ## ⏭️ Do these next (in order)
 
@@ -121,7 +121,7 @@ Every season below has art and releases **automatically** at local midnight on i
 - [ ] Codes are checked offline, so a leaked code works once **per device**. Revoke through the admin page → `play/revoked.json`.
 - [ ] Keep the owner pass private. Revoke and reissue if it's ever shared.
 - [ ] The pet editor commits with a GitHub fine-grained token (this repo only, Contents read/write). Use a token that expires, and remove it from shared computers.
-- [ ] Secret pets (John, Sam, Larry, David) aren't inside the store builds (`native/scripts/strip-secret.js` strips them). An egg code for a secret pet, or your owner pass, downloads it into the app on your family's phones. Keep those codes private: Apple can reject hidden code-unlocked content, and John resembles a Warner Bros character.
+- [ ] Secret pets (John, Sam, Larry, David, Darryl) aren't inside the store builds (`native/scripts/strip-secret.js` strips them). An egg code for a secret pet, or your owner pass, downloads it into the app on your family's phones. Keep those codes private: Apple can reject hidden code-unlocked content, and John resembles a Warner Bros character.
 - [ ] Revoking a family code turns off all 6 of its family codes.
 
 ## ⚖️ Legal and privacy
@@ -208,12 +208,13 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 - [ ] Ideas: let kids draw a second pose (or the egg); share made pets as gift eggs; a members-only perk for more made pets.
 - [ ] Apple and Google look at user-made content in kids' apps. Made pets are drawn by the player on their own device and only travel inside codes they choose to share, with no chat or uploads. Mention this in the review notes if asked.
 
-## 🤫 Sam, Larry and David (added December 12, 2026)
+## 🤫 Sam, Larry, David and Darryl (added December 12, 2026)
 
 - [x] Sam is a secret pet from your sprite sheets (silver, frost and lilac coats). Teen frames are made from his grown-up frames, about 85% the size (`tools/make_teen.py`; John and Larry too). When bored, he blinks around the room: he fades out and pops up somewhere new each time the animation loops (from your `teleport.js` rules). His extra "bored" rows sit at the bottom of his sheets (`species.anims` in pets.json), and the pet editor now keeps those rows.
 - [ ] I picked Frosty tea as his favorite food and the Night garden as his home (so he dislikes bright rooms). Change them in the pet editor if you have something else in mind.
 - [x] Larry, the moonlight dancer (moonlight, sage and orchid coats): favorite food is a new 🌝 Moon pie, home is the Night garden. When bored he either puts on his cool shades (his "bored" rows) or dances on his hind legs; his Play button is "🕺 Dance with Larry".
 - [x] David, the twig who plays hide and seek (fern, autumn and willow coats): favorite food Wiggly worms, home the Deep woods. When bored he picks the lock on a little treasure box; his playful move is pretending to be a twig ("🌿 Twig hide and seek").
+- [x] Darryl the Daringdoo (electric, violet and lagoon coats, plus rare coats and a super-rare Galaxy coat): favorite food Rainbow mochi, home the Sky (he counts as a flyer). When bored he zooms around the room in a figure eight on flying magic with a rainbow sparkle trail (from his `flight.js`); his playful move is juggling ("🤹 Toy toss").
 - [x] All four secret pets now have the full coat set like every other pet: their 3 coats, 3 rare coats (Blueberry, Rosy, Sunny, from feeding blueberries, strawberries or lemons while growing up) and a super-rare coat from their favorite food (John: Gold Rush, Sam: Starry Wizard, Larry: Disco Moon, David: Cherry Blossom). Made with `tools/make_coats.py`.
 - [x] Next secret pet from the same kind of package: `python3 tools/import_secret.py <folder> <key> "<Name>" --food <food> --home <room>` converts the sheets and adds it to pets.json; then `tools/make_teen.py <key>` and `tools/make_coats.py <key> --sig-key … --sig-name … --sig-hue …`.
 

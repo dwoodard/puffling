@@ -3909,6 +3909,93 @@
     "label": "🌿 Twig hide and seek",
     "msg": "Where did David go? He's pretending to be a twig! 🌿"
    }
+  },
+  "darryl": {
+   "name": "Darryl",
+   "group": "secret",
+   "custom": true,
+   "edited": true,
+   "special": "mochi",
+   "habitat": "sky",
+   "defaultName": "Darryl",
+   "coats": {
+    "electric": {
+     "name": "Electric",
+     "kind": "normal",
+     "file": "darryl_electric.png",
+     "edited": true
+    },
+    "violet": {
+     "name": "Violet",
+     "kind": "normal",
+     "file": "darryl_violet.png",
+     "edited": true
+    },
+    "lagoon": {
+     "name": "Lagoon",
+     "kind": "normal",
+     "file": "darryl_lagoon.png",
+     "edited": true
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "darryl_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "darryl_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "darryl_lemon.png",
+     "food": "lemon"
+    },
+    "galaxy": {
+     "name": "Galaxy",
+     "kind": "signature",
+     "file": "darryl_galaxy.png",
+     "food": "mochi"
+    }
+   },
+   "acts": [
+    "flight",
+    "toytoss"
+   ],
+   "anims": {
+    "baby_bored": {
+     "row": 54,
+     "frames": 4,
+     "fps": 5,
+     "loop": true
+    },
+    "teen_bored": {
+     "row": 55,
+     "frames": 4,
+     "fps": 5,
+     "loop": true
+    },
+    "adult_bored": {
+     "row": 56,
+     "frames": 4,
+     "fps": 5,
+     "loop": true
+    },
+    "scruffy_bored": {
+     "row": 57,
+     "frames": 4,
+     "fps": 5,
+     "loop": true
+    }
+   },
+   "play": {
+    "label": "🤹 Toy toss",
+    "msg": "Darryl juggles all his toys at once! 🤹"
+   }
   }
  },
  "columns": 4,

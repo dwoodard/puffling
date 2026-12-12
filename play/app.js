@@ -220,6 +220,8 @@
     moondance:  { t: (n) => `${n} dances on his hind legs in the moonlight 🕺`, anim: 'playful', ms: 4500, fx: 'notes' },
     lockpick:   { t: (n) => `${n} is picking the lock on a little treasure box 🔓`, anim: 'bored', ms: 5000 },
     camouflage: { t: (n) => `${n} is pretending to be a twig. Can you spot him? 🌿`, anim: 'playful', ms: 4500 },
+    flight:     { t: (n) => `${n} zooms around the room on flying magic! ✨`, anim: 'bored', ms: 6400, path: flightPath, fx: 'flighttrail' },
+    toytoss:    { t: (n) => `${n} juggles all his toys at once! 🤹`, anim: 'playful', ms: 4500 },
     read:       { t: (n) => `${n} reads a tiny book 📖`, anim: 'idle', ms: 4500, fx: 'thinkheart' },
     curl:       { t: (n) => `${n} curls into a spiky ball`, anim: 'trick_roll', ms: 2600 },
     gobble:     { t: (n) => `${n} says gobble gobble!`, anim: 'happy', ms: 2600, fx: 'notes' },
@@ -261,7 +263,7 @@
     raccoon: ['sneak', 'dig'], chipmunk: ['nibble', 'dig'], ghostpup: ['hide', 'glow'], cornlet: ['twirl', 'popcorn'],
     harvestmouse: ['nibble', 'sniff'], moosecalf: ['stomp', 'sniff'], turkeychick: ['gobble', 'peck'], redsquirrel: ['nibble', 'dig'], polarbear: ['snowdive', 'roll'], gingerpup: ['tailchase', 'jingle'], sasquatch: ['sneak', 'stomp'],
   };
-  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling', 'frostsprite', 'dragonfly', 'parrot', 'goldfish', 'griffin', 'moonjelly', 'canary', 'pegasus']);
+  const FLYERS = new Set(['darryl', 'hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling', 'frostsprite', 'dragonfly', 'parrot', 'goldfish', 'griffin', 'moonjelly', 'canary', 'pegasus']);
 
   // little pixel effects drawn on top of an activity (t: 0..1 through the activity, x/y: sprite's top-left)
   function drawFx(c, kind, t, x, y, now) {
@@ -273,6 +275,11 @@
         const pts = [[72, 22], [70, 20], [68, 20], [67, 22], [68, 25], [72, 29], [76, 25], [77, 22], [76, 20], [74, 20], [72, 22]];
         const n = Math.max(1, Math.floor(t * 1.4 * pts.length));
         for (let i = 0; i < Math.min(n, pts.length); i++) P('#ffd6e8', pts[i][0] + 12, pts[i][1], 2, 2);
+        break;
+      }
+      case 'flighttrail': {     // ten sparkles following behind, in four colors
+        const ms = t * ACTS.flight.ms, base = SH - FH - 1;
+        for (let i = 10; i > 0; i--) { const q = flightAt(ms - i * 0.13 * 1600 / Math.PI); P(['#ff53bb', '#ffac19', '#00c9c5', '#9845ff'][i % 4], q.x + 15, base + q.y + 22, 2, 2); }
         break;
       }
       case 'puffs': for (let i = 0; i < 5; i++) { const a = i * 1.3 + k * 2; P('#ffffff', x + 16 + Math.cos(a) * (10 + t * 6), y + 18 + Math.sin(a) * 8 - t * 6, 2, 2); } break;
@@ -638,6 +645,9 @@
   }
 
   // A pet can bring animations of its own (species.anims, extra rows at the bottom of its sheets), like Sam's teleport.
+  // Darryl's flying magic (his flight.js): a figure eight around the room, one loop every 3.2 seconds.
+  const flightAt = (ms) => { const a = ms * Math.PI / 1600; return { x: Math.round(32 + 26 * Math.sin(a)), y: Math.round(-14 + 10 * Math.sin(a * 2)) }; };
+  function flightPath(t) { const p = flightAt(t * ACTS.flight.ms); return { x: p.x, y: p.y, flip: Math.cos(t * ACTS.flight.ms * Math.PI / 1600) < 0 }; }
   // Sam's teleport: each time the blink animation loops (4 frames at 2 fps), pop up somewhere new in the room.
   const tele = { pts: [], last: 2 };
   function telePath(t) {
