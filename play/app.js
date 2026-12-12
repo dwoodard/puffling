@@ -1785,10 +1785,11 @@
       return ok ? JSON.parse(new TextDecoder().decode(b64uBytes(m[1]))) : null;
     } catch { return null; }
   }
-  const isPlan = (k) => !!(state.plans && state.plans[k] && state.plans[k].until > Date.now());
+  const planUntil = (k) => Math.max((state.plans && state.plans[k] && state.plans[k].until) || 0, (state.storePlans && state.storePlans[k]) || 0);
+  const isPlan = (k) => planUntil(k) > Date.now();
   const isMember = () => isPlan('family') || isPlan('classroom');
   const isClassroom = () => isPlan('classroom');
-  const hasPack = (k) => !!(state.packs && state.packs[k]);
+  const hasPack = (k) => !!((state.packs && state.packs[k]) || (state.storePacks && state.storePacks[k]));
   const hasDeluxe = () => isMember() || hasPack('deluxe');
   const maxRooms = () => Math.min(10, BASE_ROOMS + (isMember() ? 2 : 0) + (hasPack('rooms2') ? 2 : 0));
   const revoked = new Set();
@@ -1958,24 +1959,91 @@
   }
 
   // ---------- memberships (grown-ups) ----------
+  // ---------- store purchases (RevenueCat; App Store and Google Play builds only) ----------
+  // Prices come from the store. Unlocks come from RevenueCat "entitlements", so they follow the parent's
+  // Apple or Google account (restore on a new phone) and end on their own when a subscription stops.
+  const IAP = Object.assign({ revenuecat: {}, entitlements: {}, products: {} }, CFG0.store || {});
+  const RC = () => (NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Purchases) || null;
+  let iapReady = false, iapPackages = [];
+  async function initStore() {
+    const rc = RC(), plat = window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : '';
+    const key = (IAP.revenuecat || {})[plat];
+    if (!rc || !key) return;
+    try {
+      await rc.configure({ apiKey: key });
+      iapReady = true;
+      rc.addCustomerInfoUpdateListener((info) => applyCustomerInfo(info));
+      const r = await rc.getCustomerInfo();
+      applyCustomerInfo(r && r.customerInfo);
+      await loadPackages();
+    } catch (e) { iapReady = false; }
+  }
+  async function loadPackages() {
+    try { const o = await RC().getOfferings(); iapPackages = (o && o.current && o.current.availablePackages) || []; } catch (e) { iapPackages = []; }
+  }
+  function applyCustomerInfo(info) {
+    if (!info || !info.entitlements) return;
+    const active = info.entitlements.active || {}, wasMember = isMember();
+    state.storePlans = {}; state.storePacks = {};
+    for (const [ent, map] of Object.entries(IAP.entitlements)) {
+      const e = active[ent];
+      if (!e) continue;
+      if (map.plan) state.storePlans[map.plan] = e.expirationDateMillis || (e.expirationDate ? Date.parse(e.expirationDate) : Date.now() + 3650 * DAY);
+      if (map.pack) state.storePacks[map.pack] = true;
+    }
+    if (!wasMember && isMember() && !state.storeBonus) { state.storeBonus = true; earn(200, true); toast('🏡 Welcome to the family membership! +200 coins', 4000); }
+    save(); syncUI();
+  }
+  const packagesFor = (item) => iapPackages.filter((p) => (IAP.products[p.product.identifier] || {}).item === item);
+  const buyButtons = (item) => packagesFor(item).map((p) => `<button class="btn primary buy" data-pkg="${esc(p.identifier)}">${esc((IAP.products[p.product.identifier] || {}).label || p.product.title || 'Buy')} · ${esc(p.product.priceString)}</button>`).join('');
+  async function buyPackage(id) {
+    const pkg = iapPackages.find((p) => p.identifier === id);
+    if (!pkg) return;
+    try {
+      const r = await RC().purchasePackage({ aPackage: pkg });
+      const prod = IAP.products[pkg.product.identifier] || {};
+      if (prod.consumable && prod.item === 'season') {
+        const s = activeSeasons()[0];
+        if (s) { state.packs[`season:${s.key}`] = 'store'; toast(`${s.e} Season pass on: every ${s.n} egg is yours!`, 4000); }
+      }
+      applyCustomerInfo(r && r.customerInfo);
+      openMemberships();
+    } catch (e) {
+      if (!(e && (e.userCancelled || e.code === '1' || e.code === 1 || /cancel/i.test(String(e.message || ''))))) toast("The purchase didn't go through. Nothing was charged.", 4000);
+    }
+  }
+  async function restoreStore() {
+    try { const r = await RC().restorePurchases(); applyCustomerInfo(r && r.customerInfo); toast('Purchases restored ✓'); openMemberships(); }
+    catch (e) { toast("Couldn't restore purchases right now. Check the connection and try again."); }
+  }
+
   function openMemberships() {
+    const store = NATIVE && iapReady && iapPackages.length;
+    const ios = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios';
     const plans = Object.entries(CFG.plans).map(([k, pl]) => `<div class="plan ${isPlan(k) ? 'on' : ''}"><div class="plan-h"><strong>${pl.e} ${esc(pl.n)}</strong><span>${NATIVE ? '' : esc(pl.price)}</span></div>
       <ul>${pl.perks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(state.plans[k].until).toLocaleDateString()}</p>` : ''}</div>`).join('');
+      ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(planUntil(k)).toLocaleDateString()}</p>` : store ? `<div class="seg">${buyButtons(k)}</div>` : ''}</div>`).join('');
     const packs = Object.entries(CFG.packs).map(([k, pk]) => {
       const have = k === 'season' ? activeSeasons().some((s) => hasPack(`season:${s.key}`)) : hasPack(k);
-      return `<div class="row"><span class="fe">${pk.e}</span><div class="grow"><strong>${esc(pk.n)}</strong><div class="sub">${esc(pk.desc)}</div></div><span class="sub">${have ? '✓ Yours' : NATIVE ? '' : esc(pk.price)}</span></div>`;
+      const right = have ? '✓ Yours' : store ? buyButtons(k) : NATIVE ? '' : esc(pk.price);
+      return `<div class="row"><span class="fe">${pk.e}</span><div class="grow"><strong>${esc(pk.n)}</strong><div class="sub">${esc(pk.desc)}</div></div><span class="sub">${right}</span></div>`;
     }).join('');
+    const legal = store ? `<p class="small">Memberships renew automatically until canceled at least 24 hours before the end of the period, in your ${ios ? 'Apple ID' : 'Google Play'} subscription settings. Payment is charged to your ${ios ? 'Apple ID' : 'Google Play'} account.
+      <a href="${esc(CFG0.privacyUrl || 'https://dwoodard.github.io/puffling/privacy.html')}" target="_blank" rel="noopener">Privacy</a> ·
+      <a href="${esc(ios ? 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' : (CFG0.termsUrl || 'https://dwoodard.github.io/puffling/privacy.html'))}" target="_blank" rel="noopener">Terms of use</a></p>
+      <button class="btn" id="restore">↩️ Restore purchases</button>` : '';
     openSheet('Memberships and packs', `
       <p class="small">Puffling is free to play: every regular pet, coat, room and playdate, plus one free seasonal egg each season. These add extras and help us keep making new pets. There are no ads, except optional short reward videos that a grown-up can allow; members never see them.</p>
       ${plans}
       <h3>Packs (buy once, keep forever)</h3>${packs}
-      <p class="small">In-app buying is coming soon. Have a gift code? Redeem it here.</p>
+      ${legal || `<p class="small">${NATIVE ? 'In-app buying is coming soon.' : 'Buying in the game is coming with the App Store and Google Play versions.'} Have a gift code? Redeem it here.</p>`}
       <h3>Redeem a code</h3>
       <textarea class="field" id="code" placeholder="Paste a code or link" autocomplete="off"></textarea>
       <div class="seg"><button class="btn primary" id="redeem">Redeem</button><button class="btn" id="scanRedeem">📷 Scan</button></div>`, (b) => {
       b.querySelector('#redeem').onclick = () => redeem(b.querySelector('#code').value);
       b.querySelector('#scanRedeem').onclick = openScanner;
+      b.querySelectorAll('[data-pkg]').forEach((el) => { el.onclick = () => buyPackage(el.dataset.pkg); });
+      const rs = b.querySelector('#restore'); if (rs) rs.onclick = restoreStore;
     });
   }
 
@@ -2433,6 +2501,7 @@
     let lastSave = performance.now(), lastBars = 0, lastSeason = performance.now();
     setTimeout(checkNewSeason, 1500);
     if (NP()) Promise.resolve(NP().info()).then((i) => { nativeInfo = i; }).catch(() => {});
+    initStore();
     setTimeout(() => syncNative(true), 3000);
     const loop = (now) => {
       tick();

@@ -9,6 +9,29 @@ window.PUFFLING_CONFIG = {
   // videos AND an ad provider is installed (only possible in the app store builds, see ads.js), a short kid-safe video
   // after the job pays `reward` instead. provider: null (off), 'test' (fake video for testing), or 'native'.
   ads: { provider: null, perDay: 3, reward: 15, noAdReward: 5, maxSeconds: 30 },
+
+  // In-app purchases in the App Store / Google Play apps, through RevenueCat. Until the keys are filled in, the
+  // apps show "coming soon" and gift codes still work. See docs/APP-STORES.md → "In-app purchases".
+  store: {
+    revenuecat: { ios: '', android: '' },          // RevenueCat → Project settings → API keys (the public SDK keys)
+    // RevenueCat entitlement identifier → what it unlocks
+    entitlements: {
+      family: { plan: 'family' },
+      classroom: { plan: 'classroom' },
+      rooms2: { pack: 'rooms2' },
+      deluxe: { pack: 'deluxe' },
+    },
+    // store product id → which card it's sold on (season passes are consumable: they unlock the season on now)
+    products: {
+      'puffling.family.monthly': { item: 'family', label: 'Monthly' },
+      'puffling.family.yearly': { item: 'family', label: 'Yearly' },
+      'puffling.classroom.yearly': { item: 'classroom', label: 'Yearly' },
+      'puffling.rooms2': { item: 'rooms2', label: 'Buy' },
+      'puffling.deluxe': { item: 'deluxe', label: 'Buy' },
+      'puffling.seasonpass': { item: 'season', label: 'Buy', consumable: true },
+    },
+  },
+  privacyUrl: 'https://dwoodard.github.io/puffling/privacy.html',
   // Public half of the admin signing key. Codes signed with the private half unlock plans, packs and gifts.
   publicKey: {"kty": "EC", "crv": "P-256", "x": "JuKAlV95Di2xHlUc-QRaXMQ8QBO9vQd-5TzNbA3JUXg", "y": "8TSk65sdE_B3ysycgFKU18CdxPRoL5fwJAfzAF8Yw44"},
 

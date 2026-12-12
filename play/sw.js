@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you deploy changes so phones pick them up.
-const VERSION = 'puffling-play-v14';
+const VERSION = 'puffling-play-v15';
 const ASSETS = [
   './',
   './index.html',

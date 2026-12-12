@@ -51,14 +51,30 @@ Change the game in `/play` as usual. Run `npx cap sync` before each app build.
 - [ ] Data safety form: no data collected or shared
 - [ ] Optionally opt in to be rated for Teacher Approved (inclusion isn't guaranteed)
 
-## Buying memberships inside the apps
+## In-app purchases
 
-Both stores require digital extras (memberships, packs, season passes) bought inside an app to use their in-app purchase systems. Apple's rule 3.1.3(b) lets an app honor things bought elsewhere (like our gift codes), **but only if the same items can also be bought with in-app purchase in the app**. So before the store launch:
+Built in with **RevenueCat** (`@revenuecat/purchases-capacitor`, iOS 15+). Until the keys are filled in, the apps say "coming soon" and gift codes keep working.
 
-1. Create the products in App Store Connect and Play Console: Family monthly and yearly subscriptions, Room extension, Deluxe furniture, Season pass.
-2. Add a purchase plugin. **RevenueCat** (`@revenuecat/purchases-capacitor`) handles both stores, receipts and restores, and has a free tier for small apps.
-3. In `openMemberships()` in `app.js`, show store purchase buttons when `NATIVE` is true. The app already hides web prices in the native builds.
-4. Keep the gift codes: they still work in the apps for things bought or gifted elsewhere.
+1. **Create the products** with these exact IDs (or change the IDs in `play/config.js` → `store.products`):
+
+   | Product ID | Type | Price (suggested) |
+   |---|---|---|
+   | `puffling.family.monthly` | Auto-renewing subscription (group "Family") | $2.99 / month |
+   | `puffling.family.yearly` | Auto-renewing subscription (same group) | $24.99 / year |
+   | `puffling.rooms2` | Non-consumable | $1.99 |
+   | `puffling.deluxe` | Non-consumable | $2.99 |
+   | `puffling.seasonpass` | Consumable (unlocks the season that's on now) | $1.99 |
+   | `puffling.classroom.yearly` | Optional subscription, if Apple asks for classrooms to be buyable in the app | $39 / year |
+
+   In App Store Connect: your app → Monetization → Subscriptions / In-App Purchases. In Play Console: Monetize → Products.
+2. **RevenueCat** (free to start at revenuecat.com): create a project, add the iOS app and the Android app, and connect them to the stores with the keys RevenueCat asks for.
+3. In RevenueCat, create **entitlements** `family`, `classroom`, `rooms2`, `deluxe` and attach the matching products. Create one **offering** (make it Current) holding a package for every product.
+4. Copy the two **public SDK keys** (Project settings → API keys) into `play/config.js` → `store.revenuecat.ios` / `.android`, then `npx cap sync`.
+5. Test with sandbox accounts: TestFlight on iPhone, a license tester on the Play closed-testing track.
+
+What the game does: the 👪 grown-ups screen (behind the math question) shows the real store prices, buys through Apple or Google, and unlocks from RevenueCat's entitlements, so purchases follow the parent's account and **Restore purchases** works on a new phone. When a subscription ends, the membership ends on its own. Codes and store purchases are tracked separately, so neither cancels the other. The subscription text Apple requires (auto-renewal, how to cancel, Privacy and Terms links) is on the same screen.
+
+Kids-category reminders: purchases stay behind the parental gate (they are), and don't link to a web checkout from inside the app.
 
 ## Reward videos for the computer job
 

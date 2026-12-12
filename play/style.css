@@ -187,3 +187,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .visit-bar.synced [data-vmode] { display: none; }
 .countdown { font-size: 20px; margin: 8px 0 12px; }
 .countdown strong { font-size: 28px; color: var(--accent); }
+
+/* store buttons */
+.btn.buy { width: auto; padding: 8px 12px; font-size: 13px; margin: 2px; }
+.plan .seg { flex-wrap: wrap; }
