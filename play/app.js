@@ -70,6 +70,24 @@
     peanuts:    { e: '🥜', n: 'Peanuts',       hunger: 28, fun: 6, hint: 'acorn gold' },
     icecubes:   { e: '🧊', n: 'Ice cubes',     hunger: 14, fun: 8, hint: 'aurora', msg: 'Crunch! ❄️' },
     cupcake:    { e: '🧁', n: 'Cupcake',       hunger: 22, fun: 9, hint: 'candy cane' },
+    pear:       { e: '🍐', n: 'Pear',          hunger: 28, fun: 5, hint: 'northern lights' },
+    frosttea:   { e: '🍵', n: 'Frosty tea',    hunger: 14, fun: 8, hint: 'diamond dust' },
+    waffle:     { e: '🧇', n: 'Waffle',        hunger: 30, fun: 7, hint: 'sweetheart honey' },
+    cake:       { e: '🍰', n: 'Cake',          hunger: 24, fun: 9, hint: 'cupid' },
+    onigiri:    { e: '🍙', n: 'Rice ball',     hunger: 30, fun: 5, hint: 'lucky gold' },
+    sprout:     { e: '🌱', n: 'Sprouts',       hunger: 22, fun: 6, hint: 'four-leaf' },
+    bread:      { e: '🍞', n: 'Bread crumbs',  hunger: 28, fun: 5, hint: 'puddle splash' },
+    leaves:     { e: '🍃', n: 'Tender leaves', hunger: 24, fun: 6, hint: 'cherry blossom' },
+    kiwi:       { e: '🥝', n: 'Kiwi',          hunger: 24, fun: 7, hint: 'rainbow wing' },
+    watermelon: { e: '🍉', n: 'Watermelon',    hunger: 26, fun: 8, hint: 'pond gem' },
+    sushi:      { e: '🍣', n: 'Sushi',         hunger: 30, fun: 6, hint: 'starlight' },
+    shrimptempura: { e: '🍤', n: 'Tempura shrimp', hunger: 28, fun: 7, hint: 'pearl' },
+    taco:       { e: '🌮', n: 'Taco',          hunger: 32, fun: 7, hint: 'midnight bandit' },
+    pretzel:    { e: '🥨', n: 'Pretzel',       hunger: 28, fun: 6, hint: 'autumn gold' },
+    swirlcake:  { e: '🍥', n: 'Swirl cake',    hunger: 22, fun: 8, hint: 'glow-in-the-dark' },
+    butter:     { e: '🧈', n: 'Butter',        hunger: 20, fun: 7, hint: 'candy corn' },
+    cheese:     { e: '🧀', n: 'Cheese',        hunger: 28, fun: 6, hint: 'harvest moon' },
+    potato:     { e: '🥔', n: 'Potato',        hunger: 32, fun: 4, hint: 'maple leaf' },
     gold:       { e: '🪙', n: 'Gold coins',    hunger: 24, fun: 9, hint: 'golden', msg: 'Shiny! ✨' },
     mochi:      { e: '🍡', n: 'Rainbow mochi', hunger: 24, fun: 8, hint: 'iridescent', msg: 'Sparkly and sweet! 🌈' },
     fireberry:  { e: '🍒', n: 'Fire berries',  hunger: 24, fun: 7, hint: 'starfire', msg: 'Hot hot hot! 🔥' },
@@ -104,7 +122,10 @@
     ladybug: 'garden', cloversprite: 'forest', lamb: 'backyard', chick: 'hutch', bumblebee: 'garden', butterfly: 'garden',
     seaturtle: 'beach', axolotl: 'beach', nessie: 'beach', sasquatch: 'woods', phoenix: 'sky',
     bookworm: 'sunroom', hedgehog: 'woods', batling: 'night', pumpkit: 'night', turkeychick: 'backyard', redsquirrel: 'woods',
-    polarbear: 'snow', gingerpup: 'cozy', unicorn: 'sky' };
+    polarbear: 'snow', gingerpup: 'cozy', unicorn: 'sky',
+    arctichare: 'snow', frostsprite: 'snow', honeybear: 'woods', lovebug: 'garden', luckycat: 'cozy', cloversnail: 'garden',
+    duckling: 'beach', fawn: 'woods', dragonfly: 'garden', frog: 'garden', dolphin: 'beach', crab: 'beach', raccoon: 'woods',
+    chipmunk: 'woods', ghostpup: 'night', cornlet: 'backyard', harvestmouse: 'hutch', moosecalf: 'woods' };
   const spInfo = (sp) => (atlas && atlas.species[sp]) || {};
   const habitatFor = (sp) => (HABITATS[spInfo(sp).habitat] && spInfo(sp).habitat) || HABITAT_FOR[sp] || 'cozy';
   const speciesActs = (sp) => (spInfo(sp).acts || SPECIES_ACTS[sp] || []).filter((a) => ACTS[a]);
@@ -168,6 +189,8 @@
     flap:       { t: (n) => `${n} flaps its little wings`, anim: 'happy', ms: 2600, path: hop(5, 3) },
     buzz:       { t: (n) => `${n} buzzes around the room`, anim: 'walk', ms: 4200, path: (t) => ({ x: Math.round(32 + 24 * Math.sin(t * Math.PI * 2)), y: -9 + 3 * Math.sin(t * Math.PI * 10), flip: Math.cos(t * Math.PI * 2) < 0 }) },
     paddle:     { t: (n) => `${n} paddles along the sand`, anim: 'walk', ms: 4600, path: sway(18, 0.5) },
+    hop:        { t: (n) => `${n} hops around`, anim: 'happy', ms: 3200, path: (t) => ({ x: Math.round(18 + 28 * t), y: -Math.abs(Math.sin(t * Math.PI * 4)) * 7 }) },
+    scuttle:    { t: (n) => `${n} scuttles sideways`, anim: 'walk', ms: 4000, path: (t) => ({ x: Math.round(32 + 24 * Math.sin(t * Math.PI * 2)), y: 0 }) },
     goldpile:   { t: (n) => `${n} dives into a pile of gold! 💰`, anim: 'playful', ms: 3500, fx: 'coins' },
     read:       { t: (n) => `${n} reads a tiny book 📖`, anim: 'idle', ms: 4500, fx: 'thinkheart' },
     curl:       { t: (n) => `${n} curls into a spiky ball`, anim: 'trick_roll', ms: 2600 },
@@ -197,9 +220,14 @@
     ladybug: ['crawl', 'wish'], cloversprite: ['fairydust', 'wish'], lamb: ['binky', 'nibble'], chick: ['peck', 'flap'],
     bumblebee: ['buzz', 'sip'], butterfly: ['flutter', 'sip'], seaturtle: ['paddle', 'nap'], axolotl: ['grin', 'paddle'], nessie: ['splash', 'paddle'], phoenix: ['firebreath', 'flutter'],
     bookworm: ['read', 'crawl'], hedgehog: ['curl', 'sniff'], batling: ['flutter', 'nap'], pumpkit: ['pounce', 'glow'],
-    unicorn: ['prance', 'fairydust'], turkeychick: ['gobble', 'peck'], redsquirrel: ['nibble', 'dig'], polarbear: ['snowdive', 'roll'], gingerpup: ['tailchase', 'jingle'], sasquatch: ['sneak', 'stomp'],
+    unicorn: ['prance', 'fairydust'],
+    arctichare: ['binky', 'snowdive'], frostsprite: ['fairydust', 'twirl'], honeybear: ['nibble', 'roll'], lovebug: ['kisses', 'crawl'],
+    luckycat: ['wish', 'pounce'], cloversnail: ['crawl', 'wish'], duckling: ['waddle', 'splash'], fawn: ['prance', 'nibble'],
+    dragonfly: ['hover', 'flutter'], frog: ['hop', 'splash'], dolphin: ['splash', 'twirl'], crab: ['scuttle', 'dig'],
+    raccoon: ['sneak', 'dig'], chipmunk: ['nibble', 'dig'], ghostpup: ['hide', 'glow'], cornlet: ['twirl', 'popcorn'],
+    harvestmouse: ['nibble', 'sniff'], moosecalf: ['stomp', 'sniff'], turkeychick: ['gobble', 'peck'], redsquirrel: ['nibble', 'dig'], polarbear: ['snowdive', 'roll'], gingerpup: ['tailchase', 'jingle'], sasquatch: ['sneak', 'stomp'],
   };
-  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling']);
+  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling', 'frostsprite', 'dragonfly']);
 
   // little pixel effects drawn on top of an activity (t: 0..1 through the activity, x/y: sprite's top-left)
   function drawFx(c, kind, t, x, y, now) {
@@ -2531,6 +2559,24 @@
     return keys[Math.floor(Math.random() * keys.length)];
   }
 
+  // A save can hold pets this copy of the game doesn't have art for (a secret pet moved from the website into
+  // the store app). They wait in state.stashed, untouched, and come back whenever their art is available.
+  function stashMissing() {
+    if (!Array.isArray(state.pets)) return;
+    state.stashed = state.stashed || [];
+    const back = state.stashed.filter((q) => SP()[q.species]);
+    if (back.length) { state.pets.push(...back); state.stashed = state.stashed.filter((q) => !SP()[q.species]); }
+    const away = state.pets.filter((q) => !SP()[q.species]);
+    if (away.length) {
+      state.stashed.push(...away);
+      state.pets = state.pets.filter((q) => SP()[q.species]);
+      state.active = Math.max(0, Math.min(state.active || 0, state.pets.length - 1));
+      setTimeout(() => toast(`${away.map((q) => q.name || 'An egg').join(' and ')} ${away.length > 1 ? 'are' : 'is'} staying at the website version of Puffling. They're safe!`, 5000), 1500);
+    }
+    if (Array.isArray(state.friends)) state.friends = state.friends.filter((f) => SP()[f.sp] || (state.stashedFriends = (state.stashedFriends || []).concat([f])) && false);
+    if (Array.isArray(state.meadow)) state.meadow = state.meadow.filter((m) => SP()[m.species] || (state.stashedMeadow = (state.stashedMeadow || []).concat([m])) && false);
+  }
+
   // ---------- editor preview ----------
   function bootPreview() {
     document.body.classList.add('preview');
@@ -2568,6 +2614,7 @@
     for (const [k, r] of Object.entries(atlas.rooms || {})) if (!HABITATS[k]) HABITATS[k] = r;
     try { SEASONS = await (await fetch('seasons.json')).json(); } catch { SEASONS = null; }
     if (PREVIEW) return bootPreview();
+    stashMissing();
     migrate();
     loadRevoked();
     state.pets.forEach((q) => sheet(petFile(q)));

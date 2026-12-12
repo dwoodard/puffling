@@ -19,15 +19,15 @@ The schedule lives in `play/seasons.json`. A pet only appears once its art exist
 | Oct 2027 | 🎃 Halloween | Batling, Pumpkit | ✅ both drawn |
 | Nov 2027 | 🍂 Harvest | Turkey Chick, Red Squirrel, **Sasquatch** | ✅ all drawn |
 | Dec 2027 | 🎄 Holiday (year 2) | Polar Bear, Gingerbread Pup | ✅ both drawn |
-| Jan 2028 | ⛄ Snow Days (year 2) | Arctic Hare, Frost Sprite | |
-| Feb 2028 | 💝 Valentine's (year 2) | Honey Bear, Lovebug | |
-| Mar 1–19, 2028 | 🍀 Lucky Days (year 2) | Lucky Cat, Clover Snail | |
-| Mar 20 – Apr 2028 | 🌷 Spring (year 2) | Duckling, Spring Fawn | |
-| May – mid-Jun 2028 | 🌼 Garden (year 2) | Dragonfly, Snail | |
-| mid-Jun – Aug 2028 | 🌊 Summer (year 2) | Dolphin, Crab | |
-| Sep 2028 | 🍎 Back to School (year 2) | Raccoon, Chipmunk | |
-| Oct 2028 | 🎃 Halloween (year 2) | Ghost Pup, Cornlet | |
-| Nov 2028 | 🍂 Harvest (year 2) | Harvest Mouse, Moose Calf | |
+| Jan 2028 | ⛄ Snow Days (year 2) | Arctic Hare, Frost Sprite | ✅ both drawn |
+| Feb 2028 | 💝 Valentine's (year 2) | Honey Bear, Lovebug | ✅ both drawn |
+| Mar 1–19, 2028 | 🍀 Lucky Days (year 2) | Lucky Cat, Clover Snail | ✅ both drawn |
+| Mar 20 – Apr 2028 | 🌷 Spring (year 2) | Duckling, Spring Fawn | ✅ both drawn |
+| May – mid-Jun 2028 | 🌼 Garden (year 2) | Dragonfly, Pond Frog | ✅ both drawn |
+| mid-Jun – Aug 2028 | 🌊 Summer (year 2) | Dolphin, Crab | ✅ both drawn |
+| Sep 2028 | 🍎 Back to School (year 2) | Raccoon, Chipmunk | ✅ both drawn |
+| Oct 2028 | 🎃 Halloween (year 2) | Ghost Pup, Cornlet | ✅ both drawn |
+| Nov 2028 | 🍂 Harvest (year 2) | Harvest Mouse, Moose Calf | ✅ both drawn |
 
 Franky hatches already named Franky (kids can rename him). Then December 2028 starts over with year 1 (Reindeer and Snow Fox), plus any encore pets.
 
