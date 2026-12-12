@@ -234,7 +234,7 @@
   },
   "panda": {
    "name": "Panda",
-   "group": "classic",
+   "group": "wild",
    "special": "bamboo",
    "coats": {
     "classic": {
@@ -459,6 +459,144 @@
      "kind": "signature",
      "file": "pebblepup_geode.png",
      "food": "mushroom"
+    }
+   }
+  },
+  "penguin": {
+   "name": "Penguin",
+   "group": "wild",
+   "special": "shrimp",
+   "coats": {
+    "tuxedo": {
+     "name": "Tuxedo",
+     "kind": "normal",
+     "file": "penguin_tuxedo.png"
+    },
+    "littleblue": {
+     "name": "Little Blue",
+     "kind": "normal",
+     "file": "penguin_littleblue.png"
+    },
+    "snowball": {
+     "name": "Snowball",
+     "kind": "normal",
+     "file": "penguin_snowball.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "penguin_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "penguin_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "penguin_lemon.png",
+     "food": "lemon"
+    },
+    "iceberg": {
+     "name": "Iceberg",
+     "kind": "signature",
+     "file": "penguin_iceberg.png",
+     "food": "shrimp"
+    }
+   }
+  },
+  "hummingbird": {
+   "name": "Hummingbird",
+   "group": "wild",
+   "special": "hibiscus",
+   "coats": {
+    "ruby": {
+     "name": "Ruby",
+     "kind": "normal",
+     "file": "hummingbird_ruby.png"
+    },
+    "violet": {
+     "name": "Violet",
+     "kind": "normal",
+     "file": "hummingbird_violet.png"
+    },
+    "rufous": {
+     "name": "Rufous",
+     "kind": "normal",
+     "file": "hummingbird_rufous.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "hummingbird_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "hummingbird_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "hummingbird_lemon.png",
+     "food": "lemon"
+    },
+    "jewel": {
+     "name": "Jewel",
+     "kind": "signature",
+     "file": "hummingbird_jewel.png",
+     "food": "hibiscus"
+    }
+   }
+  },
+  "guineapig": {
+   "name": "Guinea Pig",
+   "group": "classic",
+   "special": "lettuce",
+   "coats": {
+    "dutch": {
+     "name": "Dutch",
+     "kind": "normal",
+     "file": "guineapig_dutch.png"
+    },
+    "cocoa": {
+     "name": "Cocoa",
+     "kind": "normal",
+     "file": "guineapig_cocoa.png"
+    },
+    "cream": {
+     "name": "Cream",
+     "kind": "normal",
+     "file": "guineapig_cream.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "guineapig_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "guineapig_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "guineapig_lemon.png",
+     "food": "lemon"
+    },
+    "tricolor": {
+     "name": "Tricolor",
+     "kind": "signature",
+     "file": "guineapig_tricolor.png",
+     "food": "lettuce"
     }
    }
   }
@@ -793,6 +931,7 @@
  },
  "categories": {
   "classic": "Classic pets",
+  "wild": "Wild friends",
   "magical": "Magical pets"
  }
 }

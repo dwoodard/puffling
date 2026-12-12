@@ -42,18 +42,32 @@
     snowcone:   { e: '🍧', n: 'Snow cone',     hunger: 20, fun: 7, hint: 'shimmery aurora', msg: 'Brain freeze! ❄️' },
     melon:      { e: '🍈', n: 'Moon melon',    hunger: 28, fun: 6, hint: 'glowing' },
     mushroom:   { e: '🍄', n: 'Mushroom',      hunger: 28, fun: 6, hint: 'sparkly crystal' },
+    shrimp:     { e: '🦐', n: 'Krill',         hunger: 28, fun: 6, hint: 'frosty' },
+    hibiscus:   { e: '🌺', n: 'Hibiscus nectar', hunger: 22, fun: 7, hint: 'jewel-bright' },
+    lettuce:    { e: '🥬', n: 'Lettuce',       hunger: 26, fun: 6, hint: 'patchy' },
   };
   const MENU = ['apple', 'blueberry', 'strawberry', 'lemon'];
 
-  // Each pet has its own room; the house grows a room for every pet.
-  const THEMES = [
-    { n: 'Peach',    wall: '#fbe6d6', stripe: '#f6dccb', trim: '#e9c2a8', floor: '#d9b08a', line: '#cfa27c', rug: '#f4b2a8', edge: '#e98f8a' },
-    { n: 'Mint',     wall: '#ddf3e8', stripe: '#d0ecdf', trim: '#b3dbc8', floor: '#cfae86', line: '#bf9e76', rug: '#a8dcc6', edge: '#84c6aa' },
-    { n: 'Lavender', wall: '#ebe3fb', stripe: '#e1d7f7', trim: '#cbbcee', floor: '#bf9f88', line: '#ae8e78', rug: '#cdb8f2', edge: '#b19ae6' },
-    { n: 'Sky',      wall: '#dcecfb', stripe: '#d0e4f8', trim: '#b6d0ee', floor: '#d6b48e', line: '#c7a47e', rug: '#a9cdf2', edge: '#88b6e6' },
-    { n: 'Lemon',    wall: '#fbf3d2', stripe: '#f5eabd', trim: '#e9d698', floor: '#c9a17b', line: '#b9916b', rug: '#f5d679', edge: '#e8c058' },
-    { n: 'Berry',    wall: '#fbe1ea', stripe: '#f6d3e0', trim: '#eab6c8', floor: '#bc917a', line: '#ab816a', rug: '#f0a7c0', edge: '#e387a9' },
-  ];
+  // Every species has a habitat room that matches where it would live. Kids can still pick any habitat
+  // for any pet in its profile. `wall`, `stripe`, `floor` and `rug` are also used for the mini rooms in the house view.
+  const HABITATS = {
+    cozy:     { n: 'Cozy',          wall: '#fbe6d6', stripe: '#f6dccb', trim: '#e9c2a8', floor: '#d9b08a', line: '#cfa27c', rug: '#f4b2a8', edge: '#e98f8a', walls: 'stripes', window: true, props: ['heart'] },
+    backyard: { n: 'Backyard',      wall: '#cfe9fb', stripe: '#f3e2c4', floor: '#8fd06a', line: '#76bb55', rug: '#7cc25a', walls: 'sky', ground: 'grass', props: ['fence', 'doghouse', 'bone'] },
+    sunroom:  { n: 'Sunroom',       wall: '#f3e6f7', stripe: '#ead9f0', trim: '#d9c2e4', floor: '#cfa785', line: '#bd9573', rug: '#d9b8ea', edge: '#c59cdd', walls: 'dots', window: true, props: ['catbed', 'yarn', 'heart'] },
+    burrow:   { n: 'Burrow',        wall: '#ead7b8', stripe: '#dcc39c', trim: '#c9a979', floor: '#9ad47a', line: '#82bf62', rug: '#86c467', walls: 'pebbles', ground: 'grass', props: ['hole', 'carrots'] },
+    cave:     { n: 'Dragon cave',   wall: '#5d5470', stripe: '#4e4660', trim: '#463e57', floor: '#6f6680', line: '#5e5670', rug: '#8a5a5a', walls: 'bricks', ground: 'stone', props: ['torch', 'treasure'] },
+    bamboo:   { n: 'Bamboo grove',  wall: '#e6f3dc', stripe: '#cfe8bd', floor: '#a3d17f', line: '#8cbf68', rug: '#8fc46b', walls: 'plain', ground: 'grass', props: ['bamboo'] },
+    forest:   { n: 'Fairy forest',  wall: '#efe1f6', stripe: '#e4d0f0', floor: '#9fcf86', line: '#86bb6d', rug: '#b7e09f', walls: 'sparkles', ground: 'grass', props: ['toadstool', 'flowers'] },
+    sky:      { n: 'Sky',           wall: '#bfe3ff', stripe: '#ffffff', floor: '#f7fbff', line: '#dbe8f5', rug: '#e8f2fb', walls: 'sky', ground: 'cloud', props: ['clouds', 'rainbow'] },
+    night:    { n: 'Night garden',  wall: '#2f3366', stripe: '#3c4178', floor: '#3f6b4a', line: '#355c3f', rug: '#4c7d58', walls: 'night', ground: 'grass', props: ['moon', 'lanterns'] },
+    crystal:  { n: 'Crystal cave',  wall: '#8d8f9e', stripe: '#7f8190', trim: '#6f7180', floor: '#7a7c88', line: '#6a6c78', rug: '#8fb47a', walls: 'bricks', ground: 'stone', props: ['crystals', 'moss'] },
+    snow:     { n: 'Snowy den',     wall: '#dff0fb', stripe: '#ffffff', floor: '#f6fbff', line: '#d6e8f5', rug: '#e6f2fb', walls: 'snow', ground: 'snow', props: ['icicles', 'igloo', 'iceblocks'] },
+    garden:   { n: 'Flower garden', wall: '#cfeefb', stripe: '#9ccc7a', floor: '#96d073', line: '#7dbb5c', rug: '#86c565', walls: 'sky', ground: 'grass', props: ['vines', 'tallflowers', 'feeder'] },
+    hutch:    { n: 'Cozy hutch',    wall: '#e6c294', stripe: '#d4ad7c', trim: '#c49a68', floor: '#efd78f', line: '#d9bd6a', rug: '#e3c875', walls: 'planks', ground: 'hay', props: ['hidey', 'bottle', 'bowl'] },
+  };
+  const HABITAT_FOR = { puffling: 'cozy', doodle: 'backyard', cat: 'sunroom', bunny: 'burrow', dragon: 'cave', panda: 'bamboo', fairy: 'forest',
+    cloudlet: 'sky', lanternmoth: 'night', pebblepup: 'crystal', penguin: 'snow', hummingbird: 'garden', guineapig: 'hutch' };
+  const habitatFor = (sp) => HABITAT_FOR[sp] || 'cozy';
 
   // ---------- storage (localStorage with in-memory fallback) ----------
   let memSave = null;
@@ -73,15 +87,10 @@
 
   const stageLength = () => (STAGE_DAYS[0] + Math.random() * (STAGE_DAYS[1] - STAGE_DAYS[0])) * DAY;
   const newId = () => Math.random().toString(36).slice(2, 10);
-  function freeTheme() {
-    const used = new Set(state.pets.map((p) => p.room));
-    const i = THEMES.findIndex((_, k) => !used.has(k));
-    return i >= 0 ? i : state.pets.length % THEMES.length;
-  }
   function newEgg(species) {
     return {
       id: newId(), name: '', species, coat: pick(normalCoats(species)), adultCoat: null, stage: 'egg', age: 0,
-      stageLen: 0, growAge: 0, room: freeTheme(),
+      stageLen: 0, growAge: 0, room: habitatFor(species),
       stats: { hunger: 80, energy: 80, hygiene: 85, fun: 75 },
       asleep: false, care: { sum: 0, time: 0 }, tricks: { roll: 0, dead: 0 }, foods: {},
       last: Date.now(), born: Date.now(),
@@ -117,7 +126,7 @@
         delete p.variant;
       }
       if (!p.id) p.id = newId();
-      if (p.room == null) p.room = i % THEMES.length;
+      if (p.room == null || typeof p.room === 'number' || !HABITATS[p.room]) p.room = habitatFor(p.species);   // rooms now match the pet
       if (p.growAge == null) p.growAge = p.stage === 'baby' ? p.age : 0;
       if (GROWING.includes(p.stage) && !p.stageLen) p.stageLen = Math.max(stageLength(), p.age + DAY);
       note2book(p.species, p.coat);
@@ -238,7 +247,7 @@
   // ---------- room ----------
   const room = document.createElement('canvas'); room.width = SW; room.height = SH;
   let roomKey = '';
-  const themeOf = (p) => THEMES[(p && p.room) || 0] || THEMES[0];
+  const themeOf = (p) => (p && HABITATS[p.room]) || HABITATS[p ? habitatFor(p.species) : 'cozy'];
   function skyFor(h) {
     if (h >= 7 && h < 17) return { sky: '#9fd6ff', stars: false };
     if ((h >= 17 && h < 20) || (h >= 5 && h < 7)) return { sky: '#ffb38a', stars: false };
@@ -248,28 +257,198 @@
     const h = new Date().getHours(), T = themeOf(state.pet), key = String(skyFor(h).sky) + T.n;
     if (key === roomKey) return;
     roomKey = key;
-    const r = room.getContext('2d'), { sky, stars } = skyFor(h);
-    const rect = (c, x, y, w, hh) => { r.fillStyle = c; r.fillRect(x, y, w, hh); };
-    rect(T.wall, 0, 0, SW, 44);                   // wall
-    for (let x = 2; x < SW; x += 6) rect(T.stripe, x, 0, 2, 40); // wallpaper stripes
-    rect(T.trim, 0, 40, SW, 4);                   // trim
-    rect(T.floor, 0, 44, SW, 20);                 // floor
-    rect(T.line, 0, 50, SW, 1); rect(T.line, 0, 57, SW, 1);
-    for (const [x, y] of [[14, 44], [40, 51], [70, 44], [22, 58], [60, 58], [86, 51]]) rect(T.line, x, y, 1, 6);
-    // window
-    rect('#8a6152', 7, 7, 24, 18); rect(sky, 9, 9, 20, 14);
-    if (stars) for (const [x, y] of [[12, 11], [20, 13], [25, 10], [15, 17], [24, 19]]) rect('#fff6c2', x, y, 1, 1);
-    else rect('#ffffff', 12, 12, 6, 2), rect('#ffffff', 13, 11, 3, 1);
-    rect('#8a6152', 18, 9, 2, 14); rect('#8a6152', 9, 15, 20, 1);
-    rect('#f2a7a0', 5, 25, 28, 2);                // sill
-    // framed heart
-    rect('#8a6152', 68, 10, 14, 12); rect('#fff7ee', 69, 11, 12, 10);
-    for (const [x, y, w] of [[72, 13, 2], [76, 13, 2], [71, 14, 8], [72, 16, 6], [73, 17, 4], [74, 18, 2], [71, 15, 8]]) rect('#ff8f8f', x, y, w, 1);
-    // rug
-    for (let y = 54; y < 63; y++) for (let x = 18; x < 78; x++) {
-      const d = ((x + .5 - 48) / 30) ** 2 + ((y + .5 - 58.5) / 4.5) ** 2;
-      if (d <= 1) rect(d > .7 ? T.edge : T.rug, x, y, 1, 1);
+    const r = room.getContext('2d');
+    let { sky, stars } = skyFor(h);
+    const R = (c, x, y, w, hh) => { r.fillStyle = c; r.fillRect(x, y, w, hh); };
+    const E = (c, cx, cy, rx, ry) => {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+        for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+          if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) R(c, x, y, 1, 1);
+        }
+      }
+    };
+    const up = (c, x, y, w, hh) => { for (let i = 0; i < hh; i++) { const half = Math.max(1, Math.round((w / 2) * (i + 1) / hh)); R(c, x + Math.round(w / 2) - half, y + i, half * 2, 1); } };
+    const down = (c, x, y, w, hh) => { for (let i = 0; i < hh; i++) { const half = Math.max(0.5, (w / 2) * (hh - i) / hh); R(c, Math.round(x + w / 2 - half), y + i, Math.max(1, Math.round(half * 2)), 1); } };
+    const outdoor = T.walls === 'sky';
+    if (T.walls === 'night') { sky = '#2f3366'; stars = true; }
+    const WALL_H = T.ground ? 46 : 44;
+
+    // ----- walls -----
+    R(outdoor ? sky : T.wall, 0, 0, SW, WALL_H);
+    if (T.walls === 'stripes') for (let x = 2; x < SW; x += 6) R(T.stripe, x, 0, 2, 40);
+    if (T.walls === 'dots') for (let y = 3; y < 40; y += 6) for (let x = (y % 12 ? 2 : 5); x < SW; x += 6) R(T.stripe, x, y, 2, 2);
+    if (T.walls === 'pebbles') for (const [x, y] of [[6, 8], [20, 30], [34, 14], [52, 6], [62, 34], [84, 12], [90, 30], [44, 26], [12, 22], [74, 22]]) R(T.stripe, x, y, 3, 2);
+    if (T.walls === 'bricks') for (let y = 0; y < WALL_H; y += 6) { R(T.stripe, 0, y, SW, 1); for (let x = (y / 6) % 2 ? 0 : 6; x < SW; x += 12) R(T.stripe, x, y, 1, 6); }
+    if (T.walls === 'planks') for (let x = 0; x < SW; x += 8) R(T.stripe, x, 0, 1, WALL_H);
+    if (T.walls === 'sparkles') for (const [x, y] of [[10, 8], [30, 20], [50, 6], [70, 16], [88, 8], [40, 34], [80, 32], [18, 34]]) { R('#ffffff', x, y, 1, 1); R(T.stripe, x - 1, y, 1, 1); R(T.stripe, x + 1, y, 1, 1); R(T.stripe, x, y - 1, 1, 1); R(T.stripe, x, y + 1, 1, 1); }
+    if (T.walls === 'snow') for (const [x, y] of [[8, 14], [22, 30], [40, 10], [58, 24], [72, 8], [86, 20], [30, 18], [66, 36], [14, 38]]) { R('#ffffff', x, y, 1, 1); R('#ffffff', x - 1, y, 3, 1); R('#ffffff', x, y - 1, 1, 3); }
+    if (stars && (outdoor || T.walls === 'night')) for (const [x, y] of [[12, 6], [30, 14], [46, 4], [62, 12], [80, 6], [90, 18], [20, 24], [54, 22]]) R('#fff6c2', x, y, 1, 1);
+    if (outdoor && !stars) { R('#ffffff', 14, 8, 12, 3); R('#ffffff', 17, 6, 6, 2); R('#ffffff', 60, 12, 10, 3); R('#ffffff', 62, 10, 5, 2); }
+    if (T.trim && !T.ground) R(T.trim, 0, 40, SW, 4);
+
+    // ----- floor -----
+    R(T.floor, 0, WALL_H, SW, SH - WALL_H);
+    if (!T.ground) {
+      R(T.line, 0, 50, SW, 1); R(T.line, 0, 57, SW, 1);
+      for (const [x, y] of [[14, 44], [40, 51], [70, 44], [22, 58], [60, 58], [86, 51]]) R(T.line, x, y, 1, 6);
+    } else if (T.ground === 'grass') {
+      for (let x = 1; x < SW; x += 4) R(T.line, x, WALL_H - 1, 1, 2);
+      for (const [x, y] of [[8, 52], [26, 58], [44, 50], [70, 56], [88, 50], [58, 61], [16, 61]]) R(T.line, x, y, 1, 2);
+    } else if (T.ground === 'stone') {
+      for (const [x, y, w] of [[4, 50, 10], [30, 55, 8], [60, 49, 12], [80, 58, 9], [14, 60, 7]]) R(T.line, x, y, w, 1);
+    } else if (T.ground === 'snow') {
+      for (let x = 0; x < SW; x += 6) R(T.line, x, WALL_H, 4, 1);
+      for (const [x, y] of [[10, 54], [36, 59], [66, 52], [84, 60]]) R(T.line, x, y, 6, 1);
+    } else if (T.ground === 'hay') {
+      for (const [x, y] of [[4, 50], [18, 55], [32, 49], [50, 58], [64, 51], [78, 56], [90, 50], [10, 60], [42, 54], [72, 61]]) { R(T.line, x, y, 4, 1); R(T.line, x + 2, y + 1, 3, 1); }
+    } else if (T.ground === 'cloud') {
+      for (let x = 0; x < SW; x += 8) E('#ffffff', x + 4, WALL_H, 5, 2.5);
+      for (const [x, y] of [[12, 54], [48, 58], [80, 53]]) R(T.line, x, y, 8, 1);
     }
+
+    // ----- rug (indoor rooms) -----
+    if (!T.ground) {
+      for (let y = 54; y < 63; y++) for (let x = 18; x < 78; x++) {
+        const d = ((x + .5 - 48) / 30) ** 2 + ((y + .5 - 58.5) / 4.5) ** 2;
+        if (d <= 1) R(d > .7 ? T.edge : T.rug, x, y, 1, 1);
+      }
+    }
+
+    // ----- window -----
+    if (T.window) {
+      R('#8a6152', 7, 7, 24, 18); R(sky, 9, 9, 20, 14);
+      if (stars) for (const [x, y] of [[12, 11], [20, 13], [25, 10], [15, 17], [24, 19]]) R('#fff6c2', x, y, 1, 1);
+      else { R('#ffffff', 12, 12, 6, 2); R('#ffffff', 13, 11, 3, 1); }
+      R('#8a6152', 18, 9, 2, 14); R('#8a6152', 9, 15, 20, 1);
+      R('#f2a7a0', 5, 25, 28, 2);
+    }
+
+    // ----- props -----
+    for (const p of T.props) {
+      switch (p) {
+        case 'heart':
+          R('#8a6152', 68, 10, 14, 12); R('#fff7ee', 69, 11, 12, 10);
+          for (const [x, y, w] of [[72, 13, 2], [76, 13, 2], [71, 14, 8], [71, 15, 8], [72, 16, 6], [73, 17, 4], [74, 18, 2]]) R('#ff8f8f', x, y, w, 1);
+          break;
+        case 'fence':
+          for (let x = 1; x < SW; x += 6) { R('#f3e2c4', x, 30, 4, 16); up('#f3e2c4', x, 27, 4, 3); R('#d9c3a0', x + 3, 30, 1, 16); }
+          R('#e6d2ae', 0, 34, SW, 2); R('#e6d2ae', 0, 41, SW, 2);
+          break;
+        case 'doghouse':
+          R('#42263a', 69, 31, 24, 20); R('#d98b5f', 70, 32, 22, 18);
+          up('#b5483f', 66, 22, 30, 11);
+          R('#4a2d24', 76, 39, 10, 11); E('#4a2d24', 81, 39, 5, 3);
+          R('#fff1c9', 78, 28, 6, 3); R('#b5483f', 80, 29, 2, 1);
+          break;
+        case 'bone':
+          R('#fff6e6', 9, 56, 10, 2); E('#fff6e6', 8, 55.5, 1.6, 1.6); E('#fff6e6', 8, 58.5, 1.6, 1.6); E('#fff6e6', 20, 55.5, 1.6, 1.6); E('#fff6e6', 20, 58.5, 1.6, 1.6);
+          break;
+        case 'catbed':
+          E('#42263a', 80, 57, 13, 5.5); E('#b98ad0', 80, 57, 12, 4.5); E('#e6cdf0', 80, 57.5, 8.5, 2.6);
+          break;
+        case 'yarn':
+          E('#42263a', 14, 56, 5, 5); E('#f08aa0', 14, 56, 4, 4); R('#d0607a', 11, 55, 6, 1); R('#d0607a', 12, 57, 5, 1); R('#f08aa0', 18, 60, 8, 1);
+          break;
+        case 'hole':
+          E('#42263a', 80, 46, 11, 11); E('#6b4a36', 80, 46, 10, 10); E('#3e2a1f', 80, 47, 7, 8); R(T.floor, 68, 46, 24, 14);
+          break;
+        case 'carrots':
+          for (const x of [6, 14, 22]) { down('#f0882f', x, 49, 5, 7); R('#5fae46', x + 1, 45, 1, 4); R('#5fae46', x + 3, 46, 1, 3); R('#5fae46', x + 2, 44, 1, 4); }
+          R('#a8774f', 3, 56, 26, 3);
+          break;
+        case 'torch':
+          R('#7a5638', 13, 18, 3, 12); R('#4a3626', 11, 29, 7, 2);
+          E('#ff8c2a', 14.5, 15, 3, 4); E('#ffd24a', 14.5, 16, 1.8, 2.5); R('#fff3b0', 14, 16, 1, 2);
+          E('rgba(255,180,80,0.18)', 14.5, 16, 10, 9);
+          break;
+        case 'treasure':
+          E('#42263a', 80, 55, 13, 7); E('#e3b23c', 80, 55, 12, 6); E('#f2c94c', 79, 54, 9, 4.5);
+          for (const [x, y] of [[74, 51], [80, 50], [85, 53], [77, 55], [83, 57]]) R('#fff1a8', x, y, 2, 1);
+          E('#e0405a', 81, 50, 1.6, 1.6); R('#ffb3c1', 80, 49, 1, 1);
+          break;
+        case 'bamboo':
+          for (const x of [3, 13, 79, 89]) {
+            R('#7dbb5a', x, 0, 3, WALL_H); R('#5f9c42', x + 2, 0, 1, WALL_H);
+            for (let y = 6; y < WALL_H; y += 9) R('#5f9c42', x, y, 3, 1);
+            R('#8fcf6a', x + 3, (x * 3) % 20 + 8, 4, 2); R('#8fcf6a', x - 3, (x * 5) % 18 + 14, 3, 2);
+          }
+          break;
+        case 'toadstool':
+          R('#f7ecd6', 11, 50, 5, 8); E('#42263a', 13.5, 49, 8, 4.5); E('#e5484d', 13.5, 49, 7, 3.6);
+          R('#ffffff', 10, 47, 2, 1); R('#ffffff', 15, 48, 2, 1); R('#ffffff', 12, 50, 1, 1);
+          R('#f7ecd6', 23, 54, 3, 5); E('#e5484d', 24.5, 53.5, 4, 2.2); R('#ffffff', 23, 53, 1, 1);
+          break;
+        case 'flowers':
+          for (const [x, c] of [[74, '#ff9ec0'], [82, '#ffffff'], [90, '#ffd24a']]) { R('#6bb36b', x, 50, 1, 8); E(c, x + 0.5, 49, 2, 2); R('#ffd24a', x, 49, 1, 1); }
+          break;
+        case 'clouds':
+          for (const [x, y, w] of [[8, 30, 10], [72, 24, 12], [40, 8, 8]]) { E('#ffffff', x, y, w / 2, 2.5); E('#ffffff', x + w / 3, y - 2, w / 3, 2.5); }
+          break;
+        case 'rainbow':
+          [['#ff8a8a', 14], ['#ffc178', 12.5], ['#ffe88a', 11], ['#9fe08f', 9.5], ['#8cc4ff', 8], ['#c3a6ff', 6.5]].forEach(([c, rr]) => {
+            for (let a = 0; a <= 180; a += 3) { const t = a * Math.PI / 180; R(c, Math.round(80 + Math.cos(t) * rr), Math.round(38 - Math.sin(t) * rr), 2, 1); }
+          });
+          break;
+        case 'moon':
+          E('#fff3c4', 80, 12, 6, 6); E('#2f3366', 83, 10, 5, 5);
+          break;
+        case 'lanterns':
+          for (const [x, len] of [[14, 10], [26, 16]]) {
+            R('#8a8fb8', x, 0, 1, len);
+            E('rgba(255,216,107,0.25)', x + 0.5, len + 4, 6, 6);
+            R('#42263a', x - 2, len, 6, 8); R('#ffd86b', x - 1, len + 1, 4, 6); R('#fff3b0', x, len + 2, 2, 3);
+          }
+          break;
+        case 'crystals':
+          for (const [x, y, w, hh] of [[6, 44, 5, 12], [11, 47, 4, 9], [16, 49, 4, 7], [82, 30, 4, 10], [87, 33, 3, 7]]) { up('#42263a', x - 1, y - 1, w + 2, hh + 1); up('#b48cf0', x, y, w, hh); R('#e2d2ff', x + 1, y + Math.floor(hh / 2), 1, 2); }
+          break;
+        case 'moss':
+          E('#8fb47a', 80, 58, 9, 2.5); E('#a8cf8f', 78, 57, 4, 1.4); E('#8fb47a', 22, 61, 6, 1.6);
+          break;
+        case 'icicles':
+          R('#cfe8f7', 0, 0, SW, 2);
+          for (let x = 2; x < SW; x += 7) down('#bfe3f7', x, 2, 3, 3 + (x * 7) % 5);
+          break;
+        case 'igloo':
+          E('#42263a', 14, 46, 13, 11); E('#ffffff', 14, 46, 12, 10); R(T.floor, 0, 46, 30, 13);
+          for (const y of [40, 44]) R('#cfe1ee', 3, y, 22, 1);
+          for (const [x, y] of [[8, 37], [16, 41], [10, 45], [20, 37]]) R('#cfe1ee', x, y, 1, 3);
+          E('#42263a', 14, 46, 4.5, 5); E('#5b7a96', 14, 46.5, 3.5, 4); R(T.floor, 9, 46, 11, 6);
+          break;
+        case 'iceblocks':
+          for (const [x, y] of [[74, 52], [84, 52], [79, 45]]) { R('#42263a', x - 1, y - 1, 11, 8); R('#cdeaf8', x, y, 9, 6); R('#ffffff', x + 1, y + 1, 3, 1); }
+          break;
+        case 'vines':
+          for (let x = 0; x < SW; x += 2) R('#6bb36b', x, 2 + Math.round(Math.sin(x / 5) * 1.5), 2, 1);
+          for (const x of [6, 22, 40, 58, 76, 90]) { R('#8fd08a', x, 3 + Math.round(Math.sin(x / 5) * 1.5), 2, 2); R('#6bb36b', x, 4, 1, 4); }
+          break;
+        case 'tallflowers':
+          for (const [x, hh] of [[6, 24], [14, 18], [22, 22]]) {
+            R('#5a9e4a', x, WALL_H + 12 - hh, 1, hh);
+            R('#7dc06a', x + 1, WALL_H + 4 - hh / 2, 3, 1);
+            down('#e8455e', x - 2, WALL_H + 9 - hh, 5, 5); R('#ffb0bd', x - 1, WALL_H + 9 - hh, 1, 1);
+          }
+          break;
+        case 'feeder':
+          R('#8a8fb8', 81, 0, 1, 10);
+          R('#42263a', 77, 10, 9, 14); R('#e04a5a', 78, 11, 7, 12); R('#ff9aa6', 79, 12, 1, 9);
+          R('#42263a', 74, 23, 15, 4); R('#ffd24a', 75, 24, 13, 2); for (const x of [76, 81, 86]) R('#e04a5a', x, 23, 1, 1);
+          break;
+        case 'hidey':
+          R('#42263a', 3, 41, 26, 16); R('#c48a5a', 4, 42, 24, 14); up('#a8703f', 1, 34, 30, 8);
+          E('#5a3a22', 16, 52, 6, 6); R('#c48a5a', 9, 56, 14, 1); R(T.floor, 4, 56, 24, 2);
+          for (const x of [7, 25]) R('#a8703f', x, 43, 1, 12);
+          break;
+        case 'bottle':
+          R('#42263a', 80, 8, 7, 22); R('#9fd0f0', 81, 9, 5, 20); R('#d6eefb', 82, 10, 1, 14);
+          R('#b7bcc6', 82, 30, 2, 6); R('#8a8f99', 82, 35, 2, 1);
+          break;
+        case 'bowl':
+          E('#42263a', 82, 58, 9, 3.5); E('#e0705a', 82, 57.5, 8, 2.6); E('#f6d36b', 82, 56.5, 6, 1.4); R('#6bb36b', 80, 55, 2, 1); R('#f0882f', 84, 55, 2, 1);
+          break;
+      }
+    }
+
   }
 
   function render(now) {
@@ -1068,8 +1247,9 @@
         ${p.gift ? `<div class="sub">🎁 A gift from ${esc(p.gift.from)}</div>` : ''}
       </div></div>
       ${egg ? '' : `<button class="btn" id="rename">✏️ Rename ${esc(p.name)}</button>`}
-      <h3>Room style</h3>
-      <div class="themes">${THEMES.map((T, i) => `<button class="theme ${p.room === i ? 'on' : ''}" data-theme="${i}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${T.n}</button>`).join('')}</div>
+      <h3>Room</h3>
+      <p class="small">${esc(SP()[p.species].name)}s feel most at home in the ${esc(HABITATS[habitatFor(p.species)].n)}, but any room works.</p>
+      <div class="themes">${[habitatFor(p.species), ...Object.keys(HABITATS).filter((k) => k !== habitatFor(p.species))].map((k) => { const T = HABITATS[k]; return `<button class="theme ${p.room === k ? 'on' : ''}" data-theme="${k}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${T.n}</button>`; }).join('')}</div>
       ${egg ? '' : `<h3>Grandma's House</h3>${away}`}
       ${grownUp(p) && !p.away ? `<h3>Gift an egg</h3>
         <p class="small">Give a friend a ${esc(sp.name)} egg from ${esc(p.name)}.${coat.kind !== 'normal' ? ` If they raise it well, it may grow up with ${esc(p.name)}'s ${esc(coat.name)} coat!` : ''}</p>
@@ -1079,7 +1259,7 @@
         <button class="btn" id="retire">🌼 Retire ${esc(p.name)} to the Meadow</button>` : ''}`, (b) => {
       thumb(b.querySelector('#pf'), petFile(p), egg ? 'egg_idle' : `${p.stage}_idle`);
       const r = b.querySelector('#rename'); if (r) r.onclick = () => openName(false);
-      b.querySelectorAll('[data-theme]').forEach((el) => { el.onclick = () => { p.room = +el.dataset.theme; roomKey = ''; save(); openProfile(); }; });
+      b.querySelectorAll('[data-theme]').forEach((el) => { el.onclick = () => { p.room = el.dataset.theme; roomKey = ''; save(); openProfile(); }; });
       b.querySelectorAll('[data-grandma]').forEach((el) => { el.onclick = () => sendToGrandma(p, +el.dataset.grandma); });
       const pu = b.querySelector('#pickUp'); if (pu) pu.onclick = () => { comeHome(p); closeSheet(); };
       const g = b.querySelector('#giftEgg'); if (g) g.onclick = () => openGiftEgg(p);

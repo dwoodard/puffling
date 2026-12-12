@@ -1,6 +1,6 @@
 # Puffling
 
-Tiny pixel pets you raise on your phone: Puffling, Dog, Cat, Bunny, Dragon, Panda, Fairy, and three magical originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
+Tiny pixel pets you raise on your phone. Classic pets: Dog, Cat, Bunny, Guinea Pig. Wild friends: Panda, Penguin, Hummingbird. Magical pets: Puffling, Dragon, Fairy, and three originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
 
 ## Put it on GitHub Pages
 
@@ -34,15 +34,15 @@ Install it before the egg hatches. On iPhone, the Home Screen app keeps its own 
 - **Growing up:** egg (45 seconds) → baby → teen → adult. Baby and teen each last a random 7–10 game days. If the pet's average wellness (the mean of the four stats) while growing was 50 or higher, it becomes an **Adult**. Otherwise it becomes a **Scruffy**.
 - **Rare coats:** feed a coat food on at least 3 of every 4 growing-up days (baby + teen) and a well-cared-for adult gets that food's coat:
   - 🫐 Blueberries → Blueberry, 🍓 Strawberry → Rosy, 🍋 Lemon → Sunny (every species)
-  - Each species' favorite food unlocks its super-rare signature coat: Puffling ⭐ Starry Night, Dog 🍪 Cookies & Cream, Cat 🐟 Calico, Bunny 🌸 Blossom, Dragon 🌶️ Ember, Panda 🎋 Jade, Fairy 🍯 Rainbow, Cloudlet 🍧 Aurora, Lanternmoth 🍈 Glowbug, Pebblepup 🍄 Geode
+  - Each species' favorite food unlocks its super-rare signature coat: Puffling ⭐ Starry Night, Dog 🍪 Cookies & Cream, Cat 🐟 Calico, Bunny 🌸 Blossom, Dragon 🌶️ Ember, Panda 🎋 Jade, Fairy 🍯 Rainbow, Cloudlet 🍧 Aurora, Lanternmoth 🍈 Glowbug, Pebblepup 🍄 Geode, Penguin 🦐 Iceberg, Hummingbird 🌺 Jewel, Guinea Pig 🥬 Tricolor
   - If more than one food qualifies, the one fed most often wins. The **Pet Book** shows every coat discovered on this device.
-- **House:** each pet gets its own room (up to `MAX_ROOMS`, 6). The 🏠 button shows the house, which grows a floor for every two rooms. All pets keep living while you're in another room. Awake housemates can play together. Each room has a wallpaper theme (Settings). `FREE_ROOMS` in `app.js` is where a paid room extension would plug in.
+- **House:** each pet gets its own room (up to `MAX_ROOMS`, 6). The 🏠 button shows the house, which grows a floor for every two rooms. All pets keep living while you're in another room. Awake housemates can play together. Each pet's room matches its habitat (`HABITATS` in `app.js`: a snowy den for penguins, a cave for dragons, a hutch for guinea pigs…), and any habitat can be picked in the pet's profile. `FREE_ROOMS` in `app.js` is where a paid room extension would plug in.
 - **Pet profile:** tap the pet's name at the top for rename, room style, Grandma's House, gift eggs and the Meadow.
 - **Grandma's House:** send a pet away for 1, 3 or 7 game days. Time stands still there (no hunger, no growing), and the pet comes home with its stats topped up. Pick up early any time.
 - **The Meadow:** a grown-up pet can retire there to free its room. Meadow pets can still be visited and brought home when a room is free.
 - **Gift eggs:** an adult can make one gift egg every 7 game days, shared as a QR code or link (`#egg=...`). The egg hatches the giver's species in a new room. If the giver had a rare or signature coat and the new pet is raised well, it inherits that coat (a coat food fed while growing still takes priority). Each gift code opens once per device.
 - **Choosing eggs:** players always choose the species for a new room, or pick a 🎲 Mystery egg.
-- **Categories:** species are grouped in `pets/pets.json` (`categories` + each species' `group`), currently Classic pets and Magical pets. Add a category or a species in `tools/make_pets.py` and the egg picker, Pet Book and game pick it up with no other code changes.
+- **Categories:** species are grouped in `pets/pets.json` (`categories` + each species' `group`), currently Classic pets, Wild friends and Magical pets. Add a category or a species in `tools/make_pets.py` and the egg picker, Pet Book and game pick it up with no other code changes.
 - **Friends:** a friend link carries just the pet's name, species, coat, stage and a random pet id in the URL (`#friend=...`). Opening it adds that pet to your friend list.
 - **QR playdates:** Visit → Show my code puts the same info in a QR code plus the time it was shown. A friend scans it with Visit → Scan code (in-app camera, works in the installed app). Codes newer than 15 minutes count as a playdate: big fun boost and a friendship heart. Older codes just add the friend. No server is involved.
 - **Backup:** Settings → Copy backup code / Restore from code.

@@ -221,6 +221,26 @@ SPECIES.update({
                       signature=("geode", "Geode", mkpal((196, 170, 240), crystal=True), "crystal")),
 })
 
+SPECIES.update({
+    "penguin": dict(name="Penguin", ears=None, tail=None, wings="flipper", nose="beak", mask=True, bigbelly=True,
+                    feet_color=(246, 150, 60), egg=(196, 220, 236), special="shrimp",
+                    coats={"tuxedo": ("Tuxedo", mkpal((52, 56, 74), belly=(250, 250, 252))),
+                           "littleblue": ("Little Blue", mkpal((92, 128, 182), belly=(244, 248, 252))),
+                           "snowball": ("Snowball", mkpal((156, 150, 146), belly=(236, 234, 232)))},
+                    signature=("iceberg", "Iceberg", mkpal((178, 220, 242), belly=(250, 254, 255)), "frost")),
+    "hummingbird": dict(name="Hummingbird", ears=None, tail=None, wings="blur", nose="needle", feet=False, gorget=True,
+                        scale=(0.88, 0.9), egg=(168, 220, 176), special="hibiscus",
+                        coats={"ruby": ("Ruby", mkpal((96, 190, 120), belly=(236, 246, 232), gorget=(226, 48, 84))),
+                               "violet": ("Violet", mkpal((112, 150, 214), belly=(236, 240, 250), gorget=(150, 80, 210))),
+                               "rufous": ("Rufous", mkpal((226, 140, 76), belly=(250, 236, 220), gorget=(240, 100, 40)))},
+                        signature=("jewel", "Jewel", mkpal((96, 196, 176), belly=(236, 250, 246), gorget=(240, 70, 160)), "shimmer")),
+    "guineapig": dict(name="Guinea Pig", ears="petal", tail=None, nose="bunny", scale=(1.14, 0.84), egg=(232, 190, 140), special="lettuce",
+                      coats={"dutch": ("Dutch", mkpal((222, 140, 74), belly=(252, 246, 236)), "band"),
+                             "cocoa": ("Cocoa", mkpal((150, 104, 80))),
+                             "cream": ("Cream", mkpal((242, 224, 190)))},
+                      signature=("tricolor", "Tricolor", mkpal((252, 248, 242), belly=(255, 255, 255)), "patches")),
+})
+
 RARE = {"blueberry": ("Blueberry", (88, 124, 238)), "strawberry": ("Rosy", (255, 108, 150)), "lemon": ("Sunny", (250, 204, 60))}
 
 CUR = {"sp": SPECIES["puffling"], "pattern": None}
@@ -242,8 +262,9 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
     if scruffy:
         pal = faded(pal)
     big = stage != "baby"
-    rx = st["rx"] + squash
-    ry = st["ry"] - squash
+    scale = sp.get("scale", (1.0, 1.0))
+    rx = st["rx"] * scale[0] + squash
+    ry = st["ry"] * scale[1] - squash
     ground = st["ground"]
     cx = 16.0
     cy = ground - 1 - ry + y_off
@@ -275,6 +296,20 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                         C = (cx - rx - 3.2, cy + ry * 0.15); D = (cx - rx * 0.55, cy + ry * 0.15)
                         if in_tri(X, y, A, B, C) or in_tri(X, y, A, C, D):
                             wm[y][x] = True; wp[y][x] = "rib" if in_tri(X, y, (A[0], A[1] + 0.6), (B[0] + 0.6, B[1] + 1.4), (C[0] + 0.9, C[1] - 0.6)) and abs((X - A[0]) * (C[1] - A[1]) - (y - A[1]) * (C[0] - A[0])) < 4 else "wing"
+                    elif wings == "flipper":
+                        if in_ell(X, y, cx - rx + 0.2, cy + ry * 0.12, 1.7 if big else 1.3, ry * 0.55):
+                            wm[y][x] = True; wp[y][x] = "flip"
+                    elif wings == "blur":
+                        import math
+                        a_ = math.radians(-38)
+                        wx0, wy0 = cx - rx - (0.2 if big else 0.0), cy - ry * 1.0
+                        A_, B_ = (4.4, 1.7) if big else (3.4, 1.4)
+                        dx_, dy_ = X + 0.5 - wx0, y + 0.5 - wy0
+                        u_ = dx_ * math.cos(a_) - dy_ * math.sin(a_)
+                        v_ = dx_ * math.sin(a_) + dy_ * math.cos(a_)
+                        if (u_ / A_) ** 2 + (v_ / B_) ** 2 <= 1:
+                            wm[y][x] = True
+                            wp[y][x] = "whi" if (x + 2 * y) % 4 == 0 else "blur"
                     elif wings == "moth":
                         ur = (4.0, 3.4) if big else (3.0, 2.6)
                         lr = (2.6, 2.2) if big else (2.0, 1.7)
@@ -289,7 +324,7 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                             wm[y][x] = True
                             wp[y][x] = "whi" if in_ell(X, y, cx - rx - 2.4, cy - ry * 0.75, 1.0, 0.9) else "wing"
         wc = pal.get("wing", pal["shade"])
-        wcol = {"whi": BASE["white"], "rib": darker(wc, 0.8), "spot": pal.get("spot", darker(wc, 0.7)), "eye": mix(pal.get("spot", wc), (255, 255, 255), 0.55)}
+        wcol = {"whi": BASE["white"], "rib": darker(wc, 0.8), "flip": pal["shade"], "blur": mix(pal["body"], (255, 255, 255), 0.55), "spot": pal.get("spot", darker(wc, 0.7)), "eye": mix(pal.get("spot", wc), (255, 255, 255), 0.55)}
         f.layer(wm, lambda x, y: wcol.get(wp[y][x], wc), O)
 
     # ---------- shapes ----------
@@ -334,6 +369,10 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
     elif ears == "feather":
         for tt in tri_l((cx - 1.2, cy - ry * 0.85), (cx - rx * 0.8, cy - ry - ear_h * 1.05), (cx - rx * 0.3, cy - ry - ear_h * 1.5)):
             back.append(("feather", lambda x, y, tt=tt: in_tri(x, y, *tt)))
+    elif ears == "petal":
+        er = (1.6, 1.2) if big else (1.3, 1.0)
+        for s_ in (-1, 1):
+            back.append(("inner", lambda x, y, s_=s_: in_ell(x, y, cx + s_ * rx * 0.55, cy - ry * 0.9, *er)))
     elif ears == "nubs":
         r = 1.6 if big else 1.25
         for s_ in (-1, 1):
@@ -472,6 +511,17 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                 return (255, 255, 255)
             if (x + y) % 4 == 0:
                 return pal["hi"]
+        elif pat == "band":   # a white blaze down the face, like a Dutch guinea pig
+            if abs(nx - face_dx / rx) < 0.13 and ny < 0.35:
+                return (252, 248, 240)
+        elif pat == "frost":
+            if (x * 5 + y * 3) % 11 == 0:
+                return (255, 255, 255)
+            if (x + 2 * y) % 7 == 0 and ny < 0.1:
+                return mix(pal["body"], (255, 255, 255), 0.5)
+        elif pat == "shimmer":
+            cols = [(80, 204, 170), (92, 152, 232), (172, 112, 224)]
+            return cols[((x + y) // 2 + int((ny + 1) * 3)) % 3] if (x + y) % 2 == 0 else None
         elif pat == "rainbow":
             i = max(0, min(5, int((ny + 1) / 2 * 6)))
             return RAINBOW[i]
@@ -491,7 +541,14 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
         pc = pattern_col(x, y, nx, ny, pal["body"])
         if pc is not None:
             return darker(pc, 0.86) if shade else pc
-        if pat != "rainbow" and in_ell(x, y, cx, cy + ry * 0.45, rx * 0.55, ry * 0.42):
+        if sp.get("mask") and in_ell(x, y, cx + face_dx, ey + 1.4, st["eye_dx"] + 2.6, 3.2):
+            return pal["belly"]
+        if sp.get("gorget") and in_ell(x, y, cx + face_dx, m + (4.6 if big else 3.8), 3.0 if big else 2.2, 1.0):
+            return pal.get("gorget", pal["shade"])
+        if sp.get("bigbelly"):
+            if in_ell(x, y, cx, cy + ry * 0.28, rx * 0.72, ry * 0.66):
+                return pal["belly"]
+        elif pat not in ("rainbow", "band") and in_ell(x, y, cx, cy + ry * 0.45, rx * 0.55, ry * 0.42):
             return pal["belly"]
         if shade:
             return pal["shade"]
@@ -506,6 +563,8 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
         if p == "body":
             return body_col(x, y)
         if p == "foot":
+            if sp.get("feet_color"):
+                return sp["feet_color"]
             return dark if sp.get("panda") else pal["shade"]
         if p == "earf":
             e = pal.get("ear", pal["shade"])
@@ -515,7 +574,7 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                 return (236, 142, 62)
             return pal["shade"] if x + 0.5 > cx else pal["body"]
         if p == "inner":
-            return INNER
+            return INNER if sp.get("ears") != "petal" else mix(pal["shade"], INNER, 0.45)
         if p == "dark":
             return dark
         if p == "horn":
@@ -615,6 +674,15 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
             f.put(wx, wy, O); f.put(int(2 * cx - 1 - (wx - face_dx)) + 2 * face_dx, wy, O)
     if sp.get("panda"):
         f.put(c0, m - 1, O); f.put(c1, m - 1, O)
+    if nose == "beak":
+        BK, BD = (250, 170, 60), (214, 120, 40)
+        f.put(c0, m - 1, BK); f.put(c1, m - 1, BK); f.put(c0, m, BD); f.put(c1, m, BD)
+        if big:
+            f.put(c0 - 1, m - 1, BK); f.put(c1 + 1, m - 1, BD)
+    elif nose == "needle":
+        edge = int(cx + rx) - 1
+        for k in range(edge, edge + (6 if big else 4)):
+            f.put(k, m - 2, (64, 56, 66))
 
     if mouth == "smile":
         f.put(c0 - 1, m, E); f.put(c1 + 1, m, E); f.put(c0, m + 1, E); f.put(c1, m + 1, E)
@@ -930,13 +998,14 @@ def sheet(anims, scale=1):
     return im
 
 
-GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'dragon': 'magical', 'panda': 'classic', 'fairy': 'magical', 'cloudlet': 'magical', 'lanternmoth': 'magical', 'pebblepup': 'magical'}
-CATEGORIES = {"classic": "Classic pets", "magical": "Magical pets"}
+GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'guineapig': 'classic', 'dragon': 'magical',
+          'panda': 'wild', 'penguin': 'wild', 'hummingbird': 'wild', 'fairy': 'magical', 'cloudlet': 'magical', 'lanternmoth': 'magical', 'pebblepup': 'magical'}
+CATEGORIES = {"classic": "Classic pets", "wild": "Wild friends", "magical": "Magical pets"}
 
 
 def coat_list(key, sp):
     """(coat_key, display_name, kind, food, palette, pattern) for every coat of a species."""
-    out = [(k, n, "normal", None, p, None) for k, (n, p) in sp["coats"].items()]
+    out = [(k, v[0], "normal", None, v[1], v[2] if len(v) > 2 else None) for k, v in sp["coats"].items()]
     base = list(sp["coats"].values())[0][1]
     for food, (n, target) in RARE.items():
         out.append((food, n, "rare", food, tint(base, target), None))
