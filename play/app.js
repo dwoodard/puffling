@@ -2008,14 +2008,15 @@
   }
   const FAMILY_SEATS = 6;
   // A family membership is one signed code with 6 "seats": <code>.s1 … <code>.s6, one per family member.
-  // With a claim server (config.js claimUrl) each seat works on one phone only; without it, it's the honor system.
+  // With the code server (config.js codeServer) each seat works on one phone only; without it, it's the honor system.
+  const serverUrl = (file) => (CFG0.codeServer ? CFG0.codeServer.replace(/\/?$/, '/') + file : '');
   const codeOnly = (raw) => (String(raw).match(/([A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{40,})/) || [])[1] || '';
   const seatOf = (raw) => +((String(raw).match(/[A-Za-z0-9_-]{40,}\.s(\d{1,2})\b/) || [])[1] || 0);
   const deviceId = () => state.deviceId || (state.deviceId = `d${newId()}${newId()}`);
   async function claimSeat(code, seat) {
-    if (!CFG0.claimUrl) return { ok: true, seat: seat || 1 };
+    if (!serverUrl('claim.php')) return { ok: true, seat: seat || 1 };
     try {
-      const r = await fetch(CFG0.claimUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, seat: seat || null, device: deviceId() }) });
+      const r = await fetch(serverUrl('claim.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, seat: seat || null, device: deviceId() }) });
       const j = await r.json();
       if (j.ok) return { ok: true, seat: j.seat };
       return { ok: false, msg: j.error === 'used' ? 'That family code was already used on another phone. Ask for one of the other codes.'
@@ -2024,8 +2025,8 @@
     } catch { return { ok: false, msg: 'Connect to the internet to add this phone to the family membership, then try again.' }; }
   }
   async function seatStatus(code) {
-    if (!CFG0.claimUrl) return null;
-    try { const j = await (await fetch(CFG0.claimUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, status: true }) })).json(); return j.ok ? j.used : null; } catch { return null; }
+    if (!serverUrl('claim.php')) return null;
+    try { const j = await (await fetch(serverUrl('claim.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, status: true }) })).json(); return j.ok ? j.used : null; } catch { return null; }
   }
   async function redeem(raw) {
     const c = await verifyCode(raw);
@@ -2049,7 +2050,7 @@
       const first = !isMember(), cur = state.plans[c.p];
       const until = Math.max(cur ? cur.until : 0, c.u || 0);
       const raw1 = (String(raw).match(/([A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{40,})/) || [])[1];
-      state.plans[c.p] = { until, id: c.id, code: raw1, seats: c.m || 0, seat };
+      state.plans[c.p] = { until, id: c.id, code: raw1, seats: c.m || 0, seat, renew: c.r ? 1 : 0 };
       if (first) earn(200, true);
       msg = `${CFG.plans[c.p].e} ${CFG.plans[c.p].n} is on until ${new Date(until).toLocaleDateString()}!`;
     } else if (c.k === 'pack' && CFG.packs[c.p]) {
@@ -2317,13 +2318,42 @@
         <button class="btn" id="famCopy">📋 Copy the family code</button></div>`;
     }
     if (state.storePlans && state.storePlans.family > Date.now()) {
+      const canIssue = serverUrl('family.php') && RC();
       return `<div class="plan"><div class="plan-h"><strong>👨‍👩‍👧‍👦 Share with your family</strong></div>
-        <p class="small">${ios ? `With Apple Family Sharing, everyone in your Apple family (up to ${FAMILY_SEATS} people) gets this membership. On their iPhone or iPad, open Puffling and tap ↩️ Restore purchases.`
-          : `Google Play can't share in-app memberships with family members. ${CFG0.supportEmail ? `Email <a href="mailto:${esc(CFG0.supportEmail)}">${esc(CFG0.supportEmail)}</a> and we'll send a free code for up to ${FAMILY_SEATS} family phones.` : `Contact us and we'll send a free code for up to ${FAMILY_SEATS} family phones.`}`}</p></div>`;
+        <p class="small">${ios ? `Everyone in your Apple family gets this membership automatically: on their iPhone or iPad, open Puffling and tap ↩️ Restore purchases. ` : ''}Your membership also comes with ${FAMILY_SEATS} family codes, one for each family member's phone or tablet (iPhone or Android).</p>
+        ${canIssue ? '<button class="btn primary" id="famIssue">👨‍👩‍👧‍👦 Get our family codes</button>'
+          : `<p class="small">${CFG0.supportEmail ? `Email <a href="mailto:${esc(CFG0.supportEmail)}">${esc(CFG0.supportEmail)}</a> and we'll send your family codes.` : "Contact us and we'll send your family codes."}</p>`}</div>`;
     }
     return '';
   }
+  // A membership bought in the store has no code: the code server checks the purchase with RevenueCat and makes one.
+  async function requestFamilyCodes() {
+    const url = serverUrl('family.php');
+    let user = '';
+    try { user = (await RC().getAppUserID()).appUserID; } catch { /* store not ready */ }
+    if (!url || !user) return toast("Couldn't reach the store. Try again in a moment.", 3500);
+    toast('Getting your family codes…', 4000);
+    try {
+      const j = await (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'issue', user, device: deviceId(), fid: (state.plans.family || {}).id || '' }) })).json();
+      const c = j.ok && await verifyCode(j.code);
+      if (!c || c.p !== 'family') return toast(j.error === 'ended' ? "The store says this membership isn't active. Try ↩️ Restore purchases." : "Couldn't get the family codes. Try again later.", 4500);
+      state.plans.family = { until: c.u, id: c.id, code: j.code, seats: c.m || FAMILY_SEATS, seat: j.seat || 1, renew: 1 };
+      save(); toast('👨‍👩‍👧‍👦 Here are your family codes!', 3000); openMemberships();
+    } catch { toast('Connect to the internet to get your family codes.', 4000); }
+  }
+  // Codes made from a store purchase end when the subscription would; every family phone renews its copy here.
+  async function renewFamilyCode() {
+    const pl = state.plans && state.plans.family, url = serverUrl('family.php');
+    if (!pl || !pl.renew || !pl.code || !url || pl.until - Date.now() > 3 * DAY) return;
+    try {
+      const j = await (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'renew', code: pl.code }) })).json();
+      const c = j.ok && await verifyCode(j.code);
+      if (c && c.id === pl.id && c.u > pl.until) { pl.until = c.u; pl.code = j.code; save(); syncUI(); }
+    } catch { /* offline: try next time */ }
+  }
   async function bindFamilyShare(b) {
+    const fi = b.querySelector('#famIssue');
+    if (fi) fi.onclick = requestFamilyCodes;
     const pl = state.plans.family;
     if (!pl || !pl.code) return;
     if (pl.seats) {
@@ -3550,6 +3580,7 @@
     if (state.speed !== 1 && !isOwner()) state.speed = 1;   // fast-forward is for owners testing, not for play
     loadRevoked();
     setTimeout(refetchChars, 2500);
+    setTimeout(renewFamilyCode, 4000);
     state.pets.forEach((q) => sheet(petFile(q)));
     if (state.pet) sheet(petFile(state.pet));
     readFriendLink();

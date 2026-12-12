@@ -34,7 +34,7 @@ window.PUFFLING_CONFIG = {
     },
   },
   privacyUrl: 'https://dwoodard.github.io/puffling/privacy.html',
-  claimUrl: '',                                      // family code server (server/claim.php); empty = family codes aren't limited to one phone each
+  codeServer: '',                                    // the family code server (server/, e.g. 'https://codes.zibblezabble.com/'); empty = family codes aren't limited to one phone each and store buyers ask you for codes
   supportEmail: '',                                   // shown to Android families who want a family code; fill in once you have one
   // Public half of the admin signing key. Codes signed with the private half unlock plans, packs and gifts.
   publicKey: {"kty": "EC", "crv": "P-256", "x": "JuKAlV95Di2xHlUc-QRaXMQ8QBO9vQd-5TzNbA3JUXg", "y": "8TSk65sdE_B3ysycgFKU18CdxPRoL5fwJAfzAF8Yw44"},

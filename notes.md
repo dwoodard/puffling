@@ -8,7 +8,7 @@ _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 
 1. **Decide the web address and hosting** (🔴 below). Saves, the pet maker link, secret-pet downloads and family codes all depend on it.
 2. **Set up the support email** and put it in `privacy.html` and `supportEmail` in `play/config.js`.
-3. **Deploy the family code server** (`server/README.md`) and set `claimUrl`.
+3. **Deploy the family code server** (`server/README.md`) with the private key and a RevenueCat secret key, then set `codeServer` in `play/config.js`.
 4. **D-U-N-S number for Zibble Zabble LLC**, then the Apple ($99/yr) and Google ($25) organization accounts.
 5. **First iPhone build in Xcode** and the Android test build on a real phone; run the real-device checklist below.
 6. **Store products + RevenueCat** (Purchases section), then TestFlight and a Play closed test.
@@ -108,7 +108,7 @@ Every season below has art and releases **automatically** at local midnight on i
 ## 🌐 Website and hosting
 
 - [ ] Decide the final address/hosting (see 🔴). If it changes, update `publicUrl` in `play/config.js` (the store apps use it for the pet maker link and secret-pet downloads).
-- [ ] Host the family code server (`server/claim.php`) on Forge with HTTPS; set `claimUrl`.
+- [ ] Host the family code server (`server/`) on Forge with HTTPS; set `codeServer`.
 - [ ] When the apps are live: swap the "coming soon" store boxes on the landing page for real links (Apple's and Google's official badge rules apply).
 - [ ] Add real screenshots or a short gameplay GIF to the landing page.
 - [ ] Optional: a "For teachers" section with the classroom pitch and a contact form.
@@ -139,6 +139,7 @@ Every season below has art and releases **automatically** at local midnight on i
 - [ ] Touch play: drag to walk, swipe up, hold, rub, flick the ball, drag food (no page scrolling, no long-press menu).
 - [ ] Pet maker on the iPhone 7 and a computer: draw, preview, make a code, scan it into the app, hatch it, playdate with it.
 - [ ] Family codes on two phones with the server on: code 1 works once, a second phone is refused, code 3 works.
+- [ ] Store purchase (sandbox): buy the family membership, tap Get our family codes, redeem code 2 on an Android phone.
 - [ ] Secret pet in the store app: redeem a John egg code (needs internet once), then reopen offline.
 - [ ] Two phones: QR playdate (both see the same visit), gift egg by QR, friend link.
 - [ ] A new season on its start date: announcement, free pick, members get all.
@@ -188,7 +189,7 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 - [x] Rooms: everyone starts with 4. Room extension (+2), Big house (+4), family/classroom membership (+2); the house tops out at 8. Families who already had more pets keep them.
 - [ ] Create `puffling.rooms4` (Big house) in both stores and the `rooms4` entitlement in RevenueCat.
 - [x] Family sharing: replaced by the 6 family codes (see the next section).
-- [ ] Google Play can't share in-app purchases with family. Until there's a server that issues codes automatically, Android families email for a free family code: set `supportEmail` in `play/config.js`.
+- [x] Google Play can't share in-app purchases with family: covered by the family codes from the server (until it's live, families email `supportEmail`).
 - [x] School furniture for the Classroom membership: school desk, class library, chalkboard and playground slide (each with its own pet activity).
 - [x] Secret pets in the store apps: redeeming an egg code for a secret pet (or an owner pass) downloads that pet from the website once and keeps it on the phone; if the phone ever clears its storage, it downloads it again. Needs the website to stay reachable (see 🔴 hosting).
 - [ ] Apple review risk: code-unlocked content that reviewers can't see can be rejected as a "hidden feature". This is only for your own family's devices, so keep codes for secret pets private and don't mention secret pets in the store listing.
@@ -197,8 +198,8 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 
 - [x] Eggs wait for you: when an egg is ready and you're in another room (or the app is closed), it stays an egg, shows a red dot in the room tabs and the house, and hatches as soon as you visit its room. Reminders on phones say "Your egg is ready to hatch!".
 - [x] Family membership = 6 codes, one per family member (`<code>.s1` … `.s6`). The admin page shows all 6 with QR codes and a print button; the parent's Memberships screen lists them too, marks "This phone" and "In use", and shows the QR for any unused one.
-- [ ] **Deploy the family code server** (`server/claim.php`, see `server/README.md`) on Forge, then set `claimUrl` in `play/config.js`. Until then each code still works, but it isn't limited to one phone.
-- [ ] Store-bought family memberships: Apple Family Sharing covers iPhones; Android families still need a code from you (or later: the server issues the 6 codes automatically from a RevenueCat webhook).
+- [ ] **Deploy the family code server** (`server/`, see `server/README.md`) on Forge, then set `codeServer` in `play/config.js`. Until then each code still works, but it isn't limited to one phone, and store buyers are told to contact you for codes.
+- [x] Store-bought family memberships get codes too: the parent taps **👨‍👩‍👧‍👦 Get our family codes**; the server checks the purchase with RevenueCat and makes the 6 codes (the parent's phone takes code 1). This covers iPhone families who don't use Apple Family Sharing, and Android. Family phones renew their copy automatically while the subscription renews; if the parent reinstalls, tapping the button again keeps the same family.
 - [x] Pet maker (`maker.html` on the website): draw a 32×32 pet with mirror drawing, fill, undo and starter shapes, pick a name, favorite food and home, watch it move, then get a pet code + QR. Nothing is uploaded.
 - [x] In the game: 🏠 → add a room → 🎨 Add a pet you made (paste or 📷 scan), or open the maker's "Hatch it here" link. Made pets get every stage and animation, an egg in their own colors, a normal coat, 3 rare coats and a "Starry" super-rare coat (their favorite food). Up to 20 per device.
 - [x] Made pets work in playdates and friend visits: the pet code rides along in the friend code, so the friend's phone can draw it.

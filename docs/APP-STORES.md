@@ -69,7 +69,7 @@ Built in with **RevenueCat** (`@revenuecat/purchases-capacitor`, iOS 15+). Until
 
    In App Store Connect: your app → Monetization → Subscriptions / In-App Purchases. In Play Console: Monetize → Products.
 
-   **Family Sharing (Apple):** turn on *Family Sharing* for both family subscriptions (and the room/deluxe packs if you like). Everyone in the buyer's Apple family, up to 6 people, then gets the membership by tapping ↩️ Restore purchases. Google Play can't share in-app purchases with family, so Android families get a free family code instead (set `supportEmail` in `play/config.js` so the app can tell them where to ask).
+   **Family Sharing (Apple):** turn on *Family Sharing* for both family subscriptions (and the room/deluxe packs if you like). Everyone in the buyer's Apple family, up to 6 people, then gets the membership by tapping ↩️ Restore purchases. Every family membership also comes with 6 family codes: in the app, the parent taps **Get our family codes** and the code server (`server/README.md`) makes them after checking the purchase with RevenueCat. That covers Android (Google Play can't share in-app purchases with family) and iPhones outside the Apple family.
 2. **RevenueCat** (free to start at revenuecat.com): create a project, add the iOS app and the Android app, and connect them to the stores with the keys RevenueCat asks for.
 3. In RevenueCat, create **entitlements** `family`, `classroom`, `rooms2`, `rooms4`, `deluxe` and attach the matching products. Create one **offering** (make it Current) holding a package for every product.
 4. Copy the two **public SDK keys** (Project settings → API keys) into `play/config.js` → `store.revenuecat.ios` / `.android`, then `npx cap sync`.
