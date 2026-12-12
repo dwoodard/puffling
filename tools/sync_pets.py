@@ -19,7 +19,7 @@ for k, s in live['species'].items():
     if k not in gen['species'] or not s.get('edited'):
         continue
     g = gen['species'][k]
-    for f in ('name', 'group', 'special', 'habitat', 'acts', 'defaultName', 'missing', 'edited'):
+    for f in ('name', 'group', 'special', 'habitat', 'acts', 'defaultName', 'missing', 'edited', 'rebirth', 'play', 'swap'):
         if f in s:
             g[f] = s[f]
         else:
@@ -32,6 +32,9 @@ for k, s in live['species'].items():
         else:
             coats[ck] = g['coats'][ck]
     g['coats'] = coats
+for extra in ('foods', 'rooms'):          # invented in the pet editor
+    if live.get(extra):
+        gen[extra] = live[extra]
 used = {c['file'] for s in gen['species'].values() for c in s['coats'].values()}
 for f in os.listdir(src):
     if f.endswith('.png') and f in used and f not in keep_files:

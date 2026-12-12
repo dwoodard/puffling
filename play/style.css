@@ -191,3 +191,9 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 /* store buttons */
 .btn.buy { width: auto; padding: 8px 12px; font-size: 13px; margin: 2px; }
 .plan .seg { flex-wrap: wrap; }
+
+/* pet editor preview: only the scene */
+body.preview { background: transparent; }
+body.preview .app { padding: 0; max-width: none; }
+body.preview .app > :not(.scene-card), body.preview #sheetWrap, body.preview #toast, body.preview #scanner { display: none !important; }
+body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }

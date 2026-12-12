@@ -107,14 +107,20 @@ Change `VERSION` in `play/sw.js` (for example `puffling-play-v9`) whenever you d
 
 - Paint any frame of any animation for any coat: pencil, eraser, fill, color picker, mirror drawing, onion skin, undo, copy/paste frames, nudge, flip, and copy a whole animation from another one. A live preview plays the animation.
 - Coats: rename, set the kind (normal / rare / signature) and the food that reveals it, **New coat from this one** plus **Recolor** (swap any color across every frame), delete.
-- Pet details: name, where it shows up (classic / wild / magical / seasonal / 🤫 secret), favorite food, room, two bored activities, and an optional hatch name.
+- Pet details: name, where it shows up (classic / wild / magical / seasonal / 🤫 secret), favorite food, room, two bored activities, an optional hatch name, what the Play button says, and its life cycle (normal, or reborn like the Phoenix).
+- **Invent a food** (emoji, name, coat clue) and **design a room** (indoor with wallpaper and a window, outdoor with ground and a sky that follows the time of day, or a night sky; colors; up to any of the game's props), with a live preview.
+- **▶︎ Try it in its room** runs the real game in a preview showing your unsaved drawing, and can play any activity on demand. The preview never touches anyone's saved game.
 - **New pet**: start blank (with an egg borrowed from another pet) or copy an existing pet. New pets start Secret. Frames left empty fall back to the pet's idle frames in the game, so you can draw just the idle and grow from there.
 - **Save to the game** commits straight to GitHub with a fine-grained token (only this repo, Contents read/write, stored only in that browser), updates the sprite list and offline cache, and the game updates about a minute later. **Download changes** saves the files instead.
 - Re-running the generator: `python3 tools/make_pets.py` then `python3 tools/sync_pets.py <its output folder>`. The sync keeps every coat and pet changed in the editor.
 
+## Growing up
+
+Eggs hatch in 45 seconds, babies grow into teens after **7 days**, teens into grown-ups after **5 days**. Grown-ups who were well cared for become Adults; neglected ones grow up Scruffy. The **Phoenix** lives 10 days as a grown-up, turns scruffy for 2 days, then bursts into flame and is reborn as a baby (any pet made in the editor can choose this life cycle).
+
 ## Owner pass and secret pets
 
-The admin page can make a **🔑 Owner pass** code. Redeemed on a device, it adds an "Owner eggs" section to the egg picker with every seasonal pet (any season, any year) and every 🤫 secret pet, anytime. Secret pets never show up for anyone else, not even in the Pet Book or mystery eggs. Revoke the code like any other if it leaks.
+The admin page can make a **🔑 Owner pass** code. Redeemed on a device, it adds an "Owner eggs" section to the egg picker with every seasonal pet (any season, any year) and every 🤫 secret pet, anytime. Secret pets never show up for anyone else, not even in the Pet Book or mystery eggs. Revoke the code like any other if it leaks. Secret pets are also **removed from the App Store and Google Play builds** automatically (`native/scripts/strip-secret.js`, run after every `npx cap copy`/`sync`), so their art never ships inside the apps; the website keeps them.
 
 ## Admin page
 

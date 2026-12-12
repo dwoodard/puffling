@@ -9,7 +9,9 @@
   const TOKEN_KEY = 'puffling.editor.github', KEYSTORE = 'puffling.admin.key';
   const FW = 32, FH = 32, OUTLINE = '#42263a';
 
-  let pets = null, FOODS = [], ROOMS = [], ACTS = [];
+  let pets = null, FOODS = [], ROOMS = [], ACTS = [], PROPS = [];
+  const WALLS = { stripes: 'Stripes', dots: 'Dots', plain: 'Plain', bricks: 'Bricks', planks: 'Wood planks', pebbles: 'Pebbles', sparkles: 'Sparkles', snow: 'Snowflakes' };
+  const GROUNDS = { grass: 'Grass', sand: 'Sand', snow: 'Snow', stone: 'Stone', hay: 'Hay', cloud: 'Clouds' };
   const sheets = {};             // file -> canvas
   const dirtyFiles = new Set(), deletedFiles = new Set();
   let jsonDirty = false;
@@ -40,6 +42,7 @@
     const block = (start, end) => { const a = src.indexOf(start); return a < 0 ? '' : src.slice(a, src.indexOf(end, a)); };
     FOODS = [...block('const FOODS = {', '\n  };').matchAll(/^\s{4}(\w+):\s*\{ e: '([^']+)', n: '([^']+)'/gm)].map((m) => ({ k: m[1], e: m[2], n: m[3] }));
     ROOMS = [...block('const HABITATS = {', '\n  };').matchAll(/^\s{4}(\w+):\s*\{ n: '([^']+)'/gm)].map((m) => ({ k: m[1], n: m[2] }));
+    PROPS = [...new Set([...block('// ----- props -----', 'for (const side of').matchAll(/case '(\w+)':/g)].map((m) => m[1]))];
     ACTS = [...block('const ACTS = {', '\n  };').matchAll(/^\s{4}(\w+):\s*\{ t: \(n\) => `\$\{n\} ([^`]*)`/gm)].map((m) => ({ k: m[1], n: m[2] }));
   }
   async function loadPets() {
@@ -52,6 +55,10 @@
       } catch { /* fall back to the published copy */ }
     }
     pets = await (await fetch(`play/pets/pets.json?t=${Date.now()}`)).json();
+  }
+  function mergeCustom() {
+    for (const [k, f] of Object.entries(pets.foods || {})) if (!FOODS.some((x) => x.k === k)) FOODS.push({ k, e: f.e, n: f.n });
+    for (const [k, r] of Object.entries(pets.rooms || {})) if (!ROOMS.some((x) => x.k === k)) ROOMS.push({ k, n: r.n, custom: true });
   }
   const blankSheet = () => { const c = document.createElement('canvas'); c.width = pets.columns * FW; c.height = pets.rows * FH; return c; };
   function loadSheet(file) {
@@ -269,13 +276,17 @@
     $('species').innerHTML = Object.entries(pets.species).map(([k, s]) => `<option value="${k}">${esc(s.name)} · ${esc(groups[s.group] || s.group || '')}</option>`).join('');
     $('species').value = sp;
   }
-  const foodOpts = (none) => (none ? '<option value="">(none)</option>' : '') + FOODS.map((f) => `<option value="${f.k}">${f.e} ${esc(f.n)}</option>`).join('');
+  const foodOpts = (none, create) => (none ? '<option value="">(none)</option>' : '') + FOODS.map((f) => `<option value="${f.k}">${f.e} ${esc(f.n)}</option>`).join('')
+    + (create ? '<option value="__new">➕ Invent a new food…</option>' : '');
   function fillPetForm() {
     const s = S();
     $('spName').value = s.name; $('spGroup').value = s.group || 'magical';
-    $('spFood').innerHTML = foodOpts(true); $('spFood').value = s.special || '';
-    $('spRoom').innerHTML = '<option value="">(game default)</option>' + ROOMS.map((r) => `<option value="${r.k}">${esc(r.n)}</option>`).join('');
+    $('spFood').innerHTML = foodOpts(true, true); $('spFood').value = s.special || '';
+    $('spRoom').innerHTML = '<option value="">(game default)</option>' + ROOMS.map((r) => `<option value="${r.k}">${r.custom ? '🎨 ' : ''}${esc(r.n)}</option>`).join('') + '<option value="__new">➕ Design a new room…</option>';
     $('spRoom').value = s.habitat || '';
+    $('editRoom').hidden = !(s.habitat && pets.rooms && pets.rooms[s.habitat]);
+    $('spLife').value = s.rebirth ? 'rebirth' : '';
+    $('spPlay').value = (s.play && s.play.label) || '';
     const actOpts = '<option value="">(game default)</option>' + ACTS.map((a) => `<option value="${a.k}">${esc(a.n)}</option>`).join('');
     $('spAct1').innerHTML = actOpts; $('spAct2').innerHTML = actOpts;
     $('spAct1').value = (s.acts || [])[0] || ''; $('spAct2').value = (s.acts || [])[1] || '';
@@ -284,7 +295,7 @@
   function fillCoatForm() {
     const c = C();
     $('ctName').value = c.name; $('ctKind').value = c.kind;
-    $('ctFood').innerHTML = foodOpts(true); $('ctFood').value = c.food || ''; $('ctFood').disabled = c.kind === 'normal';
+    $('ctFood').innerHTML = foodOpts(true, false); $('ctFood').value = c.food || ''; $('ctFood').disabled = c.kind === 'normal';
   }
   async function selectSpecies(k) {
     sp = k; $('species').value = k;
@@ -304,8 +315,32 @@
   const bindField = (id, apply) => { $(id).onchange = () => { apply($(id).value); markJson(); fillSpecies(); }; };
   bindField('spName', (v) => { S().name = v.trim() || S().name; });
   bindField('spGroup', (v) => { S().group = v; });
-  bindField('spFood', (v) => { if (v) S().special = v; else delete S().special; });
-  bindField('spRoom', (v) => { if (v) S().habitat = v; else delete S().habitat; });
+  $('spFood').onchange = () => {
+    const v = $('spFood').value;
+    if (v === '__new') { $('spFood').value = S().special || ''; return openFoodMaker((k) => { S().special = k; markJson(); fillPetForm(); }); }
+    if (v) S().special = v; else delete S().special;
+    markJson();
+  };
+  $('spRoom').onchange = () => {
+    const v = $('spRoom').value;
+    if (v === '__new') { $('spRoom').value = S().habitat || ''; return openRoomDesigner(null); }
+    if (v) S().habitat = v; else delete S().habitat;
+    markJson(); fillPetForm();
+  };
+  $('editRoom').onclick = () => openRoomDesigner(S().habitat);
+  bindField('spLife', (v) => { if (v === 'rebirth') S().rebirth = { adultDays: 10, fadeDays: 2 }; else delete S().rebirth; });
+  bindField('spPlay', (v) => { v = v.trim(); if (v) S().play = { label: v.slice(0, 30), msg: (S().play && S().play.msg) || `${v.replace(/^\W+/, '')}! 🎉` }; else delete S().play; });
+  $('tryIt').onclick = () => {
+    const m = modal(`<h2>▶︎ ${esc(S().name)} in its room</h2><p class="muted">This is the real game, showing your unsaved drawing. Your pet does its bored activities every few seconds.</p>
+      <iframe class="pv" id="pv" title="Preview"></iframe>
+      <label for="pvAct">Play an activity now</label><select id="pvAct"><option value="">(wait and see)</option>${ACTS.map((a) => `<option value="${a.k}">${esc(a.n)}</option>`).join('')}</select>
+      <div class="row2"><div><label for="pvStage">Stage</label><select id="pvStage"><option>adult</option><option>teen</option><option>baby</option><option>scruffy</option></select></div><div></div></div>
+      <div class="btns"><button class="btn sm" id="pvClose">Close</button></div>`);
+    const pv = preview(m.querySelector('#pv'));
+    const send = () => pv.send(previewData({ act: m.querySelector('#pvAct').value, stage: m.querySelector('#pvStage').value }));
+    send(); m.querySelector('#pvAct').onchange = send; m.querySelector('#pvStage').onchange = send;
+    m.querySelector('#pvClose').onclick = () => m.remove();
+  };
   bindField('spHatch', (v) => { if (v.trim()) S().defaultName = v.trim().slice(0, 14); else delete S().defaultName; });
   const setActs = () => { const a = [$('spAct1').value, $('spAct2').value].filter(Boolean); if (a.length) S().acts = a; else delete S().acts; };
   bindField('spAct1', setActs); bindField('spAct2', setActs);
@@ -399,6 +434,85 @@
       await selectSpecies(key); renderChanges();
     };
   };
+
+  // ---------- live preview: the game itself, in an iframe, saving nothing ----------
+  function preview(frame) {
+    let ready = false, pending = null;
+    const onMsg = (e) => { if (e.source === frame.contentWindow && e.data && e.data.type === 'puffling-preview-ready') { ready = true; if (pending) frame.contentWindow.postMessage(pending, location.origin); } };
+    addEventListener('message', onMsg);
+    frame.src = `play/index.html?preview=1&t=${Date.now()}`;
+    return { send(d) { pending = Object.assign({ type: 'puffling-preview' }, d); if (ready) frame.contentWindow.postMessage(pending, location.origin); } };
+  }
+  function previewData(extra) {
+    computeMissing(sp);
+    const coat = C(), sheetsOut = {};
+    for (const c of Object.values(S().coats)) if (sheets[c.file]) sheetsOut[c.file] = sheets[c.file].toDataURL('image/png');
+    return Object.assign({ species: sp, spec: JSON.parse(JSON.stringify(S())), sheets: sheetsOut, coat: ct, foods: pets.foods || {}, rooms: pets.rooms || {}, room: S().habitat || '' }, extra || {});
+  }
+
+  // ---------- new foods ----------
+  function openFoodMaker(done) {
+    const m = modal(`<h2>➕ New food</h2>
+      <div class="row2"><div><label for="fdE">Emoji</label><input type="text" id="fdE" maxlength="4" placeholder="🍩"></div><div><label for="fdN">Name</label><input type="text" id="fdN" placeholder="Sprinkle donut"></div></div>
+      <label for="fdH">Coat clue (finishes "feed it for a … coat")</label><input type="text" id="fdH" placeholder="sprinkly">
+      <p class="muted">Pick an emoji that's been around a while so it shows on older phones (iPhone 7 = iOS 15).</p>
+      <div class="btns"><button class="btn primary sm" id="fdGo">Add food</button><button class="btn sm" id="fdX">Cancel</button></div>`);
+    m.querySelector('#fdX').onclick = () => m.remove();
+    m.querySelector('#fdGo').onclick = () => {
+      const e = m.querySelector('#fdE').value.trim(), n = m.querySelector('#fdN').value.trim();
+      if (!e || !n) return alert('Give the food an emoji and a name.');
+      const key = uniq(slug(n), (k) => FOODS.some((f) => f.k === k));
+      pets.foods = pets.foods || {};
+      pets.foods[key] = { e, n: n.slice(0, 20), hunger: 26, fun: 7, hint: (m.querySelector('#fdH').value.trim() || 'special').slice(0, 24) };
+      FOODS.push({ k: key, e, n });
+      jsonDirty = true; renderChanges(); m.remove(); done(key);
+    };
+  }
+
+  // ---------- room designer ----------
+  function openRoomDesigner(key) {
+    const cur = key && pets.rooms && pets.rooms[key];
+    const r = cur ? JSON.parse(JSON.stringify(cur)) : { n: `${S().name}'s room`, wall: '#fbe6d6', stripe: '#f6dccb', floor: '#d9b08a', line: '#cfa27c', rug: '#f4b2a8', walls: 'stripes', window: true, props: [] };
+    const style = r.walls === 'sky' ? 'outdoor' : r.walls === 'night' ? 'night' : 'indoor';
+    const color = (id, label, v) => `<div><label for="${id}">${label}</label><input type="color" class="c" id="${id}" value="${v}"></div>`;
+    const m = modal(`<h2>🎨 ${cur ? 'Edit room' : 'Design a room'}</h2>
+      <iframe class="pv" id="pv" title="Room preview"></iframe>
+      <label for="rmN">Name</label><input type="text" id="rmN" value="${esc(r.n)}">
+      <div class="row2"><div><label for="rmStyle">Style</label><select id="rmStyle"><option value="indoor">🏠 Indoor</option><option value="outdoor">🌳 Outdoor (sky follows the time of day)</option><option value="night">🌙 Night sky</option></select></div>
+        <div id="rmWallBox"><label for="rmWalls">Wallpaper</label><select id="rmWalls">${Object.entries(WALLS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div id="rmGroundBox"><label for="rmGround">Ground</label><select id="rmGround">${Object.entries(GROUNDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div>
+      <label id="rmWinBox" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="rmWin"> Window</label>
+      <div class="cols3">${color('rmWall', 'Wall / sky', r.wall)}${color('rmStripe', 'Pattern', r.stripe)}${color('rmFloor', 'Floor / ground', r.floor)}${color('rmLine', 'Floor lines', r.line)}${color('rmRug', 'Rug', r.rug || '#f4b2a8')}</div>
+      <label>Things in the room</label><div class="props">${PROPS.map((p) => `<label><input type="checkbox" value="${p}" ${(r.props || []).includes(p) ? 'checked' : ''}> ${p}</label>`).join('')}</div>
+      <div class="btns"><button class="btn primary sm" id="rmGo">${cur ? 'Save room' : 'Add room and use it'}</button><button class="btn sm" id="rmX">Cancel</button></div>`);
+    m.querySelector('#rmStyle').value = style;
+    m.querySelector('#rmWalls').value = WALLS[r.walls] ? r.walls : 'stripes';
+    m.querySelector('#rmGround').value = r.ground || 'grass';
+    m.querySelector('#rmWin').checked = !!r.window;
+    const pv = preview(m.querySelector('#pv'));
+    const read = () => {
+      const st = m.querySelector('#rmStyle').value, v = (id) => m.querySelector(`#${id}`).value;
+      const out = { n: v('rmN').trim() || 'My room', wall: v('rmWall'), stripe: v('rmStripe'), floor: v('rmFloor'), line: v('rmLine'), rug: v('rmRug'),
+        props: [...m.querySelectorAll('.props input:checked')].map((x) => x.value) };
+      if (st === 'indoor') { out.walls = v('rmWalls'); if (m.querySelector('#rmWin').checked) out.window = true; }
+      else { out.walls = st === 'night' ? 'night' : 'sky'; out.ground = v('rmGround'); }
+      m.querySelector('#rmWallBox').hidden = st !== 'indoor'; m.querySelector('#rmWinBox').hidden = st !== 'indoor'; m.querySelector('#rmGroundBox').hidden = st === 'indoor';
+      return out;
+    };
+    const show = () => pv.send(previewData({ theme: read() }));
+    m.querySelectorAll('input, select').forEach((el) => { el.addEventListener('input', show); el.addEventListener('change', show); });
+    show();
+    m.querySelector('#rmX').onclick = () => m.remove();
+    m.querySelector('#rmGo').onclick = () => {
+      const room = read();
+      const k = key || uniq(slug(room.n), (x) => ROOMS.some((q) => q.k === x));
+      pets.rooms = pets.rooms || {};
+      pets.rooms[k] = room;
+      const i = ROOMS.findIndex((q) => q.k === k);
+      if (i >= 0) ROOMS[i] = { k, n: room.n, custom: true }; else ROOMS.push({ k, n: room.n, custom: true });
+      S().habitat = k; markJson(); fillPetForm(); m.remove();
+    };
+  }
 
   function modal(html) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="box">${html}</div>`; document.body.appendChild(m); return m; }
   let flashT = 0;
@@ -506,6 +620,7 @@
     if (token()) $('ghBtn').textContent = '🔗 GitHub ✓';
     await loadGameLists();
     await loadPets();
+    mergeCustom();
     fillAnimSelects();
     sp = Object.keys(pets.species)[0]; fillSpecies();
     await selectSpecies(sp);

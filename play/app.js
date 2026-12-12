@@ -6,7 +6,7 @@
   const FW = 32, FH = 32, SW = 96, SH = 64;
   const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
   const EGG_MS = 45e3;            // game time until the egg hatches
-  const STAGE_DAYS = [7, 10];      // baby and teen each last a random 7-10 game days
+  const STAGE_DAYS = { baby: 7, teen: 5 };   // game days in each growing stage
   const GROWING = ['baby', 'teen'];
   const RARE_SHARE = 0.75;         // a coat food must be fed on 3 of every 4 growing days
   const GOOD_CARE = 50;            // average wellness (0-100) needed to grow into an Adult instead of a Scruffy
@@ -227,6 +227,16 @@
       case 'pebbles': { const n = 1 + Math.floor(t * 4); for (let i = 0; i < n; i++) { P('#42263a', x + 31, y + 26 - i * 3, 6, 3); P(['#9a9aa4', '#b8b8c0', '#8a8a96', '#a8a0a0'][i], x + 32, y + 26 - i * 3, 4, 2); } break; }
       case 'snowspray': for (let i = 0; i < 5; i++) { const ph = (k * 2 + i / 5) % 1; P('#ffffff', x + 4 - ph * 8, y + 26 - Math.sin(ph * Math.PI) * 6, 2, 2); } break;
       case 'nectar': for (let i = 0; i < 3; i++) P('#ff8fb0', x + 27 + i, y + 22 + ((k * 8 + i * 2) % 5)); break;
+      case 'rebirth': {      // a burst of fire that dies down into sparkles around the newborn
+        const k2 = Math.max(0, 1 - t * 1.6);
+        for (let i = 0; i < 14; i++) {
+          const a = i / 14 * Math.PI * 2 + k * 2, r = 6 + t * 26;
+          P(i % 3 ? '#ffb43a' : '#ff5a2a', x + 16 + Math.cos(a) * r, y + 18 + Math.sin(a) * r * 0.7, 2, 2);
+        }
+        if (k2 > 0) for (let i = 0; i < 10; i++) { const fx_ = x + 6 + i * 2, h = Math.round((6 + (i * 7) % 9) * k2 + Math.sin(k * 12 + i) * 2); P(i % 2 ? '#ffd24a' : '#ff7a2a', fx_, y + 30 - h, 2, h); }
+        if (t > 0.5) for (let i = 0; i < 5; i++) P('#fff6c2', x + 4 + ((i * 7 + k * 9) % 24), y + 4 + ((i * 5 + k * 6) % 20), 1, 1);
+        break;
+      }
       case 'snowball': {
         const r = 1.5 + t * 3.5, cx = x + 30, cy = y + 30 - r;
         for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
@@ -345,9 +355,10 @@
 
   // ---------- storage (localStorage with in-memory fallback) ----------
   let memSave = null;
+  const PREVIEW = /[?&]preview=1/.test(location.search);
   const store = {
-    get() { try { return localStorage.getItem(KEY); } catch { return memSave; } },
-    set(v) { try { localStorage.setItem(KEY, v); } catch { memSave = v; } },
+    get() { if (PREVIEW) return memSave; try { return localStorage.getItem(KEY); } catch { return memSave; } },
+    set(v) { if (PREVIEW) { memSave = v; return; } try { localStorage.setItem(KEY, v); } catch { memSave = v; } },
   };
   const enc = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const dec = (s) => JSON.parse(decodeURIComponent(escape(atob(s.trim().replace(/-/g, '+').replace(/_/g, '/')))));
@@ -359,7 +370,7 @@
   const SP = () => atlas.species;
   const normalCoats = (sp) => Object.keys(SP()[sp].coats).filter((k) => SP()[sp].coats[k].kind === 'normal');
 
-  const stageLength = () => (STAGE_DAYS[0] + Math.random() * (STAGE_DAYS[1] - STAGE_DAYS[0])) * DAY;
+  const stageLength = (stage) => (STAGE_DAYS[stage] || STAGE_DAYS.baby) * DAY;
   const newId = () => Math.random().toString(36).slice(2, 10);
   function newEgg(species) {
     return {
@@ -417,7 +428,7 @@
       if (!p.furn) p.furn = {};
       if (p.room == null || typeof p.room === 'number' || !HABITATS[p.room]) p.room = habitatFor(p.species);   // rooms now match the pet
       if (p.growAge == null) p.growAge = p.stage === 'baby' ? p.age : 0;
-      if (GROWING.includes(p.stage) && !p.stageLen) p.stageLen = Math.max(stageLength(), p.age + DAY);
+      if (GROWING.includes(p.stage)) p.stageLen = Math.max(Math.min(p.stageLen || Infinity, stageLength(p.stage)), Math.min(p.age + HOUR, stageLength(p.stage) + DAY));
       note2book(p.species, p.coat);
     });
     state.friends = (state.friends || []).map((f) => f.sp ? f : { n: f.n, sp: 'puffling', c: f.v || 'mint', s: f.s });
@@ -470,6 +481,7 @@
       if (p.asleep && p.stats.energy >= 100) { p.asleep = false; if (isActive(p)) note(`${p.name} woke up refreshed!`); }
       if (!p.asleep && p.stats.energy <= 0) { p.asleep = true; if (isActive(p)) note(`${p.name} was so tired they fell asleep.`); }
       p.age += step;
+      if (!GROWING.includes(p.stage)) lifeCycle(p);
       if (GROWING.includes(p.stage)) {
         p.care.sum += wellness(p.stats) * step; p.care.time += step;
         p.growAge += step;
@@ -830,7 +842,7 @@
 
   // ---------- life events ----------
   function hatchNow(p) {
-    p.stage = 'baby'; p.age = 0; p.growAge = 0; p.stageLen = stageLength(); p.last = Date.now();
+    p.stage = 'baby'; p.age = 0; p.growAge = 0; p.stageLen = stageLength('baby'); p.last = Date.now();
     p.name = p.name || spInfo(p.species).defaultName || DEFAULT_NAMES[p.species] || pick(NAMES);
     p.personality = p.personality || pick(Object.keys(PERSONALITIES));
     hatching.delete(p.id);
@@ -855,10 +867,36 @@
     });
   }
 
+  // Some pets (the Phoenix) live a full life, turn scruffy for a couple of days, then burst into flame
+  // and start again as a baby. Pets made in the editor can choose this too (species.rebirth).
+  const REBIRTH = { phoenix: { adultDays: 10, fadeDays: 2 } };
+  const rebirthOf = (sp) => spInfo(sp).rebirth || REBIRTH[sp] || null;
+  function lifeCycle(p) {
+    const rb = rebirthOf(p.species);
+    if (!rb || !(p.stage === 'adult' || p.stage === 'scruffy')) return;
+    if (!p.fading && p.age >= rb.adultDays * DAY) {
+      p.fading = true; p.stage = 'scruffy'; p.age = 0;
+      if (isActive(p)) play('scruffy_sad', 2600, { msg: `${p.name} is getting old and scruffy… something magical is coming.` });
+      toast(`🪶 ${p.name} is getting old and scruffy. In 2 days, something magical will happen!`, 4500);
+      save(); syncUI();
+    } else if (p.fading && p.age >= rb.fadeDays * DAY) {
+      reborn(p);
+    }
+  }
+  function reborn(p) {
+    Object.assign(p, { stage: 'baby', age: 0, growAge: 0, stageLen: stageLength('baby'), adultCoat: null, foods: {}, care: { sum: 0, time: 0 }, fading: false });
+    p.rebirths = (p.rebirths || 0) + 1;
+    p.stats = { hunger: 80, energy: 90, hygiene: 100, fun: 80 };
+    const msg = `🔥 ${p.name} burst into flames… and was reborn as a baby!`;
+    if (isActive(p)) play('baby_happy', 4200, { msg, front: 'rebirth' });
+    toast(msg, 5000);
+    earn(10, true); save(); syncUI();
+  }
+
   // baby -> teen -> adult (or scruffy)
   function advance(p) {
     if (p.stage === 'baby') {
-      p.stage = 'teen'; p.age = 0; p.stageLen = stageLength();
+      p.stage = 'teen'; p.age = 0; p.stageLen = stageLength('teen');
       const msg = `${p.name} is growing up! Say hi to teen ${p.name}.`;
       if (isActive(p)) play('teen_happy', 2400, { msg });
       toast(`🌱 ${msg}`, 3500);
@@ -2493,13 +2531,43 @@
     return keys[Math.floor(Math.random() * keys.length)];
   }
 
+  // ---------- editor preview ----------
+  function bootPreview() {
+    document.body.classList.add('preview');
+    addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'puffling-preview') applyPreview(e.data); });
+    const loop = (now) => { visitTick(now); maybeBored(now); render(now); updateStatus(now); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+    parent.postMessage({ type: 'puffling-preview-ready' }, location.origin);
+  }
+  function applyPreview(d) {
+    if (d.spec) atlas.species[d.species] = d.spec;
+    FILE_SP = null;
+    for (const [file, url] of Object.entries(d.sheets || {})) { const i = new Image(); i.src = url; sheets[file] = i; }
+    Object.assign(FOODS, d.foods || {});
+    for (const [k, r] of Object.entries(d.rooms || {})) HABITATS[k] = r;
+    if (d.theme) HABITATS.__preview = Object.assign({ n: 'Preview' }, d.theme);
+    if (!SP()[d.species]) return;
+    const p = newEgg(d.species);
+    Object.assign(p, { stage: d.stage || 'adult', name: d.name || SP()[d.species].name, coat: d.coat || p.coat, adultCoat: null, personality: 'playful', stageLen: 99 * DAY });
+    p.room = d.theme ? '__preview' : (HABITATS[d.room] ? d.room : habitatFor(d.species));
+    p.stats = { hunger: 90, energy: 90, hygiene: 95, fun: 70 };
+    state = wire(freshState()); state.pets = [p]; state.active = 0; state.hintDismissed = true;
+    roomKey = ''; action = null; visit = null; lastTouch = performance.now() - 20000; nextBored = 1500;
+    if (d.act && ACTS[d.act]) { const a = ACTS[d.act]; play(`${p.stage}_${a.anim}`, a.ms, { msg: a.t(p.name), path: a.path, at: a.at, fx: a.fx, front: a.front, frame: a.frame }); }
+    syncUI();
+  }
+
   // ---------- boot ----------
   async function boot() {
     if (NATIVE && !store.get()) {   // web storage was cleared: bring the pets back from native storage
       try { const r = await prefs().get({ key: KEY }); if (r && r.value) { state = JSON.parse(r.value); store.set(r.value); } } catch {}
     }
     atlas = await (await fetch('pets/pets.json')).json();
+    // foods and rooms invented in the pet editor
+    for (const [k, f] of Object.entries(atlas.foods || {})) if (!FOODS[k]) FOODS[k] = f;
+    for (const [k, r] of Object.entries(atlas.rooms || {})) if (!HABITATS[k]) HABITATS[k] = r;
     try { SEASONS = await (await fetch('seasons.json')).json(); } catch { SEASONS = null; }
+    if (PREVIEW) return bootPreview();
     migrate();
     loadRevoked();
     state.pets.forEach((q) => sheet(petFile(q)));
@@ -2528,7 +2596,7 @@
   }
   boot().catch((e) => { $('status').textContent = 'Could not load the pet. Check your connection and reload.'; console.error(e); });
 
-  if (!NATIVE && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  if (!NATIVE && !PREVIEW && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
 })();
