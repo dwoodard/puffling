@@ -256,6 +256,50 @@ SPECIES.update({
 })
 
 SPECIES.update({
+    # September 2027: Back to School
+    "bookworm": dict(name="Bookworm", ears=None, tail=None, nose=None, glasses=True, feet=False, scale=(1.18, 0.82), egg=(150, 210, 120), special="greenapple",
+                     coats={"apple": ("Apple Green", mkpal((150, 214, 110), belly=(226, 244, 190))),
+                            "bubblegum": ("Bubblegum", mkpal((250, 170, 200), belly=(255, 226, 236))),
+                            "sky": ("Sky Blue", mkpal((140, 196, 240), belly=(220, 238, 252)))},
+                     signature=("library", "Library Stars", mkpal((96, 80, 150), belly=(200, 190, 236)), "stars")),
+    "hedgehog": dict(name="Hedgehog", ears="nubs", tail=None, nose="dog", spikes=True, mask=True, egg=(170, 130, 100), special="sweetpotato",
+                     coats={"chestnut": ("Chestnut", mkpal((214, 176, 140), belly=(246, 226, 200), spike=(120, 86, 64))),
+                            "cream": ("Cream", mkpal((244, 226, 200), belly=(255, 246, 232), spike=(210, 186, 156))),
+                            "saltpepper": ("Salt & Pepper", mkpal((210, 200, 196), belly=(244, 240, 236), spike=(90, 86, 92)))},
+                     signature=("autumn", "Autumn Leaves", mkpal((240, 200, 150), belly=(255, 236, 206), spike=(220, 90, 50)), "flowers")),
+    # October 2027: Halloween
+    "batling": dict(name="Batling", ears="cat", tail=None, wings="dragon", nose=None, egg=(110, 90, 130), special="peach",
+                    coats={"midnight": ("Midnight", mkpal((110, 96, 150), belly=(176, 164, 206), wing=(80, 66, 118))),
+                           "cocoa": ("Cocoa", mkpal((150, 110, 90), belly=(214, 184, 160), wing=(110, 76, 60))),
+                           "ghost": ("Ghost", mkpal((236, 234, 246), belly=(255, 255, 255), wing=(200, 196, 220)))},
+                    signature=("starry", "Starry Night", mkpal((50, 46, 90), belly=(110, 104, 170), wing=(36, 32, 70)), "stars")),
+    "pumpkit": dict(name="Pumpkit", ears="cat", tail="cat", nose="cat", crest=True, egg=(250, 150, 60), special="pumpkinpie",
+                    coats={"pumpkin": ("Pumpkin", mkpal((250, 150, 56), belly=(255, 206, 140), wing=(90, 160, 70)), "ribs"),
+                           "ghostgourd": ("Ghost Gourd", mkpal((246, 240, 226), belly=(255, 255, 250), wing=(110, 150, 90)), "ribs"),
+                           "greengourd": ("Green Gourd", mkpal((150, 190, 100), belly=(214, 236, 170), wing=(100, 120, 60)), "ribs")},
+                    signature=("lantern", "Jack-o'-Lantern", mkpal((250, 120, 40), belly=(255, 220, 120), wing=(70, 120, 60)), "glow")),
+    # November 2027: Harvest
+    "turkeychick": dict(name="Turkey Chick", ears=None, tail=None, wings="flipper", nose="beak", fan=True, feet_color=(246, 150, 60), egg=(200, 160, 120), special="grain",
+                        coats={"bronze": ("Bronze", mkpal((176, 120, 80), belly=(236, 206, 170))),
+                               "heritage": ("Heritage", mkpal((150, 110, 100), belly=(226, 204, 196), fan=((120, 80, 70), (236, 230, 220), (90, 60, 56)))),
+                               "snowy": ("Snowy", mkpal((244, 240, 236), belly=(255, 255, 255), fan=((236, 232, 226), (210, 200, 190), (255, 255, 255))))},
+                        signature=("harvestrainbow", "Harvest Rainbow", mkpal((236, 200, 150), belly=(255, 236, 210), fan=((240, 90, 70), (250, 190, 60), (90, 170, 90), (90, 140, 230), (170, 110, 220))), "spots")),
+    "redsquirrel": dict(name="Red Squirrel", ears="tri", tail="fluffy", nose="bunny", egg=(210, 120, 70), special="peanuts",
+                        coats={"red": ("Red", mkpal((214, 110, 60), belly=(250, 226, 200))),
+                               "grey": ("Grey", mkpal((160, 156, 160), belly=(236, 234, 236))),
+                               "black": ("Black", mkpal((76, 70, 76), belly=(150, 140, 146)))},
+                        signature=("acorn", "Acorn Gold", mkpal((236, 186, 80), belly=(255, 240, 200), spot=(170, 110, 50)), "spots")),
+    # December 2027: Holiday, year 2
+    "polarbear": dict(name="Polar Bear", ears="round", tail="tiny", nose="dog", egg=(230, 240, 248), special="icecubes",
+                      coats={"snowy": ("Snowy", mkpal((246, 248, 252), belly=(255, 255, 255), dark=(206, 214, 226))),
+                             "cream": ("Cream", mkpal((246, 236, 214), belly=(255, 250, 238), dark=(220, 204, 176))),
+                             "iceblue": ("Ice Blue", mkpal((214, 234, 250), belly=(246, 252, 255), dark=(170, 200, 230)))},
+                      signature=("aurora", "Aurora", mkpal((200, 236, 230), belly=(240, 252, 250), dark=(150, 200, 210)), "aurora")),
+    "gingerpup": dict(name="Gingerbread Pup", ears="flop", tail="fluffy", nose="dog", egg=(200, 130, 80), special="cupcake",
+                      coats={"ginger": ("Gingerbread", mkpal((196, 124, 74), ear=(160, 96, 56)), "icing"),
+                             "sugar": ("Sugar Cookie", mkpal((244, 216, 170), ear=(214, 180, 130), gum=(120, 190, 240)), "icing"),
+                             "choc": ("Chocolate Chip", mkpal((140, 92, 66), ear=(106, 66, 46), gum=(120, 200, 120)), "icing")},
+                      signature=("candycane", "Candy Cane", mkpal((250, 240, 240), ear=(230, 70, 80)), "candy")),
     # Spring, year 1 (third pet)
     "phoenix": dict(name="Phoenix", ears="feather", tail="dragon", wings="dragon", nose="beak", egg=(250, 140, 60), special="fireberry",
                     coats={"ember": ("Ember", mkpal((240, 96, 56), belly=(255, 214, 110), wing=(250, 160, 60)), "ember"),
@@ -522,6 +566,18 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
     if sp.get("crest"):
         back.append(("crest", lambda x, y: in_tri(x, y, (cx - 1.6, cy - ry + 0.8), (cx + 1.6, cy - ry + 0.8), (cx, cy - ry - 2.4))))
 
+    if sp.get("spikes"):
+        import math as _m
+        for k in range(9):
+            a = _m.radians(-160 + k * 17.5)
+            bx, by = cx + _m.cos(a) * rx * 0.92, cy + _m.sin(a) * ry * 0.92
+            tx, ty = cx + _m.cos(a) * (rx + 3.0), cy + _m.sin(a) * (ry + 3.0)
+            px_, py_ = -_m.sin(a) * 1.6, _m.cos(a) * 1.6
+            back.append(("spike", lambda x, y, t=((bx - px_, by - py_), (bx + px_, by + py_), (tx, ty)): in_tri(x, y, *t)))
+    if sp.get("fan"):
+        for k in range(5):
+            fxc, fyc = cx + (k - 2) * (3.4 if big else 2.6), cy - ry * 0.55 - (2 - abs(k - 2)) * (1.4 if big else 1.0)
+            back.append(("fan", lambda x, y, fxc=fxc, fyc=fyc: in_ell(x, y, fxc, fyc, 2.2 if big else 1.7, 5.0 if big else 3.6)))
     tufts = []
     if scruffy:
         top_y = cy - ry + 0.6
@@ -647,6 +703,15 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                 if gx == 0 or gy == 0:
                     return pal.get("plate", darker(pal["body"], 0.72))
                 return pal.get("shell", pal["body"])
+        elif pat == "ribs":      # pumpkin ridges
+            if abs(ny) < 0.8 and (x - int(cx)) % 4 == 0 and x != int(cx):
+                return pal.get("rib", darker(pal["body"], 0.8))
+        elif pat == "icing":     # gingerbread: white icing trim and gumdrop buttons
+            d = (nx * nx + ny * ny) ** 0.5
+            if 0.74 < d < 0.86 and (x + y) % 2 == 0:
+                return (255, 255, 255)
+            if big and x == int(cx) and any(abs(y + 0.5 - (cy + k * 2.6)) < 0.8 for k in (1.6, 2.6)):
+                return pal.get("gum", (240, 80, 110))
         elif pat == "hearts":
             HEART = ((0, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)) if big else ((0, 0), (1, 0), (0, 1), (1, 1))
             for (sx, sy) in ((-0.72, -0.3), (0.62, -0.5), (0.6, 0.45), (-0.5, 0.58)):
@@ -753,6 +818,11 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
             return dark
         if p == "horn":
             return pal.get("horn", (250, 236, 196))
+        if p == "spike":
+            return pal.get("spike", darker(pal["body"], 0.68)) if (x + y) % 3 else darker(pal.get("spike", darker(pal["body"], 0.68)), 0.85)
+        if p == "fan":
+            fan = pal.get("fan", ((176, 96, 56), (236, 170, 80), (130, 70, 46)))
+            return fan[int((x - cx + 12) // 3) % len(fan)]
         if p == "gill":
             return pal.get("gill", (240, 110, 150))
         if p == "feather":
@@ -832,6 +902,15 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
         elif eyes == "happy":
             f.put(ex, ey + eh - 2, E); f.put(ex + 1, ey + eh - 2, E)
             f.put(ex - 1, ey + eh - 1, E); f.put(ex + 2, ey + eh - 1, E)
+    if sp.get("glasses") and eyes in ("open", "sad", "happy", "closed") and big:
+        G = (176, 120, 72)   # round tortoiseshell frames, a pixel away from the eyes
+        for ex in (lx, rx_):
+            for i in range(0, 2):
+                f.put(ex + i, ey - 2, G); f.put(ex + i, ey + eh + 1, G)
+            for j in range(-1, eh + 1):
+                f.put(ex - 2, ey + j, G); f.put(ex + 3, ey + j, G)
+        for x_ in range(lx + 4, rx_ - 2):
+            f.put(x_, ey - 1, G)
     if cheeks and not sp.get("panda"):
         for ex in (lx - 1, rx_ + 1):
             f.put(ex, cy_row, BASE["cheek"]); f.put(ex + 1, cy_row, BASE["cheek"])
@@ -1184,6 +1263,8 @@ def sheet(anims, scale=1):
 GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'guineapig': 'classic', 'dragon': 'magical',
           'snowfox': 'seasonal', 'snowyowl': 'seasonal', 'reindeer': 'seasonal', 'snowpal': 'seasonal',
           'lovebird': 'seasonal', 'heartbun': 'seasonal',
+          'bookworm': 'seasonal', 'hedgehog': 'seasonal', 'batling': 'seasonal', 'pumpkit': 'seasonal',
+          'turkeychick': 'seasonal', 'redsquirrel': 'seasonal', 'polarbear': 'seasonal', 'gingerpup': 'seasonal',
           'phoenix': 'seasonal', 'nessie': 'seasonal', 'sasquatch': 'seasonal',
           'ladybug': 'seasonal', 'cloversprite': 'seasonal', 'lamb': 'seasonal', 'chick': 'seasonal',
           'bumblebee': 'seasonal', 'butterfly': 'seasonal', 'seaturtle': 'seasonal', 'axolotl': 'seasonal',

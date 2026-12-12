@@ -692,6 +692,374 @@
     }
    }
   },
+  "bookworm": {
+   "name": "Bookworm",
+   "group": "seasonal",
+   "special": "greenapple",
+   "coats": {
+    "apple": {
+     "name": "Apple Green",
+     "kind": "normal",
+     "file": "bookworm_apple.png"
+    },
+    "bubblegum": {
+     "name": "Bubblegum",
+     "kind": "normal",
+     "file": "bookworm_bubblegum.png"
+    },
+    "sky": {
+     "name": "Sky Blue",
+     "kind": "normal",
+     "file": "bookworm_sky.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "bookworm_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "bookworm_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "bookworm_lemon.png",
+     "food": "lemon"
+    },
+    "library": {
+     "name": "Library Stars",
+     "kind": "signature",
+     "file": "bookworm_library.png",
+     "food": "greenapple"
+    }
+   }
+  },
+  "hedgehog": {
+   "name": "Hedgehog",
+   "group": "seasonal",
+   "special": "sweetpotato",
+   "coats": {
+    "chestnut": {
+     "name": "Chestnut",
+     "kind": "normal",
+     "file": "hedgehog_chestnut.png"
+    },
+    "cream": {
+     "name": "Cream",
+     "kind": "normal",
+     "file": "hedgehog_cream.png"
+    },
+    "saltpepper": {
+     "name": "Salt & Pepper",
+     "kind": "normal",
+     "file": "hedgehog_saltpepper.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "hedgehog_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "hedgehog_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "hedgehog_lemon.png",
+     "food": "lemon"
+    },
+    "autumn": {
+     "name": "Autumn Leaves",
+     "kind": "signature",
+     "file": "hedgehog_autumn.png",
+     "food": "sweetpotato"
+    }
+   }
+  },
+  "batling": {
+   "name": "Batling",
+   "group": "seasonal",
+   "special": "peach",
+   "coats": {
+    "midnight": {
+     "name": "Midnight",
+     "kind": "normal",
+     "file": "batling_midnight.png"
+    },
+    "cocoa": {
+     "name": "Cocoa",
+     "kind": "normal",
+     "file": "batling_cocoa.png"
+    },
+    "ghost": {
+     "name": "Ghost",
+     "kind": "normal",
+     "file": "batling_ghost.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "batling_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "batling_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "batling_lemon.png",
+     "food": "lemon"
+    },
+    "starry": {
+     "name": "Starry Night",
+     "kind": "signature",
+     "file": "batling_starry.png",
+     "food": "peach"
+    }
+   }
+  },
+  "pumpkit": {
+   "name": "Pumpkit",
+   "group": "seasonal",
+   "special": "pumpkinpie",
+   "coats": {
+    "pumpkin": {
+     "name": "Pumpkin",
+     "kind": "normal",
+     "file": "pumpkit_pumpkin.png"
+    },
+    "ghostgourd": {
+     "name": "Ghost Gourd",
+     "kind": "normal",
+     "file": "pumpkit_ghostgourd.png"
+    },
+    "greengourd": {
+     "name": "Green Gourd",
+     "kind": "normal",
+     "file": "pumpkit_greengourd.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "pumpkit_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "pumpkit_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "pumpkit_lemon.png",
+     "food": "lemon"
+    },
+    "lantern": {
+     "name": "Jack-o'-Lantern",
+     "kind": "signature",
+     "file": "pumpkit_lantern.png",
+     "food": "pumpkinpie"
+    }
+   }
+  },
+  "turkeychick": {
+   "name": "Turkey Chick",
+   "group": "seasonal",
+   "special": "grain",
+   "coats": {
+    "bronze": {
+     "name": "Bronze",
+     "kind": "normal",
+     "file": "turkeychick_bronze.png"
+    },
+    "heritage": {
+     "name": "Heritage",
+     "kind": "normal",
+     "file": "turkeychick_heritage.png"
+    },
+    "snowy": {
+     "name": "Snowy",
+     "kind": "normal",
+     "file": "turkeychick_snowy.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "turkeychick_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "turkeychick_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "turkeychick_lemon.png",
+     "food": "lemon"
+    },
+    "harvestrainbow": {
+     "name": "Harvest Rainbow",
+     "kind": "signature",
+     "file": "turkeychick_harvestrainbow.png",
+     "food": "grain"
+    }
+   }
+  },
+  "redsquirrel": {
+   "name": "Red Squirrel",
+   "group": "seasonal",
+   "special": "peanuts",
+   "coats": {
+    "red": {
+     "name": "Red",
+     "kind": "normal",
+     "file": "redsquirrel_red.png"
+    },
+    "grey": {
+     "name": "Grey",
+     "kind": "normal",
+     "file": "redsquirrel_grey.png"
+    },
+    "black": {
+     "name": "Black",
+     "kind": "normal",
+     "file": "redsquirrel_black.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "redsquirrel_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "redsquirrel_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "redsquirrel_lemon.png",
+     "food": "lemon"
+    },
+    "acorn": {
+     "name": "Acorn Gold",
+     "kind": "signature",
+     "file": "redsquirrel_acorn.png",
+     "food": "peanuts"
+    }
+   }
+  },
+  "polarbear": {
+   "name": "Polar Bear",
+   "group": "seasonal",
+   "special": "icecubes",
+   "coats": {
+    "snowy": {
+     "name": "Snowy",
+     "kind": "normal",
+     "file": "polarbear_snowy.png"
+    },
+    "cream": {
+     "name": "Cream",
+     "kind": "normal",
+     "file": "polarbear_cream.png"
+    },
+    "iceblue": {
+     "name": "Ice Blue",
+     "kind": "normal",
+     "file": "polarbear_iceblue.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "polarbear_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "polarbear_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "polarbear_lemon.png",
+     "food": "lemon"
+    },
+    "aurora": {
+     "name": "Aurora",
+     "kind": "signature",
+     "file": "polarbear_aurora.png",
+     "food": "icecubes"
+    }
+   }
+  },
+  "gingerpup": {
+   "name": "Gingerbread Pup",
+   "group": "seasonal",
+   "special": "cupcake",
+   "coats": {
+    "ginger": {
+     "name": "Gingerbread",
+     "kind": "normal",
+     "file": "gingerpup_ginger.png"
+    },
+    "sugar": {
+     "name": "Sugar Cookie",
+     "kind": "normal",
+     "file": "gingerpup_sugar.png"
+    },
+    "choc": {
+     "name": "Chocolate Chip",
+     "kind": "normal",
+     "file": "gingerpup_choc.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "gingerpup_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "gingerpup_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "gingerpup_lemon.png",
+     "food": "lemon"
+    },
+    "candycane": {
+     "name": "Candy Cane",
+     "kind": "signature",
+     "file": "gingerpup_candycane.png",
+     "food": "cupcake"
+    }
+   }
+  },
   "phoenix": {
    "name": "Phoenix",
    "group": "seasonal",
