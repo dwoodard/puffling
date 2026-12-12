@@ -12,6 +12,8 @@
   const GOOD_CARE = 50;            // average wellness (0-100) needed to grow into an Adult instead of a Scruffy
   const MAX_ROOMS = 6;             // biggest the house gets
   const FREE_ROOMS = 6;            // rooms anyone gets for free; lower this once a room-extension purchase exists
+  const GRANDMA_DAYS = [1, 3, 7];  // how long a pet can stay at Grandma's House (time stands still there)
+  const GIFT_EVERY = 7 * 24 * 3600e3;   // an adult can give one egg per 7 game days
   const RATES = {                 // stat change per game hour
     awake:  { hunger: -9, energy: -6, hygiene: -5, fun: -7 },
     asleep: { hunger: -4, energy: 16, hygiene: -2, fun: 0 },
@@ -86,7 +88,7 @@
     };
   }
   function freshState() {
-    return { v: 3, speed: 1, hintDismissed: false, pets: [], active: 0, book: {},
+    return { v: 3, speed: 1, hintDismissed: false, pets: [], active: 0, book: {}, meadow: [], gifts: [],
       friends: [{ n: 'Bean', sp: 'puffling', c: 'mint', s: 'adult' }] };
   }
   // `state.pet` is always the pet whose room you're in. It is not saved; `pets` + `active` are.
@@ -107,6 +109,8 @@
     state.active = Math.min(state.active || 0, Math.max(0, state.pets.length - 1));
     wire(state);
     state.book = state.book || {};
+    state.meadow = state.meadow || [];
+    state.gifts = state.gifts || [];
     state.pets.forEach((p, i) => {
       if (!p.species) {
         p.species = 'puffling'; p.coat = p.variant || 'coral'; p.adultCoat = null; p.foods = {};
@@ -147,6 +151,11 @@
   const isActive = (p) => p === state.pet;
 
   function simulate(p, dt) {
+    if (p.away) {
+      p.away.left -= dt;
+      if (p.away.left <= 0) comeHome(p);
+      return;
+    }
     if (p.stage === 'egg') {
       p.age += dt;
       if (p.age >= EGG_MS && !hatching.has(p.id)) startHatch(p);
@@ -289,12 +298,21 @@
       let x = 32, flip = false;
       if (action.path) ({ x, flip } = action.path((now - action.start) / (action.until - action.start)));
       drawSprite(file, action.anim, action.start, now, x, y, flip);
+    } else if (p.away) {
+      drawPostcard(ctx, 42, 50);
     } else if (p.stage === 'egg') {
       drawSprite(file, 'egg_idle', now < wiggleUntil ? -now * 1.5 : 0, now, 32, y, false); // wiggles faster after a tap
     } else {
       drawSprite(file, `${prefix}_${mood()}`, 0, now, 32, y, false);
     }
     if (p.asleep && !action) { ctx.fillStyle = 'rgba(25, 20, 70, 0.45)'; ctx.fillRect(0, 0, SW, SH); }
+  }
+
+  function drawPostcard(c2d, x, y) {
+    c2d.fillStyle = '#42263a'; c2d.fillRect(x - 1, y - 1, 14, 10);
+    c2d.fillStyle = '#fffaf2'; c2d.fillRect(x, y, 12, 8);
+    c2d.fillStyle = '#e0cfc0'; c2d.fillRect(x + 1, y + 1, 5, 1); c2d.fillRect(x + 1, y + 3, 4, 1); c2d.fillRect(x + 1, y + 5, 5, 1);
+    c2d.fillStyle = '#f04262'; c2d.fillRect(x + 8, y + 2, 1, 1); c2d.fillRect(x + 10, y + 2, 1, 1); c2d.fillRect(x + 8, y + 3, 3, 1); c2d.fillRect(x + 9, y + 4, 1, 1);
   }
 
   function drawHeart(x, y) {
@@ -359,7 +377,8 @@
     let msg;
     if (p.stage === 'adult') {
       const food = rareFood(p, Math.max(1, growDay(p)));
-      const coatKey = food && Object.keys(sp.coats).find((k) => sp.coats[k].food === food);
+      let coatKey = food && Object.keys(sp.coats).find((k) => sp.coats[k].food === food);
+      if (!coatKey && p.gift && p.gift.coat && sp.coats[p.gift.coat]) coatKey = p.gift.coat;   // a family coat from the pet who gave the egg
       if (coatKey) {
         p.adultCoat = coatKey; note2book(p.species, coatKey);
         const kind = sp.coats[coatKey].kind === 'signature' ? 'super rare' : 'rare';
@@ -385,6 +404,7 @@
     const p = state.pet;
     if (kind === 'book') return openBook();
     if (!p || p.stage === 'egg' || hatching.has(p.id)) return;
+    if (p.away) return openProfile();
     const s = p.stats, st = p.stage, n = p.name;
     if (kind === 'sleep') {
       p.asleep = !p.asleep;
@@ -422,7 +442,7 @@
   }
 
   // Other pets in the house who are awake and hatched can play together.
-  const playmates = () => state.pets.filter((q) => q !== state.pet && q.stage !== 'egg' && !q.asleep);
+  const playmates = () => state.pets.filter((q) => q !== state.pet && q.stage !== 'egg' && !q.asleep && !q.away);
   let playFetch = false;
   function openPlay() {
     const p = state.pet;
@@ -485,8 +505,8 @@
     save(); syncUI();
   }
 
-  function doVisit(i) {
-    const p = state.pet, f = state.friends[i];
+  function doVisit(f) {
+    const p = state.pet;
     closeSheet();
     if (p.asleep) return say(`Shh… ${p.name} is sleeping.`);
     if (p.stats.energy < 8) return say(`${p.name} is too tired to visit.`);
@@ -536,12 +556,15 @@
     }).join('');
     const adding = state.pets.length > 0;
     openSheet(first ? 'Choose your egg' : adding ? 'A new room, a new egg' : 'Choose a new egg', `
-      <p class="small">${adding ? 'Your new pet gets its own room in the house. ' : ''}Each egg hatches into a different pet. Its color is a surprise!</p>${groups}`, (b) => {
+      <p class="small">${adding ? 'Your new pet gets its own room in the house. ' : ''}Each egg hatches into a different pet. Its color is a surprise!</p>
+      <button class="btn" data-sp="mystery">🎲 Mystery egg: let it be a surprise!</button>${groups}`, (b) => {
       b.querySelectorAll('[data-egg]').forEach((c) => thumb(c, coatFile(c.dataset.egg, normalCoats(c.dataset.egg)[0]), 'egg_idle'));
-      b.querySelectorAll('[data-sp]').forEach((el) => {
+      b.querySelectorAll('button[data-sp]').forEach((el) => {
         el.onclick = () => {
-          state.pets.push(newEgg(el.dataset.sp)); state.active = state.pets.length - 1; action = null;
-          save(); closeSheet(); syncUI(); say(`A ${SP()[el.dataset.sp].name} egg! Keep it warm.`, 3000);
+          const mystery = el.dataset.sp === 'mystery', sp = mystery ? pickMystery() : el.dataset.sp;
+          const e = newEgg(sp); if (mystery) e.mystery = true;
+          state.pets.push(e); state.active = state.pets.length - 1; action = null;
+          save(); closeSheet(); syncUI(); say(mystery ? 'A mystery egg! Who could be inside?' : `A ${SP()[sp].name} egg! Keep it warm.`, 3000);
         };
       });
     }, first);
@@ -549,7 +572,7 @@
 
   const canAddRoom = () => state.pets.length < Math.min(MAX_ROOMS, FREE_ROOMS);
   function needsCare(p) {
-    if (p.stage === 'egg') return false;
+    if (p.stage === 'egg' || p.away) return false;
     return ['hungry', 'dirty', 'sad'].includes(mood(p));
   }
   function switchTo(i) {
@@ -557,7 +580,7 @@
     tick(); state.active = i; action = null; wiggleUntil = 0; roomKey = '';
     save(); syncUI(); closeSheet();
     const p = state.pet;
-    say(p.stage === 'egg' ? `${SP()[p.species].name} egg's room` : `${p.name}'s room`, 1800);
+    say(p.stage === 'egg' ? `${eggLabel(p)}'s room` : `${p.name}'s room`, 1800);
   }
 
   // A dollhouse: two rooms per floor, a new floor whenever it fills up.
@@ -569,7 +592,9 @@
     openSheet('Your house', `
       <p class="small">Every pet has its own room. Tap a room to go there.</p>
       <canvas id="house" width="${W}" height="${H}" class="house" aria-label="Your house"></canvas>
-      ${canAddRoom() ? `<button class="btn primary" id="addRoom">➕ Add a room (${n} of ${MAX_ROOMS})</button>` : `<p class="small center">Your house is full: ${MAX_ROOMS} rooms!</p>`}`, (b) => {
+      ${canAddRoom() ? `<button class="btn primary" id="addRoom">➕ Add a room (${n} of ${MAX_ROOMS})</button>` : `<p class="small center">Your house is full: ${MAX_ROOMS} rooms! A grown-up pet can retire to the Meadow to make room.</p>`}
+      <button class="btn" id="toMeadow">🌼 The Meadow${state.meadow.length ? ` (${state.meadow.length})` : ''}</button>`, (b) => {
+      b.querySelector('#toMeadow').onclick = openMeadow;
       const c = b.querySelector('#house'), x = c.getContext('2d');
       x.imageSmoothingEnabled = false;
       const cell = (i) => {
@@ -599,7 +624,8 @@
             x.fillStyle = T.floor; x.fillRect(cx, cy + RH - 7, RW, 7);
             x.fillStyle = T.rug; x.fillRect(cx + 10, cy + RH - 4, RW - 20, 2);
             const anim = p.stage === 'egg' ? 'egg_idle' : p.asleep ? `${p.stage}_sleep` : `${p.stage}_${mood(p)}`;
-            drawFrame(x, petFile(p), anim, i * 300, now, cx + 8, cy + RH - FH - 1, false);
+            if (p.away) drawPostcard(x, cx + 18, cy + RH - 16);
+            else drawFrame(x, petFile(p), anim, i * 300, now, cx + 8, cy + RH - FH - 1, false);
             if (p.asleep) { x.fillStyle = 'rgba(25,20,70,.4)'; x.fillRect(cx, cy, RW, RH); }
             if (needsCare(p)) { x.fillStyle = '#ff5a5a'; x.fillRect(cx + RW - 6, cy + 2, 4, 4); }
             if (i === state.active) { x.strokeStyle = '#ffd24a'; x.lineWidth = 1; x.strokeRect(cx + 0.5, cy + 0.5, RW - 1, RH - 1); }
@@ -691,15 +717,20 @@
     const rows = state.friends.map((f, i) => `<div class="row"><canvas width="32" height="32" data-thumb="${i}"></canvas>
       <div class="grow"><strong>${esc(f.n)}</strong><div class="sub">${esc(STAGE_LABEL[f.s] || '')} ${esc((SP()[f.sp] || {}).name || '')}${f.h ? ` · ❤️ ${f.h}` : ''}</div></div>
       <button class="btn primary" data-visit="${i}">Visit</button></div>`).join('');
+    const meadowRows = state.meadow.map((m, i) => `<div class="row"><canvas width="32" height="32" data-mthumb="${i}"></canvas>
+      <div class="grow"><strong>${esc(m.name)}</strong><div class="sub">Resting in the Meadow</div></div>
+      <button class="btn" data-mvisit="${i}">Visit</button></div>`).join('');
     openSheet('Visit a friend', `
       <h3>Playdate (when you're together)</h3>
       <p class="small">Show your code, or scan your friend's. A playdate gives a big happiness boost and a friendship heart ❤️.</p>
       <div class="seg"><button class="btn" id="showCode">📱 Show my code</button><button class="btn" id="scanCode">📷 Scan code</button></div>
-      <h3>Friends</h3>${rows}
+      <h3>Friends</h3>${rows}${meadowRows ? `<h3>In the Meadow</h3>${meadowRows}` : ''}
       <h3>Add friends</h3>
       <p class="small">Send your pet's link to a friend (AirDrop works great when you're together). When they open it, your pet shows up in their friend list.</p>
       <button class="btn" id="share">💌 Share ${esc(state.pet.name)}'s link</button>`, (b) => {
-      b.querySelectorAll('[data-visit]').forEach((el) => { el.onclick = () => doVisit(+el.dataset.visit); });
+      b.querySelectorAll('[data-visit]').forEach((el) => { el.onclick = () => doVisit(state.friends[+el.dataset.visit]); });
+      b.querySelectorAll('[data-mvisit]').forEach((el) => { el.onclick = () => { const m = state.meadow[+el.dataset.mvisit]; doVisit({ n: m.name, sp: m.species, c: coatOf(m), s: m.stage }); }; });
+      b.querySelectorAll('[data-mthumb]').forEach((c) => { const m = state.meadow[+c.dataset.mthumb]; thumb(c, petFile(m), `${m.stage}_idle`); });
       b.querySelector('#showCode').onclick = openMyCode;
       b.querySelector('#scanCode').onclick = openScanner;
       b.querySelectorAll('[data-thumb]').forEach((c) => {
@@ -721,7 +752,6 @@
     const p = state.pet;
     const speeds = [1, 60, 600, 3600];
     openSheet('Settings', `
-      ${p && p.stage !== 'egg' ? `<button class="btn" id="rename">✏️ Rename ${esc(p.name)}</button>` : ''}
       <h3>Backup</h3>
       <p class="small">Your pets live only on this device. Copy a backup code now and then, so you can restore it if you switch phones or clear your browser.</p>
       <button class="btn" id="copyBackup">📋 Copy backup code</button>
@@ -730,12 +760,8 @@
       <h3>Test speed</h3>
       <p class="small">Speeds up time so you can watch hunger, sleep and growing up happen fast. Use 1× for real play.</p>
       <div class="seg">${speeds.map((s) => `<button class="btn ${state.speed === s ? 'on' : ''}" data-speed="${s}">${s}×</button>`).join('')}</div>
-      ${p ? `<h3>${esc(p.name || 'This egg')}'s room</h3>
-      <div class="themes">${THEMES.map((T, i) => `<button class="theme ${p.room === i ? 'on' : ''}" data-theme="${i}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${T.n}</button>`).join('')}</div>` : ''}
       <h3>Start over</h3>
       <button class="btn danger" id="reset">Empty the house and start over</button>`, (b) => {
-      b.querySelectorAll('[data-theme]').forEach((el) => { el.onclick = () => { p.room = +el.dataset.theme; roomKey = ''; save(); openSettings(); }; });
-      const r = b.querySelector('#rename'); if (r) r.onclick = () => openName(false);
       b.querySelector('#copyBackup').onclick = async () => {
         tick(); save();
         const code = enc(state);
@@ -756,7 +782,7 @@
       const reset = b.querySelector('#reset');
       reset.onclick = () => {
         if (reset.dataset.armed) {
-          state.pets = []; state.active = 0; state.hintDismissed = true; hatching.clear(); action = null;
+          state.pets = []; state.meadow = []; state.active = 0; state.hintDismissed = true; hatching.clear(); action = null;
           save(); syncUI(); openEggPicker(true);
         } else { reset.dataset.armed = '1'; reset.textContent = 'Tap again to say goodbye'; }
       };
@@ -788,17 +814,18 @@
   function syncUI() {
     const p = state.pet, egg = !p || p.stage === 'egg';
     const spName = p ? SP()[p.species].name : 'Puffling';
-    $('petName').textContent = !p ? 'Puffling' : egg ? `${spName} egg` : p.name;
+    $('petName').textContent = !p ? 'Puffling' : egg ? eggLabel(p) : p.name;
     let stage = !p ? 'Pick an egg to begin' : egg ? 'Egg' : `${STAGE_LABEL[p.stage]} ${spName}`;
     if (p && p.stage === 'adult' && p.adultCoat) stage = `${SP()[p.species].coats[p.adultCoat].name} ${spName}`;
     if (p && p.asleep) stage += ' · sleeping';
+    if (p && p.away) stage += " · at Grandma's";
     $('petStage').textContent = stage;
     $('eggPanel').hidden = !p || !egg;
     $('petPanel').hidden = egg;
     renderChips();
     if (!p) return;
     $('sleepBtn').innerHTML = p.asleep ? '<span>☀️</span>Wake' : '<span>🌙</span>Sleep';
-    document.querySelectorAll('.actions button').forEach((b) => b.classList.toggle('dim', p.asleep && !['sleep', 'book'].includes(b.dataset.act)));
+    document.querySelectorAll('.actions button').forEach((b) => b.classList.toggle('dim', (p.asleep && !['sleep', 'book'].includes(b.dataset.act)) || (p.away && b.dataset.act !== 'book')));
     const hint = $('installHint');
     let framed = false; try { framed = window.self !== window.top; } catch { framed = true; }
     hint.hidden = isStandalone() || state.hintDismissed || framed;
@@ -826,7 +853,7 @@
     if (key === chipsKey) return;
     chipsKey = key;
     el.hidden = state.pets.length < 2;
-    el.innerHTML = state.pets.map((q, i) => `<button class="chip ${i === state.active ? 'on' : ''}" data-chip="${i}">${q.stage === 'egg' ? '🥚 ' : ''}${esc(q.name || SP()[q.species].name)}${needsCare(q) ? '<i></i>' : ''}</button>`).join('');
+    el.innerHTML = state.pets.map((q, i) => `<button class="chip ${i === state.active ? 'on' : ''}" data-chip="${i}">${q.stage === 'egg' ? `🥚 ${esc(eggLabel(q))}` : esc(q.name)}${needsCare(q) ? '<i></i>' : ''}</button>`).join('');
     el.querySelectorAll('[data-chip]').forEach((b) => { b.onclick = () => switchTo(+b.dataset.chip); });
   }
 
@@ -852,6 +879,7 @@
     if (action && action.msg) t = action.msg;
     else if (now < msgUntil) t = msgText;
     else if (!p) t = 'Pick an egg to begin!';
+    else if (p.away) t = `${p.name} is at Grandma's House. Back in ${fmtLeft(Math.max(0, p.away.left) / state.speed)}.`;
     else if (p.stage === 'egg') t = '…';
     else t = MOOD_TEXT[mood()](p.name);
     const el = $('status');
@@ -898,6 +926,12 @@
     return f;
   }
   function readFriendLink() {
+    if (/egg=/.test(location.hash)) {
+      const egg = parseEgg(location.hash);
+      history.replaceState(null, '', location.href.split('#')[0]);
+      if (egg) setTimeout(() => receiveEgg(egg), 500);
+      return;
+    }
     if (!/friend=/.test(location.hash)) return;
     const got = parseFriend(location.hash);
     if (got && addFriend(got.f)) setTimeout(() => toast(`${got.f.n} is now your friend! Visit them from 💌`, 3500), 600);
@@ -918,17 +952,25 @@
     return `${location.href.split('#')[0]}#friend=${enc(o)}`;
   }
 
+  function qrFor(text) {
+    const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), q = 4, size = n + q * 2;
+    const paint = (cv) => {
+      const c = cv.getContext('2d');
+      c.fillStyle = '#fff'; c.fillRect(0, 0, size, size); c.fillStyle = '#000';
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(k + q, r + q, 1, 1);
+    };
+    return { size, paint };
+  }
+
   async function openMyCode() {
     try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
-    const qr = window.qrcode(0, 'M'); qr.addData(codeFor(state.pet, true)); qr.make();
-    const n = qr.getModuleCount(), q = 4, size = n + q * 2;
+    const { size, paint } = qrFor(codeFor(state.pet, true));
     openSheet(`${state.pet.name}'s playdate code`, `
       <div class="qr-wrap"><canvas id="qrc" width="${size}" height="${size}" aria-label="Playdate QR code"></canvas></div>
       <p class="small center">On your friend's phone: open Puffling, tap 💌 Visit, then 📷 Scan code. This code works for 15 minutes.</p>
       <button class="btn primary" id="scanBack">📷 Now scan their code</button>`, (b) => {
-      const c = b.querySelector('#qrc').getContext('2d');
-      c.fillStyle = '#fff'; c.fillRect(0, 0, size, size); c.fillStyle = '#000';
-      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(k + q, r + q, 1, 1);
+      paint(b.querySelector('#qrc'));
       b.querySelector('#scanBack').onclick = openScanner;
     });
   }
@@ -965,6 +1007,8 @@
         const img = cx2.getImageData(0, 0, cv.width, cv.height);
         const hit = window.jsQR(img.data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
         if (hit && hit.data) {
+          const egg = parseEgg(hit.data);
+          if (egg) { stopScanner(); receiveEgg(egg); return; }
           const got = parseFriend(hit.data);
           if (got) { stopScanner(); gotPlaydate(got); return; }
           if (!warned) { msg.textContent = "That's not a Puffling playdate code."; warned = true; }
@@ -999,6 +1043,183 @@
     });
   }
   $('scanCancel').onclick = stopScanner;
+
+  // ---------- pet profile ----------
+  const ageText = (p) => { const d = Math.floor((Date.now() - p.born) * state.speed / DAY); return d < 1 ? 'less than a day old' : `${d} day${d === 1 ? '' : 's'} old`; };
+  const grownUp = (p) => p.stage === 'adult' || p.stage === 'scruffy';
+  function openProfile() {
+    const p = state.pet;
+    if (!p) return openEggPicker(true);
+    const sp = SP()[p.species], coat = sp.coats[coatOf(p)];
+    const egg = p.stage === 'egg';
+    const giftWait = p.lastGift ? Math.max(0, p.lastGift + GIFT_EVERY - (p.age || 0)) : 0;
+    let away = '';
+    if (!egg) {
+      away = p.away
+        ? `<p class="small">${esc(p.name)} is having a lovely time at Grandma's House. Time stands still there, so nothing changes while they're away.</p>
+           <button class="btn primary" id="pickUp">🚗 Pick up ${esc(p.name)} now</button>`
+        : `<p class="small">Going on a trip? Grandma takes care of ${esc(p.name)} while you're away. Time stands still at her house, so ${esc(p.name)} won't get hungry, and won't grow either.</p>
+           <div class="seg">${GRANDMA_DAYS.map((d) => `<button class="btn" data-grandma="${d}">${d} day${d > 1 ? 's' : ''}</button>`).join('')}</div>`;
+    }
+    openSheet(egg ? eggLabel(p) : p.name, `
+      <div class="profile"><canvas width="32" height="32" id="pf"></canvas><div>
+        <strong>${egg ? 'Egg' : esc(`${STAGE_LABEL[p.stage]} ${sp.name}`)}</strong>
+        <div class="sub">${egg ? 'Hatching soon' : `${esc(coat.name)} coat · ${ageText(p)}`}</div>
+        ${p.gift ? `<div class="sub">🎁 A gift from ${esc(p.gift.from)}</div>` : ''}
+      </div></div>
+      ${egg ? '' : `<button class="btn" id="rename">✏️ Rename ${esc(p.name)}</button>`}
+      <h3>Room style</h3>
+      <div class="themes">${THEMES.map((T, i) => `<button class="theme ${p.room === i ? 'on' : ''}" data-theme="${i}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${T.n}</button>`).join('')}</div>
+      ${egg ? '' : `<h3>Grandma's House</h3>${away}`}
+      ${grownUp(p) && !p.away ? `<h3>Gift an egg</h3>
+        <p class="small">Give a friend a ${esc(sp.name)} egg from ${esc(p.name)}.${coat.kind !== 'normal' ? ` If they raise it well, it may grow up with ${esc(p.name)}'s ${esc(coat.name)} coat!` : ''}</p>
+        ${giftWait ? `<p class="small">${esc(p.name)} can give another egg in ${fmtLeft(giftWait / state.speed)}.</p>` : `<button class="btn primary" id="giftEgg">🥚 Make a gift egg</button>`}
+        <h3>The Meadow</h3>
+        <p class="small">A grown-up pet can retire to the Meadow, a sunny place to rest and play. It frees up ${esc(p.name)}'s room, and you can visit or bring ${esc(p.name)} home any time.</p>
+        <button class="btn" id="retire">🌼 Retire ${esc(p.name)} to the Meadow</button>` : ''}`, (b) => {
+      thumb(b.querySelector('#pf'), petFile(p), egg ? 'egg_idle' : `${p.stage}_idle`);
+      const r = b.querySelector('#rename'); if (r) r.onclick = () => openName(false);
+      b.querySelectorAll('[data-theme]').forEach((el) => { el.onclick = () => { p.room = +el.dataset.theme; roomKey = ''; save(); openProfile(); }; });
+      b.querySelectorAll('[data-grandma]').forEach((el) => { el.onclick = () => sendToGrandma(p, +el.dataset.grandma); });
+      const pu = b.querySelector('#pickUp'); if (pu) pu.onclick = () => { comeHome(p); closeSheet(); };
+      const g = b.querySelector('#giftEgg'); if (g) g.onclick = () => openGiftEgg(p);
+      const ret = b.querySelector('#retire');
+      if (ret) ret.onclick = () => {
+        if (!ret.dataset.armed) { ret.dataset.armed = '1'; ret.textContent = `Tap again: ${p.name} goes to the Meadow`; return; }
+        retire(p);
+      };
+    });
+  }
+  $('openProfile').onclick = openProfile;
+
+  // ---------- Grandma's House ----------
+  function sendToGrandma(p, days) {
+    tick();
+    p.away = { left: days * DAY, days };
+    p.asleep = false; action = null;
+    save(); closeSheet(); syncUI();
+    toast(`🧳 ${p.name} is off to Grandma's House for ${days} day${days > 1 ? 's' : ''}!`, 3000);
+  }
+  function comeHome(p) {
+    if (!p.away) return;
+    p.away = null;
+    for (const k of ['hunger', 'energy', 'hygiene', 'fun']) p.stats[k] = Math.max(p.stats[k], 85);   // Grandma spoils them
+    p.last = Date.now();
+    save(); syncUI();
+    if (isActive(p) && p.stage !== 'egg') play(`${p.stage}_happy`, 2400, { msg: `${p.name} is home from Grandma's! 🍪` });
+    toast(`🏡 ${p.name} is home from Grandma's House, happy and well fed!`, 3500);
+  }
+
+  // ---------- The Meadow ----------
+  function retire(p) {
+    tick();
+    const i = state.pets.indexOf(p);
+    if (i < 0) return;
+    state.pets.splice(i, 1);
+    state.meadow.push({ id: p.id, name: p.name, species: p.species, coat: p.coat, adultCoat: p.adultCoat, stage: p.stage, born: p.born, retired: Date.now() });
+    state.active = Math.max(0, Math.min(state.active, state.pets.length - 1));
+    action = null; roomKey = '';
+    save(); syncUI();
+    openMeadow();
+    toast(`🌼 ${p.name} is resting in the Meadow.`, 3000);
+  }
+  function bringHome(i) {
+    if (!canAddRoom()) return toast('Your house is full. Retire someone first, or wait for a free room.', 3500);
+    const m = state.meadow.splice(i, 1)[0];
+    const p = Object.assign(newEgg(m.species), {
+      id: m.id, name: m.name, coat: m.coat, adultCoat: m.adultCoat, stage: m.stage, born: m.born, stageLen: 0, growAge: 0,
+      stats: { hunger: 85, energy: 90, hygiene: 85, fun: 95 },
+    });
+    state.pets.push(p); state.active = state.pets.length - 1; roomKey = ''; action = null;
+    save(); closeSheet(); syncUI();
+    play(`${p.stage}_happy`, 2400, { msg: `${p.name} is back home!` });
+  }
+  let meadowLoop = 0;
+  function openMeadow() {
+    const list = state.meadow;
+    const rows = list.map((m, i) => `<div class="row"><canvas width="32" height="32" data-m="${i}"></canvas>
+      <div class="grow"><strong>${esc(m.name)}</strong><div class="sub">${esc(SP()[m.species].coats[coatOf(m)].name)} ${esc(SP()[m.species].name)}</div></div>
+      <button class="btn" data-home="${i}">Bring home</button></div>`).join('');
+    const W = 120, H = 60;
+    openSheet('The Meadow', `
+      <canvas id="meadow" width="${W}" height="${H}" class="house" aria-label="The Meadow"></canvas>
+      ${list.length ? rows : '<p class="small center">No one is here yet. Grown-up pets can retire here from their profile (tap their name at the top).</p>'}`, (b) => {
+      b.querySelectorAll('[data-m]').forEach((c) => { const m = list[+c.dataset.m]; thumb(c, petFile(m), `${m.stage}_idle`); });
+      b.querySelectorAll('[data-home]').forEach((el) => { el.onclick = () => bringHome(+el.dataset.home); });
+      const c = b.querySelector('#meadow'), x = c.getContext('2d');
+      x.imageSmoothingEnabled = false;
+      const flowers = Array.from({ length: 26 }, (_, k) => [(k * 37) % W, 40 + ((k * 13) % 18), ['#ffffff', '#ffd24a', '#ff9ec0', '#b9a3ff'][k % 4]]);
+      const draw = (now) => {
+        if (sheetWrap.hidden || !document.body.contains(c)) { meadowLoop = 0; return; }
+        x.fillStyle = '#bfe6ff'; x.fillRect(0, 0, W, H);
+        x.fillStyle = '#ffe680'; x.fillRect(96, 6, 10, 10); x.fillRect(95, 8, 12, 6); x.fillRect(98, 5, 6, 12);
+        x.fillStyle = '#ffffff'; x.fillRect(14, 9, 16, 4); x.fillRect(18, 7, 8, 2); x.fillRect(52, 14, 12, 3); x.fillRect(55, 12, 6, 2);
+        x.fillStyle = '#9fd67a'; x.fillRect(0, 30, W, 4);
+        x.fillStyle = '#86c765'; x.fillRect(0, 34, W, H - 34);
+        for (const [fx, fy, fc] of flowers) { x.fillStyle = fc; x.fillRect(fx, fy, 1, 1); }
+        list.slice(0, 6).forEach((m, k) => {
+          const span = W - FW, t = (now / 1000) * 0.08 + k * 0.37, ph = t % 2;
+          const px = Math.round(ph < 1 ? ph * span : (2 - ph) * span), flip = ph >= 1;
+          drawFrame(x, petFile(m), `${m.stage}_walk`, k * 200, now, px, H - FH - 2 - (k % 3) * 3, flip);
+        });
+        meadowLoop = requestAnimationFrame(draw);
+      };
+      if (!meadowLoop) meadowLoop = requestAnimationFrame(draw);
+    });
+  }
+
+  // ---------- Gift eggs ----------
+  function giftCode(p) {
+    const o = { sp: p.species, from: p.name, g: newId() };
+    const coat = coatOf(p);
+    if (SP()[p.species].coats[coat].kind !== 'normal') o.c = coat;
+    return `${location.href.split('#')[0]}#egg=${enc(o)}`;
+  }
+  async function openGiftEgg(p) {
+    try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
+    p.lastGift = p.age || 0;
+    save();
+    const url = giftCode(p), { size, paint } = qrFor(url);
+    openSheet(`A gift egg from ${p.name}`, `
+      <div class="qr-wrap"><canvas id="qrg" width="${size}" height="${size}" aria-label="Gift egg QR code"></canvas></div>
+      <p class="small center">Your friend scans this in Puffling (💌 Visit → 📷 Scan code), or you can send it as a link.</p>
+      <button class="btn" id="sendEgg">💌 Send as a link</button>`, (b) => {
+      paint(b.querySelector('#qrg'));
+      b.querySelector('#sendEgg').onclick = async () => {
+        const text = `${p.name} made you a ${SP()[p.species].name} egg in Puffling! 🥚`;
+        try { if (navigator.share) { await navigator.share({ title: 'A Puffling egg for you', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.clipboard.writeText(url); toast('Link copied!'); } catch { openSheet('Gift egg link', `<textarea class="field" readonly>${esc(url)}</textarea>`); }
+      };
+    });
+  }
+  function parseEgg(text) {
+    const m = String(text).match(/egg=([\w-]+)/);
+    if (!m) return null;
+    try {
+      const o = dec(m[1]);
+      if (!o || !SP()[o.sp] || typeof o.g !== 'string') return null;
+      return { sp: o.sp, from: String(o.from || 'a friend').slice(0, 16), g: o.g.slice(0, 12), c: o.c && SP()[o.sp].coats[o.c] ? o.c : null };
+    } catch { return null; }
+  }
+  function receiveEgg(egg) {
+    if (state.gifts.includes(egg.g)) return toast('You already opened this gift egg!', 3000);
+    if (state.pets.length && !canAddRoom()) {
+      return toast('🥚 What a lovely gift! Your house is full, so retire a grown-up pet to the 🌼 Meadow to make room, then open it again.', 5000);
+    }
+    const p = newEgg(egg.sp);
+    p.gift = { from: egg.from, coat: egg.c };
+    state.pets.push(p); state.active = state.pets.length - 1; state.gifts.push(egg.g);
+    action = null; roomKey = '';
+    save(); closeSheet(); syncUI();
+    say(`🎁 A ${SP()[egg.sp].name} egg from ${egg.from}! It has its own room now.`, 4000);
+  }
+
+  // ---------- mystery eggs ----------
+  function eggLabel(p) { return p.mystery ? 'Mystery egg' : p.gift ? `Gift ${SP()[p.species].name} egg` : `${SP()[p.species].name} egg`; }
+  function pickMystery() {
+    const keys = Object.keys(SP());
+    return keys[Math.floor(Math.random() * keys.length)];
+  }
 
   // ---------- boot ----------
   async function boot() {
