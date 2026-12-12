@@ -555,13 +555,10 @@
     return JSON.stringify(pets, null, 1) + '\n';
   }
   // keep the game's offline list in step: every sprite listed, and a new version so phones refresh
-  function updateSw(src) {
-    const files = new Set(Object.values(pets.species).flatMap((s) => Object.values(s.coats).map((c) => c.file)));
-    let out = src.replace(/const VERSION = '[^']*';/, `const VERSION = 'puffling-play-e${Date.now().toString(36)}';`);
-    out = out.replace(/\n  '\.\/pets\/[^']+\.png',/g, '');
-    const lines = [...files].sort().map((f) => `\n  './pets/${f}',`).join('');
-    return out.replace("  './pets/pets.json',", `  './pets/pets.json',${lines}`);
+  function updateSw(src) {   // new version so phones fetch the new pet list; sprites cache themselves on first use
+    return src.replace(/const VERSION = '[^']*';/, `const VERSION = 'puffling-play-e${Date.now().toString(36)}';`);
   }
+
 
   $('ghBtn').onclick = () => {
     const m = modal(`<h2>🔗 Connect GitHub</h2>

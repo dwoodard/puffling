@@ -25,12 +25,5 @@ for (const dir of targets) {
     removed.push(sp.name);
   }
   fs.writeFileSync(jsonPath, JSON.stringify(atlas, null, 1) + '\n');
-  // the offline list in sw.js isn't used inside the apps, but keep it honest anyway
-  const sw = path.join(dir, 'sw.js');
-  if (fs.existsSync(sw) && removed.length) {
-    const left = new Set(Object.values(atlas.species).flatMap((s) => Object.values(s.coats).map((c) => c.file)));
-    const out = fs.readFileSync(sw, 'utf8').replace(/\n  '\.\/pets\/([^']+\.png)',/g, (m, f) => (left.has(f) ? m : ''));
-    fs.writeFileSync(sw, out);
-  }
   console.log(`[puffling] ${path.relative(root, dir)}: removed secret pets ${removed.length ? removed.join(', ') : '(none)'}`);
 }

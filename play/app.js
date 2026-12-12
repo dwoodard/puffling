@@ -1596,9 +1596,9 @@
       <button class="btn" id="copyBackup">📋 Copy backup code</button>
       <textarea class="field" id="restoreIn" placeholder="Paste a backup code to restore" style="margin-top:10px"></textarea>
       <button class="btn" id="restore">Restore from code</button>
-      <h3>Test speed</h3>
+      ${isOwner() ? `<h3>Test speed (owner only)</h3>
       <p class="small">Speeds up time so you can watch hunger, sleep and growing up happen fast. Use 1× for real play.</p>
-      <div class="seg">${speeds.map((s) => `<button class="btn ${state.speed === s ? 'on' : ''}" data-speed="${s}">${s}×</button>`).join('')}</div>
+      <div class="seg">${speeds.map((s) => `<button class="btn ${state.speed === s ? 'on' : ''}" data-speed="${s}">${s}×</button>`).join('')}</div>` : ''}
       <h3>Start over</h3>
       <button class="btn danger" id="reset">Empty the house and start over</button>`, (b) => {
       b.querySelector('#toMembers').onclick = () => gate(openMemberships);
@@ -2646,6 +2646,7 @@
     if (PREVIEW) return bootPreview();
     stashMissing();
     migrate();
+    if (state.speed !== 1 && !isOwner()) state.speed = 1;   // fast-forward is for owners testing, not for play
     loadRevoked();
     state.pets.forEach((q) => sheet(petFile(q)));
     if (state.pet) sheet(petFile(state.pet));

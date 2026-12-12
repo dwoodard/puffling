@@ -58,7 +58,7 @@ Install it before the egg hatches. On iPhone, the Home Screen app keeps its own 
 - **Friends:** a friend link carries just the pet's name, species, coat, stage and a random pet id in the URL (`#friend=...`). Opening it adds that pet to your friend list.
 - **QR playdates:** Visit → Show my code puts the same info in a QR code plus the time it was shown. A friend scans it with Visit → Scan code (in-app camera, works in the installed app). Codes newer than 15 minutes count as a playdate: big fun boost and a friendship heart. Older codes just add the friend. No server is involved.
 - **Backup:** Settings → Copy backup code / Restore from code.
-- **Test speed:** Settings → 60× or 600× to fast-forward time while testing.
+- **Test speed (owner pass only):** Settings → 60× or 600× to fast-forward time while testing.
 
 Tuning numbers (decay rates, hatch time, growing-up time) are at the top of `app.js`.
 

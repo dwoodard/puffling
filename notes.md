@@ -8,8 +8,8 @@ _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 
 ## 🔴 Fix before launch (found in the December 12 check)
 
-- [ ] **First visit downloads about 16 MB.** The offline cache (`play/sw.js`) downloads all 550 sprite sheets on install. Precache only the core files and the sprites a player actually uses, and cache the rest as they're seen. This matters for the iPhone 7 and for phones on cellular data.
-- [ ] **"Test speed" is visible to every player** (⚙️ Settings). A kid can set 3600× and grow pets in minutes, which also skips the season timing. Hide it behind the owner pass (or remove it) before launch.
+- [x] **First visit downloads about 16 MB.** Fixed December 12: the first visit now caches about 430 KB of core files. Each pet's sprite sheet is saved the first time it's shown (about 40 KB each), so pets a player has seen keep working offline.
+- [x] **"Test speed" was visible to every player.** Fixed December 12: it now shows only with the owner pass, and any player save that was sped up goes back to normal speed.
 - [ ] **Pick the final web address before sharing widely.** Web saves live in the browser *per address*. Moving from `dwoodard.github.io/puffling` to a new domain or server later would leave everyone's pets behind unless they copy a backup code first. Decide now: keep GitHub Pages, or move to a custom domain (e.g. `puffling.app`) on Forge/DigitalOcean.
 - [ ] **Private repo = no GitHub Pages on the free plan.** If the repo goes private, either pay for GitHub Pro/Team or move hosting (see above) first, or the site goes offline.
 - [ ] **Support/contact email.** The privacy page names Shalyce Woodard but no email. Both stores require a support email and URL. Set up something like `hello@` on a Zibble Zabble domain.
