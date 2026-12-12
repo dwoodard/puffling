@@ -1,0 +1,157 @@
+# Puffling: remaining to-dos and notes
+
+_Last updated December 12, 2026. Check things off as you go (`- [x]`)._
+
+**Where things stand:** the web game is live at https://dwoodard.github.io/puffling/ (game at `/play/`). It has 79 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 1 secret pet (John). There's also a pet editor, an admin page, QR playdates, the computer job, memberships through signed codes, and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
+
+---
+
+## 🔴 Fix before launch (found in the December 12 check)
+
+- [ ] **First visit downloads about 16 MB.** The offline cache (`play/sw.js`) downloads all 550 sprite sheets on install. Precache only the core files and the sprites a player actually uses, and cache the rest as they're seen. This matters for the iPhone 7 and for phones on cellular data.
+- [ ] **"Test speed" is visible to every player** (⚙️ Settings). A kid can set 3600× and grow pets in minutes, which also skips the season timing. Hide it behind the owner pass (or remove it) before launch.
+- [ ] **Pick the final web address before sharing widely.** Web saves live in the browser *per address*. Moving from `dwoodard.github.io/puffling` to a new domain or server later would leave everyone's pets behind unless they copy a backup code first. Decide now: keep GitHub Pages, or move to a custom domain (e.g. `puffling.app`) on Forge/DigitalOcean.
+- [ ] **Private repo = no GitHub Pages on the free plan.** If the repo goes private, either pay for GitHub Pro/Team or move hosting (see above) first, or the site goes offline.
+- [ ] **Support/contact email.** The privacy page names Shalyce Woodard but no email. Both stores require a support email and URL. Set up something like `hello@` on a Zibble Zabble domain.
+- [ ] **Update GitHub Actions versions.** The Android build warns that `checkout`, `setup-node`, `setup-java` and `upload-artifact` @v4 run on deprecated Node 20. Bump to the current majors.
+
+---
+
+## 📅 Seasonal releases: the 24-month plan
+
+Every season below has art and releases **automatically** at local midnight on its start date (players see the "new eggs" announcement on their first visit). Schedule: `play/seasons.json`. Plan: `docs/SEASONS.md`.
+
+| Dates | Season | Pets | Art |
+|---|---|---|---|
+| Dec 1–31, 2026 | 🎄 Holiday (Y1) | Reindeer, Snow Fox | ✅ |
+| Jan 2027 | ⛄ Snow Days (Y1) | Franky the snowman, Snowy Owl | ✅ |
+| Feb 2027 | 💝 Valentine's (Y1) | Lovebird, Heart Bunny | ✅ |
+| Mar 1–19, 2027 | 🍀 Lucky Days (Y1) | Lucky Ladybug, Clover Sprite | ✅ |
+| Mar 20–Apr 30, 2027 | 🌷 Spring (Y1) | Lamb, Chick, Phoenix | ✅ |
+| May 1–Jun 14, 2027 | 🌼 Garden (Y1) | Bumblebee, Butterfly | ✅ |
+| Jun 15–Aug 31, 2027 | 🌊 Summer (Y1) | Sea Turtle, Axolotl, Nessie | ✅ |
+| Sep 2027 | 🍎 Back to School (Y1) | Bookworm, Hedgehog | ✅ |
+| Oct 2027 | 🎃 Halloween (Y1) | Batling, Pumpkit | ✅ |
+| Nov 2027 | 🍂 Harvest (Y1) | Turkey Chick, Red Squirrel, Sasquatch | ✅ |
+| Dec 2027 | 🎄 Holiday (Y2) | Polar Bear, Gingerbread Pup | ✅ |
+| Jan 2028 | ⛄ Snow Days (Y2) | Arctic Hare, Frost Sprite | ✅ |
+| Feb 2028 | 💝 Valentine's (Y2) | Honey Bear, Lovebug | ✅ |
+| Mar 1–19, 2028 | 🍀 Lucky Days (Y2) | Lucky Cat, Clover Snail | ✅ |
+| Mar 20–Apr 30, 2028 | 🌷 Spring (Y2) | Duckling, Spring Fawn | ✅ |
+| May 1–Jun 14, 2028 | 🌼 Garden (Y2) | Dragonfly, Pond Frog | ✅ |
+| Jun 15–Aug 31, 2028 | 🌊 Summer (Y2) | Dolphin, Crab | ✅ |
+| Sep 2028 | 🍎 Back to School (Y2) | Raccoon, Chipmunk | ✅ |
+| Oct 2028 | 🎃 Halloween (Y2) | Ghost Pup, Cornlet | ✅ |
+| Nov 2028 | 🍂 Harvest (Y2) | Harvest Mouse, Moose Calf | ✅ |
+| Dec 2028 → | Year 1 repeats | Reindeer, Snow Fox… plus any encores | ✅ |
+
+**Ongoing season tasks**
+- [ ] A week before each season: open the game with the phone's date set to the start day (or use an owner pass) and check the eggs, announcement and art. Fix anything in the pet editor.
+- [ ] After each season: note which pets kids loved most and add favorites to that season's `encore` list so they return every year.
+- [ ] Decide whether the season pass (consumable) should instead be a non-consumable per season (Apple sometimes prefers that). See Purchases.
+- [ ] **By summer 2028:** decide on a year 3 (new pets) or let years 1–2 repeat. A third year means adding a third list to each season's `years` in `seasons.json` and drawing ~20 pets.
+- [ ] Know the limit: seasons follow the **phone's clock**, so a kid who changes the date can open a season early. That's acceptable offline; a server check would be needed to stop it.
+- [ ] Optional touch-ups in the editor: Pony and Kirin heads, Koala, Fawn and Moose Calf are a bit generic.
+
+---
+
+## 🤖 Android app (Google Play)
+
+- [ ] **Test the current build on a real Android phone.** GitHub → Actions → "Android test build" → latest run → Artifacts → install. Try: hatching, QR playdates (camera), reminders, the Home Screen widget, the wandering pet ("Display over other apps"), offline play.
+- [ ] Google Play Console account ($25 once). **Organization account under Zibble Zabble LLC** needs a D-U-N-S number but skips the "12 testers for 14 days" rule that new personal accounts must pass.
+- [ ] Confirm the app ID `com.zibblezabble.puffling` (it can never change after the first upload).
+- [ ] Release signing: in Android Studio, Build → Generate Signed Bundle (AAB). **Back up the upload key** somewhere safe (or use Play App Signing).
+- [ ] Set version numbers in `native/android/app/build.gradle` (`versionCode` goes up every upload, `versionName` like `1.0.0`).
+- [ ] Store listing: name, short and full description, feature graphic, phone screenshots, icon (512 px), category Games → Casual or Simulation.
+- [ ] Target audience: under 13 → **Families policy**. Content rating questionnaire. **Data safety** form: no data collected (RevenueCat purchase records: see Purchases).
+- [ ] Be ready to explain **"Display over other apps"** (wandering pet): off by default, a parent must enable it in system settings, daytime only, a few seconds, tap opens the app. If Play rejects it, remove `SYSTEM_ALERT_WINDOW` from `native/plugins/puffling-native/android/src/main/AndroidManifest.xml` and ship without the wanderer first.
+- [ ] Notification permission prompt on Android 13+ (reminders): check it appears only after the grown-up gate.
+- [ ] Closed test track → production.
+
+## 🍎 iPhone / iPad app (App Store)
+
+- [ ] **First build in Xcode** on your laptop: `cd native && npm install && npx cap sync ios && npx cap open ios`. Pick the Zibble Zabble team for **both** targets (App and PufflingWidget). The widget target and App Group were added by script and haven't been compiled yet, so expect a small fix or two.
+- [ ] Run on the iPhone 7 (iOS 15). Test: hatching, QR camera, reminders, widget (long-press Home Screen → +), purchases sandbox.
+- [ ] Apple Developer Program ($99/year) as an **organization** (Zibble Zabble LLC, needs the D-U-N-S number).
+- [ ] App Group `group.com.zibblezabble.puffling` registered (Xcode does it with automatic signing).
+- [ ] Version/build numbers in Xcode (build goes up every upload).
+- [ ] App Store Connect listing: name, subtitle, description, keywords, support URL, privacy policy URL, screenshots (6.9" and 6.5" iPhone; iPad if supported), age rating.
+- [ ] **App Privacy**: "Data Not Collected" (check RevenueCat's guidance for the purchase-history disclosure).
+- [ ] Decide: **Kids category** (stricter: no third-party ads, parental gates, which we have) or Games → Family.
+- [ ] Archive → TestFlight → test on the iPhone 7 → submit.
+- [ ] Note: Capacitor must stay on **8.x**. Capacitor 9 needs iOS 16 and would drop the iPhone 7.
+- [ ] The wandering pet is Android-only (iOS doesn't allow drawing over other apps); the iPhone gets reminders and the widget instead.
+
+## 💳 Purchases (RevenueCat, codes, web sales)
+
+- [ ] Create the products in App Store Connect **and** Play Console with these IDs (or change them in `play/config.js` → `store.products`):
+  `puffling.family.monthly`, `puffling.family.yearly`, `puffling.rooms2`, `puffling.deluxe`, `puffling.seasonpass` (and `puffling.classroom.yearly` if Apple asks).
+- [ ] RevenueCat account → project → connect the iOS app and the Android app (store keys).
+- [ ] Entitlements `family`, `classroom`, `rooms2`, `deluxe`; one Current offering with a package per product.
+- [ ] Paste the two **public SDK keys** into `play/config.js` → `store.revenuecat`, then `npx cap sync`.
+- [ ] Sandbox tests: buy, cancel, restore on a second device, subscription expiry.
+- [ ] Decide prices per store (currently $2.99/mo, $24.99/yr, $1.99, $2.99, $1.99).
+- [ ] **Classroom membership:** schools usually pay by invoice. Keep it code-based, and add the IAP version only if Apple requires it.
+- [ ] **Web sales (optional, earns before the stores):** a small Laravel + Filament + Stripe site that sells memberships and emails a signed code automatically (same codes the game already accepts). Don't link to it from inside the store apps.
+- [ ] Reward videos (computer job) are built but **off** (`ads.provider: null`). Only turn on with a kids-certified network (Kidoz/SuperAwesome), a native `KidsRewardedAds` plugin, and updated privacy forms. Many kid platforms avoid rewarded ads entirely, so this is optional.
+
+## 🌐 Website and hosting
+
+- [ ] Decide the final address/hosting (see 🔴).
+- [ ] When the apps are live: swap the "coming soon" store boxes on the landing page for real links (Apple's and Google's official badge rules apply).
+- [ ] Add real screenshots or a short gameplay GIF to the landing page.
+- [ ] Optional: a "For teachers" section with the classroom pitch and a contact form.
+
+## 🔐 Admin, codes and security
+
+- [ ] The admin key (`Puffling-admin-key.txt`) is the master key for all codes. Store it in a password manager, share it with Shalyce privately, never commit it.
+- [ ] Add your own email to `admins` in `play/config.js` if you want to sign in too.
+- [ ] **Never regenerate the key pair casually.** A new public key invalidates every code ever issued. If the key leaks, plan a rotation (new key plus a grace period).
+- [ ] Codes are checked offline, so a leaked code works once **per device**. Revoke through the admin page → `play/revoked.json`.
+- [ ] Keep the owner pass private. Revoke and reissue if it's ever shared.
+- [ ] The pet editor commits with a GitHub fine-grained token (this repo only, Contents read/write). Use a token that expires, and remove it from shared computers.
+- [ ] Secret pets (John) are web-only. Store builds strip them automatically (`native/scripts/strip-secret.js`). Keep it that way: Apple doesn't allow hidden code-unlocked content, and John resembles a Warner Bros character.
+
+## ⚖️ Legal and privacy
+
+- [ ] Privacy policy: add the contact email; mention reminders and the widget (both on-device only); re-check before each store submission.
+- [ ] **Terms of use page** (Google Play and subscriptions need one; iPhone currently links Apple's standard EULA).
+- [ ] Quick trademark check on the name "Puffling" in the app stores and USPTO before printing anything.
+- [ ] COPPA: we collect nothing about kids. Keep it that way for any new feature (no accounts, no analytics with IDs, no chat).
+- [ ] All pets are original designs. Keep avoiding look-alikes of famous characters (in-house art reviewed in the editor before release).
+
+## 🧪 Real-device test checklist (before each release)
+
+- [ ] iPhone 7 (iOS 15) Safari + Home Screen app: hatch, feed, play, grow (use owner/test speed), save survives closing.
+- [ ] Two phones: QR playdate (both see the same visit), gift egg by QR, friend link.
+- [ ] A new season on its start date: announcement, free pick, members get all.
+- [ ] Redeem a family code, a pack code and an egg code; revoke one and confirm it turns off.
+- [ ] Backup code → restore on another phone.
+- [ ] Offline (airplane mode) after first load.
+- [ ] Store apps: reminders arrive at sensible times, widget updates, purchases and restore, wandering pet (Android).
+
+---
+
+## 💡 Suggestions (from today's check)
+
+**High value**
+- **Sounds and music**: soft effects (eat, hatch, tricks, seasonal announcement) and gentle music with a mute switch. Kids notice this immediately.
+- **Lighter first load** (see 🔴): faster for everyone and a better first impression.
+- **Cloud backup (later)**: today a lost phone means lost pets unless a backup code was saved. A COPPA-safe option is a parent-email "save code" or iCloud/Google backup of the native save. This needs a server or the store's backup.
+- **Gentle "save your pets" nudge**: remind grown-ups to copy a backup code once a month (web) since browsers can clear storage.
+
+**Nice to have**
+- Spanish translation (big audience, small effort for a text-light game).
+- Accessibility: larger tap targets option, reduced-motion setting (sparkles/confetti), screen-reader labels on action buttons.
+- Classroom extras: a printable "pet care chart" and a teacher dashboard code.
+- More furniture and rooms per season (seasonal décor sells well as packs).
+- Achievements / sticker book (first trick, first rare coat, 7-day streak).
+- Year 3 seasonal pets (see Seasonal).
+
+## ✅ Quick check results (December 12, 2026)
+
+Automated run on a small 320×568 screen, everything **passed**: website and privacy page; egg picker (35 everyday plus current seasonal); hatching; feed, bath, play, walk, tricks, computer job, sleep; Pet Book, profile, shop, house; friend visit; settings; memberships behind the grown-up check; family code redemption; admin sign-in, 24-month timeline and code creation; pet editor. No errors.
+
+Also verified earlier today: two-phone QR playdates in sync, all seasons Dec 2026 to Nov 2028, Phoenix rebirth, John's gold play, Unicorn, in-app purchase flow (simulated store), reminders, widget and wanderer settings (simulated phone), secret pets stripped from store builds, Android build passing on GitHub.
+
+**Not yet tested on real hardware:** iPhone build (needs Xcode), the iOS widget, real purchases, real notifications, the Android widget and wanderer on a phone.
