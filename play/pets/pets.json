@@ -3687,6 +3687,69 @@
      "edited": true
     }
    }
+  },
+  "larry": {
+   "name": "Larry",
+   "group": "secret",
+   "custom": true,
+   "edited": true,
+   "special": "moonpie",
+   "habitat": "night",
+   "defaultName": "Larry",
+   "coats": {
+    "moonlight": {
+     "name": "Moonlight",
+     "kind": "normal",
+     "file": "larry_moonlight.png",
+     "edited": true
+    },
+    "sage": {
+     "name": "Sage",
+     "kind": "normal",
+     "file": "larry_sage.png",
+     "edited": true
+    },
+    "orchid": {
+     "name": "Orchid",
+     "kind": "normal",
+     "file": "larry_orchid.png",
+     "edited": true
+    }
+   },
+   "acts": [
+    "shades",
+    "moondance"
+   ],
+   "anims": {
+    "baby_bored": {
+     "row": 54,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    },
+    "teen_bored": {
+     "row": 55,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    },
+    "adult_bored": {
+     "row": 56,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    },
+    "scruffy_bored": {
+     "row": 57,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    }
+   },
+   "play": {
+    "label": "🕺 Dance with Larry",
+    "msg": "Larry dances on his hind legs! 🎶"
+   }
   }
  },
  "columns": 4,
@@ -4023,5 +4086,14 @@
   "magical": "Magical pets",
   "seasonal": "Seasonal eggs",
   "secret": "Secret pets"
+ },
+ "foods": {
+  "moonpie": {
+   "e": "🌝",
+   "n": "Moon pie",
+   "hunger": 28,
+   "fun": 8,
+   "hint": "moonlight dancer"
+  }
  }
 }

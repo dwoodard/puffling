@@ -216,6 +216,8 @@
     scuttle:    { t: (n) => `${n} scuttles sideways`, anim: 'walk', ms: 4000, path: (t) => ({ x: Math.round(32 + 24 * Math.sin(t * Math.PI * 2)), y: 0 }) },
     goldpile:   { t: (n) => `${n} dives into a pile of gold! 💰`, anim: 'playful', ms: 3500, fx: 'coins' },
     teleport:   { t: (n) => `${n} is blinking all around the room! ✨`, anim: 'bored', ms: 8000, path: telePath },
+    shades:     { t: (n) => `${n} puts on his cool shades 😎`, anim: 'bored', ms: 5000 },
+    moondance:  { t: (n) => `${n} dances on his hind legs in the moonlight 🕺`, anim: 'playful', ms: 4500, fx: 'notes' },
     read:       { t: (n) => `${n} reads a tiny book 📖`, anim: 'idle', ms: 4500, fx: 'thinkheart' },
     curl:       { t: (n) => `${n} curls into a spiky ball`, anim: 'trick_roll', ms: 2600 },
     gobble:     { t: (n) => `${n} says gobble gobble!`, anim: 'happy', ms: 2600, fx: 'notes' },
