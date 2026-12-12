@@ -182,3 +182,8 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .ann-egg.hatched canvas { animation: ann-glow 1.2s ease-out 1; }
 @keyframes ann-glow { 0% { box-shadow: 0 0 0 0 rgba(255, 200, 80, 0.9); } 100% { box-shadow: 0 0 0 22px rgba(255, 200, 80, 0); } }
 @media (prefers-color-scheme: dark) { .ann-egg canvas { background: #332a38; } }
+
+/* QR playdates: the shared clock picks the activity */
+.visit-bar.synced [data-vmode] { display: none; }
+.countdown { font-size: 20px; margin: 8px 0 12px; }
+.countdown strong { font-size: 28px; color: var(--accent); }

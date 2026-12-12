@@ -25,6 +25,8 @@
   const STAGE_LABEL = { egg: 'Egg', baby: 'Baby', teen: 'Teen', adult: 'Adult', scruffy: 'Scruffy' };
   const KEY = 'puffling.save.v1';
   const PLAYDATE_MS = 15 * MIN;    // a playdate code only works this long after it is shown
+  const PLAYDATE_LEN = 2 * MIN;    // a QR playdate lasts this long on both phones
+  const HANDSHAKE_MS = 12e3;       // time for the friend to scan the reply code before the playdate starts
 
   // Foods. Feeding the same rare food on most days while growing up (baby + teen) reveals a rare coat.
   // Each species also has one favorite food that unlocks its own signature coat.
@@ -534,8 +536,16 @@
     if ((h >= 17 && h < 20) || (h >= 5 && h < 7)) return { sky: '#ffb38a', stars: false };
     return { sky: '#2b2e5a', stars: true };
   }
+  // During a QR playdate both phones show the room of the pet standing on the left (smaller id).
+  function sharedRoom() {
+    if (!visit || !visit.go || !state.pet) return '';
+    const f = visit.friend;
+    if ((state.pet.id || '') <= (f.i || '~')) return '';
+    return HABITATS[f.r] ? f.r : habitatFor(f.sp);
+  }
   function drawRoom() {
-    const h = new Date().getHours(), T = themeOf(state.pet), F = placed(state.pet), key = String(skyFor(h).sky) + T.n + F.L + F.R;
+    const h = new Date().getHours(), shared = sharedRoom();
+    const T = shared ? HABITATS[shared] : themeOf(state.pet), F = shared ? {} : placed(state.pet), key = String(skyFor(h).sky) + T.n + F.L + F.R;
     if (key === roomKey) return;
     roomKey = key;
     const r = room.getContext('2d');
@@ -1544,6 +1554,7 @@
     $('petPanel').hidden = egg;
     $('actionsGrid').hidden = !!visit;
     $('visitBar').hidden = !visit;
+    $('visitBar').classList.toggle('synced', !!(visit && visit.go));
     document.querySelectorAll('[data-vmode]').forEach((b) => b.classList.toggle('on', !!visit && visit.mode === b.dataset.vmode));
     bumpCoins();
     const helper = helperToday();
@@ -1653,7 +1664,7 @@
     if (p.stats.energy < 6 && !opts.playdate) return say(`${p.name} is too tired for a visit. Try a nap first.`);
     action = null;
     const now = performance.now();
-    visit = { friend, mate: opts.mate || null, playdate: !!opts.playdate, mode: opts.mode || 'hang', start: now, modeStart: now, lastBump: now, onEnd: opts.onEnd };
+    visit = { friend, mate: opts.mate || null, playdate: !!opts.playdate, go: opts.go || 0, mode: opts.mode || 'hang', start: now, modeStart: now, lastBump: now, onEnd: opts.onEnd };
     bump({ fun: 10 + (persona(p).visit || 0) });
     if (visit.mate) visit.mate.stats.fun = clamp(visit.mate.stats.fun + 10);
     save(); syncUI();
@@ -1666,10 +1677,19 @@
     save(); syncUI();
     if (v.onEnd && !quiet) v.onEnd();
   }
+  // A QR playdate runs on the wall clock from the agreed start time, so both phones match:
+  // 20 seconds each of play, hanging out and tricks, then both say goodbye at the same moment.
+  const SYNC_MODES = ['play', 'hang', 'tricks'];
+  const syncMode = (v) => SYNC_MODES[Math.floor(Math.max(0, Date.now() - v.go) / 20000) % SYNC_MODES.length];
   function visitTick(now) {
     if (!visit) return;
     const p = state.pet;
     if (!p) { visit = null; return; }
+    if (visit.go) {
+      if (Date.now() > visit.go + PLAYDATE_LEN) return endVisit();
+      const m = syncMode(visit);
+      if (m !== visit.mode) { visit.mode = m; syncUI(); }
+    }
     if (now - visit.lastBump > 5000) {
       visit.lastBump = now;
       const b = VISIT_MODES[visit.mode].bump;
@@ -1678,6 +1698,7 @@
     }
   }
   function renderVisit(now, p, file, y) {
+    if (visit.go) return renderSyncedVisit(now, p, file, y);
     const f = visit.friend, ffile = coatFile(f.sp, f.c), k = now - visit.modeStart, mine = p.stage;
     let a1 = `${mine}_idle`, a2 = `${f.s}_idle`, fx1 = null, fx2 = null, hearts = visit.playdate;
     if (visit.mode === 'hang') {
@@ -1700,6 +1721,36 @@
     if (fx2) drawFx(ctx, fx2, (k % 3500) / 3500, 52, y, now);
     if (hearts) for (let i = 0; i < 3; i++) { const t = ((now - visit.start) / 1000 * 0.7 + i / 3) % 1; drawHeart(Math.round(45 + Math.sin((t + i) * 6) * 4), Math.round(42 - t * 34)); }
   }
+  // Same picture on both phones: the pet with the smaller id always stands on the left and goes first.
+  function renderSyncedVisit(now, p, file, y) {
+    const f = visit.friend, me = { sp: p.species, s: p.stage, file, id: p.id || '' };
+    const them = { sp: f.sp, s: f.s, file: coatFile(f.sp, f.c), id: f.i || '~' };
+    const [L, R] = me.id <= them.id ? [me, them] : [them, me];
+    const wall = Date.now(), k = Math.max(0, wall - visit.go) % 20000, mode = syncMode(visit);
+    const t0 = now - (Math.max(0, wall - visit.go) % 20000);          // same frame timing on both phones
+    let aL = `${L.s}_idle`, aR = `${R.s}_idle`, fxL = null, fxR = null, hearts = true;
+    if (mode === 'hang') {
+      const phase = Math.floor(k / 5000) % 4;
+      const one = (q) => { const list = speciesActs(q.sp); const a = ACTS[list[0]]; return a ? { anim: `${q.s}_${a.path ? 'happy' : a.anim}`, fx: a.path ? null : a.fx } : null; };
+      if (phase === 0) { const a = one(L); if (a) { aL = a.anim; fxL = a.fx; } }
+      if (phase === 2) { const a = one(R); if (a) { aR = a.anim; fxR = a.fx; } }
+      if (phase === 3) { aL = `${L.s}_sleep`; aR = `${R.s}_sleep`; hearts = false; }
+    } else if (mode === 'play') {
+      const phase = Math.floor(k / 2500) % 2;
+      aL = phase ? `${L.s}_happy` : `${L.s}_playful`; aR = phase ? `${R.s}_playful` : `${R.s}_happy`;
+    } else {
+      const phase = Math.floor(k / 2500) % 2;
+      aL = `${L.s}_trick_${phase ? 'dead' : 'roll'}`; aR = `${R.s}_trick_${phase ? 'dead' : 'roll'}`; fxL = 'sparkles'; fxR = 'sparkles';
+    }
+    drawSprite(L.file, aL, t0, now, 12, y, false);
+    drawSprite(R.file, aR, t0, now, 52, y, true);
+    if (fxL) drawFx(ctx, fxL, (k % 5000) / 5000, 12, y, now);
+    if (fxR) drawFx(ctx, fxR, (k % 5000) / 5000, 52, y, now);
+    if (hearts) for (let i = 0; i < 3; i++) { const t = (wall / 1000 * 0.7 + i / 3) % 1; drawHeart(Math.round(45 + Math.sin((t + i) * 6) * 4), Math.round(42 - t * 34)); }
+    const left = Math.max(0, Math.ceil((visit.go + PLAYDATE_LEN - wall) / 1000));
+    if (now - lastStatusSet > 900) { lastStatusSet = now; say(`${VISIT_MODES[mode].msg(L === me ? p.name : f.n, R === me ? p.name : f.n)} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, 1200); }
+  }
+  let lastStatusSet = 0;
   document.querySelectorAll('[data-vmode]').forEach((b) => { b.onclick = () => setVisitMode(b.dataset.vmode); });
   $('endVisit').onclick = () => endVisit();
 
@@ -1990,8 +2041,10 @@
       if (!(f && f.n && SP()[f.sp] && SP()[f.sp].coats[f.c] && ['baby', 'teen', 'adult', 'scruffy'].includes(f.s))) return null;
       const out = { n: String(f.n).slice(0, 16), sp: f.sp, c: f.c, s: f.s };
       if (typeof f.i === 'string') out.i = f.i.slice(0, 12);
+      if (typeof f.r === 'string' && /^\w{1,16}$/.test(f.r)) out.r = f.r;
+      const g = typeof f.g === 'number' ? f.g : 0, w = typeof f.w === 'string' ? f.w.slice(0, 12) : '';
       if (out.s === 'teen' && !SP()[out.sp].coats[out.c]) return null;
-      return { f: out, t: typeof f.t === 'number' ? f.t : 0 };
+      return { f: out, t: typeof f.t === 'number' ? f.t : 0, g, w };
     } catch { return null; }
   }
   function addFriend(f) {
@@ -2027,10 +2080,11 @@
     document.head.appendChild(s);
   }));
 
-  function codeFor(p, withTime) {
+  function codeFor(p, withTime, extra) {
     const s = p.stage === 'egg' ? 'baby' : p.stage;
-    const o = { n: p.name, sp: p.species, c: s === 'adult' && p.adultCoat ? p.adultCoat : p.coat, s, i: p.id };
+    const o = { n: p.name, sp: p.species, c: s === 'adult' && p.adultCoat ? p.adultCoat : p.coat, s, i: p.id, r: p.room || habitatFor(p.species) };
     if (withTime) o.t = Date.now();
+    if (extra) Object.assign(o, extra);
     return `${shareBase()}#friend=${enc(o)}`;
   }
 
@@ -2107,23 +2161,55 @@
     $('scanner').hidden = true;
   }
 
-  function gotPlaydate({ f, t }) {
+  // QR playdates have no internet connection, so the two phones agree on a start time instead:
+  // the first phone to scan shows a reply code holding that time, the second phone scans it, and both
+  // play the same visit, driven by the clock, from that moment on.
+  function gotPlaydate({ f, t, g, w }) {
     const p = state.pet;
     const friend = addFriend(f);
     if (!friend) return toast("That's your own code! Scan your friend's code instead.");
     if (!t || Math.abs(Date.now() - t) > PLAYDATE_MS) {
       return toast(`${f.n} is now your friend. That code is old, so ask them to show a fresh one for a playdate.`, 4000);
     }
+    if (!p || p.stage === 'egg' || p.away) return toast(`${f.n} is now your friend! Playdates need a hatched pet at home.`, 3500);
+    const reply = g && (!w || w === p.id);
+    if (reply && Date.now() > g + PLAYDATE_LEN) return toast(`That playdate is over. Ask ${f.n} for a fresh code!`, 3500);
+    const go = reply ? g : Date.now() + HANDSHAKE_MS;
     tick();
     bump({ fun: 25, energy: -5, hunger: -4 });
     friend.h = (friend.h || 0) + 1;
     earn(10);
-    toast(`❤️ Playdate with ${friend.n}! Friendship hearts: ${friend.h}`, 3000);
-    startVisit(friend, {
-      playdate: true, mode: 'play',
-      onEnd: () => openSheet('Your turn!', `<p class="small">Show your code so ${esc(friend.n)} gets a playdate too.</p>
-        <button class="btn primary" id="myCode">📱 Show my code</button>`, (b) => { b.querySelector('#myCode').onclick = openMyCode; }),
-    });
+    save();
+    countdownTo(friend, go, reply ? null : codeFor(p, true, { g: go, w: f.i || '' }));
+  }
+  let countdownTimer = 0;
+  async function countdownTo(friend, go, replyCode) {
+    clearInterval(countdownTimer);
+    const begin = () => {
+      clearInterval(countdownTimer); closeSheet();
+      toast(`❤️ Playdate with ${friend.n}! Friendship hearts: ${friend.h}`, 3000);
+      startVisit(friend, { playdate: true, go });
+    };
+    if (Date.now() >= go) return begin();
+    let qr = '';
+    if (replyCode) {
+      try { await loadScript('vendor/qrcode.min.js'); qr = replyCode; } catch { qr = ''; }
+    }
+    const made = qr ? qrFor(qr) : null;
+    openSheet(`Playdate with ${friend.n}!`, `
+      ${made ? `<p class="small center">Now hold your phone up so <strong>${esc(friend.n)}</strong>'s phone can scan this code too.</p>
+      <div class="qr-wrap"><canvas id="qrc" width="${made.size}" height="${made.size}" aria-label="Reply code"></canvas></div>` :
+      `<p class="small center">Starting together with <strong>${esc(friend.n)}</strong>'s phone…</p>`}
+      <p class="center countdown">Starting in <strong id="cd">${Math.ceil((go - Date.now()) / 1000)}</strong></p>
+      <button class="btn" id="cdNow">Start now</button>`, (b) => {
+      if (made) made.paint(b.querySelector('#qrc'));
+      b.querySelector('#cdNow').onclick = begin;
+    }, true);
+    countdownTimer = setInterval(() => {
+      const left = Math.ceil((go - Date.now()) / 1000), el = $('cd');
+      if (left <= 0) return begin();
+      if (el) el.textContent = left;
+    }, 250);
   }
   $('scanCancel').onclick = stopScanner;
 
