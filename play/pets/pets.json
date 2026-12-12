@@ -692,6 +692,282 @@
     }
    }
   },
+  "minipig": {
+   "name": "Mini Pig",
+   "group": "classic",
+   "special": "truffle",
+   "coats": {
+    "pink": {
+     "name": "Pink",
+     "kind": "normal",
+     "file": "minipig_pink.png"
+    },
+    "spotted": {
+     "name": "Spotted",
+     "kind": "normal",
+     "file": "minipig_spotted.png"
+    },
+    "black": {
+     "name": "Black",
+     "kind": "normal",
+     "file": "minipig_black.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "minipig_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "minipig_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "minipig_lemon.png",
+     "food": "lemon"
+    },
+    "mudpuddle": {
+     "name": "Mud Puddle",
+     "kind": "signature",
+     "file": "minipig_mudpuddle.png",
+     "food": "truffle"
+    }
+   }
+  },
+  "canary": {
+   "name": "Canary",
+   "group": "classic",
+   "special": "birdseed",
+   "coats": {
+    "yellow": {
+     "name": "Sunshine",
+     "kind": "normal",
+     "file": "canary_yellow.png"
+    },
+    "orange": {
+     "name": "Tangerine",
+     "kind": "normal",
+     "file": "canary_orange.png"
+    },
+    "white": {
+     "name": "Snow",
+     "kind": "normal",
+     "file": "canary_white.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "canary_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "canary_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "canary_lemon.png",
+     "food": "lemon"
+    },
+    "songbird": {
+     "name": "Songbird",
+     "kind": "signature",
+     "file": "canary_songbird.png",
+     "food": "birdseed"
+    }
+   }
+  },
+  "redpanda": {
+   "name": "Red Panda",
+   "group": "wild",
+   "special": "bambooshoot",
+   "coats": {
+    "red": {
+     "name": "Red",
+     "kind": "normal",
+     "file": "redpanda_red.png"
+    },
+    "auburn": {
+     "name": "Auburn",
+     "kind": "normal",
+     "file": "redpanda_auburn.png"
+    },
+    "golden": {
+     "name": "Golden",
+     "kind": "normal",
+     "file": "redpanda_golden.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "redpanda_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "redpanda_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "redpanda_lemon.png",
+     "food": "lemon"
+    },
+    "autumnleaf": {
+     "name": "Autumn Leaf",
+     "kind": "signature",
+     "file": "redpanda_autumnleaf.png",
+     "food": "bambooshoot"
+    }
+   }
+  },
+  "hippo": {
+   "name": "Hippo",
+   "group": "wild",
+   "special": "lilypad",
+   "coats": {
+    "lavender": {
+     "name": "Lavender",
+     "kind": "normal",
+     "file": "hippo_lavender.png"
+    },
+    "grey": {
+     "name": "Grey",
+     "kind": "normal",
+     "file": "hippo_grey.png"
+    },
+    "pink": {
+     "name": "Pink",
+     "kind": "normal",
+     "file": "hippo_pink.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "hippo_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "hippo_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "hippo_lemon.png",
+     "food": "lemon"
+    },
+    "riverbloom": {
+     "name": "River Bloom",
+     "kind": "signature",
+     "file": "hippo_riverbloom.png",
+     "food": "lilypad"
+    }
+   }
+  },
+  "pegasus": {
+   "name": "Pegasus",
+   "group": "magical",
+   "special": "starlightoats",
+   "coats": {
+    "cloud": {
+     "name": "Cloud",
+     "kind": "normal",
+     "file": "pegasus_cloud.png"
+    },
+    "dawn": {
+     "name": "Dawn",
+     "kind": "normal",
+     "file": "pegasus_dawn.png"
+    },
+    "storm": {
+     "name": "Storm",
+     "kind": "normal",
+     "file": "pegasus_storm.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "pegasus_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "pegasus_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "pegasus_lemon.png",
+     "food": "lemon"
+    },
+    "starwing": {
+     "name": "Star Wing",
+     "kind": "signature",
+     "file": "pegasus_starwing.png",
+     "food": "starlightoats"
+    }
+   }
+  },
+  "mushling": {
+   "name": "Mushling",
+   "group": "magical",
+   "special": "dewdrop",
+   "coats": {
+    "red": {
+     "name": "Red Cap",
+     "kind": "normal",
+     "file": "mushling_red.png"
+    },
+    "brown": {
+     "name": "Brown Cap",
+     "kind": "normal",
+     "file": "mushling_brown.png"
+    },
+    "purple": {
+     "name": "Purple Cap",
+     "kind": "normal",
+     "file": "mushling_purple.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "mushling_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "mushling_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "mushling_lemon.png",
+     "food": "lemon"
+    },
+    "glowcap": {
+     "name": "Glow Cap",
+     "kind": "signature",
+     "file": "mushling_glowcap.png",
+     "food": "dewdrop"
+    }
+   }
+  },
   "pony": {
    "name": "Pony",
    "group": "classic",

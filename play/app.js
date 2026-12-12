@@ -70,6 +70,12 @@
     peanuts:    { e: '🥜', n: 'Peanuts',       hunger: 28, fun: 6, hint: 'acorn gold' },
     icecubes:   { e: '🧊', n: 'Ice cubes',     hunger: 14, fun: 8, hint: 'aurora', msg: 'Crunch! ❄️' },
     cupcake:    { e: '🧁', n: 'Cupcake',       hunger: 22, fun: 9, hint: 'candy cane' },
+    truffle:    { e: '🥦', n: 'Broccoli',      hunger: 26, fun: 5, hint: 'mud puddle' },
+    birdseed:   { e: '🍚', n: 'Rice',          hunger: 26, fun: 5, hint: 'songbird' },
+    bambooshoot:{ e: '🥗', n: 'Salad',         hunger: 26, fun: 6, hint: 'autumn leaf' },
+    lilypad:    { e: '🫒', n: 'Olives',        hunger: 24, fun: 6, hint: 'river bloom' },
+    starlightoats: { e: '🥣', n: 'Starlight oats', hunger: 30, fun: 7, hint: 'star wing' },
+    dewdrop:    { e: '💧', n: 'Dewdrops',      hunger: 14, fun: 8, hint: 'glow cap' },
     hay:        { e: '🥖', n: 'Oat bread',     hunger: 30, fun: 5, hint: 'carousel' },
     clovers:    { e: '🥒', n: 'Cucumber',      hunger: 24, fun: 5, hint: 'gem shell' },
     steak:      { e: '🥩', n: 'Steak',         hunger: 36, fun: 6, hint: 'sun king' },
@@ -138,6 +144,7 @@
     seaturtle: 'beach', axolotl: 'beach', nessie: 'beach', sasquatch: 'woods', phoenix: 'sky',
     bookworm: 'sunroom', hedgehog: 'woods', batling: 'night', pumpkit: 'night', turkeychick: 'backyard', redsquirrel: 'woods',
     polarbear: 'snow', gingerpup: 'cozy', unicorn: 'sky',
+    minipig: 'backyard', canary: 'sunroom', redpanda: 'bamboo', hippo: 'beach', pegasus: 'sky', mushling: 'forest',
     pony: 'backyard', tortoise: 'garden', lioncub: 'sunroom', elephant: 'backyard', kirin: 'forest', moonjelly: 'night',
     hamster: 'hutch', parrot: 'garden', goldfish: 'beach', fox: 'woods', koala: 'woods', otter: 'beach', sloth: 'woods',
     griffin: 'sky', kitsune: 'night', arctichare: 'snow', frostsprite: 'snow', honeybear: 'woods', lovebug: 'garden', luckycat: 'cozy', cloversnail: 'garden',
@@ -238,6 +245,8 @@
     bumblebee: ['buzz', 'sip'], butterfly: ['flutter', 'sip'], seaturtle: ['paddle', 'nap'], axolotl: ['grin', 'paddle'], nessie: ['splash', 'paddle'], phoenix: ['firebreath', 'flutter'],
     bookworm: ['read', 'crawl'], hedgehog: ['curl', 'sniff'], batling: ['flutter', 'nap'], pumpkit: ['pounce', 'glow'],
     unicorn: ['prance', 'fairydust'],
+    minipig: ['dig', 'roll'], canary: ['sing', 'flutter'], redpanda: ['bamboo', 'roll'], hippo: ['splash', 'nap'],
+    pegasus: ['prance', 'flutter'], mushling: ['glow', 'twirl'],
     pony: ['prance', 'nibble'], tortoise: ['nap', 'crawl'], lioncub: ['pounce', 'stomp'], elephant: ['splash', 'stomp'],
     kirin: ['prance', 'glow'], moonjelly: ['drift', 'glow'],
     hamster: ['popcorn', 'nibble'], parrot: ['sing', 'flutter'], goldfish: ['drift', 'splash'], fox: ['pounce', 'tailchase'],
@@ -248,7 +257,7 @@
     raccoon: ['sneak', 'dig'], chipmunk: ['nibble', 'dig'], ghostpup: ['hide', 'glow'], cornlet: ['twirl', 'popcorn'],
     harvestmouse: ['nibble', 'sniff'], moosecalf: ['stomp', 'sniff'], turkeychick: ['gobble', 'peck'], redsquirrel: ['nibble', 'dig'], polarbear: ['snowdive', 'roll'], gingerpup: ['tailchase', 'jingle'], sasquatch: ['sneak', 'stomp'],
   };
-  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling', 'frostsprite', 'dragonfly', 'parrot', 'goldfish', 'griffin', 'moonjelly']);
+  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling', 'frostsprite', 'dragonfly', 'parrot', 'goldfish', 'griffin', 'moonjelly', 'canary', 'pegasus']);
 
   // little pixel effects drawn on top of an activity (t: 0..1 through the activity, x/y: sprite's top-left)
   function drawFx(c, kind, t, x, y, now) {
