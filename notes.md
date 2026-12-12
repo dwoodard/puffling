@@ -60,7 +60,7 @@ Every season below has art and releases **automatically** at local midnight on i
 - [ ] Decide whether the season pass (consumable) should instead be a non-consumable per season (Apple sometimes prefers that). See Purchases.
 - [ ] **By summer 2028:** decide on a year 3 (new pets) or let years 1–2 repeat. A third year means adding a third list to each season's `years` in `seasons.json` and drawing ~20 pets.
 - [ ] Know the limit: seasons follow the **phone's clock**, so a kid who changes the date can open a season early. That's acceptable offline; a server check would be needed to stop it.
-- [ ] Optional touch-ups in the editor: Pony and Kirin heads, Koala, Fawn and Moose Calf are a bit generic.
+- [ ] Optional touch-ups in the editor: Pony and Kirin heads, Koala, Fawn and Moose Calf are a bit generic. The secret pets' teen frames were made by shrinking their grown-up art; hand-drawn teen art would look even better.
 
 ---
 
@@ -210,7 +210,7 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 
 ## 🤫 Sam and Larry (added December 12, 2026)
 
-- [x] Sam is a secret pet from your sprite sheets (silver, frost and lilac coats). Teen uses his grown-up frames (like John). When bored, he blinks around the room: he fades out and pops up somewhere new each time the animation loops (from your `teleport.js` rules). His extra "bored" rows sit at the bottom of his sheets (`species.anims` in pets.json), and the pet editor now keeps those rows.
+- [x] Sam is a secret pet from your sprite sheets (silver, frost and lilac coats). Teen frames are made from his grown-up frames, about 85% the size (`tools/make_teen.py`; John and Larry too). When bored, he blinks around the room: he fades out and pops up somewhere new each time the animation loops (from your `teleport.js` rules). His extra "bored" rows sit at the bottom of his sheets (`species.anims` in pets.json), and the pet editor now keeps those rows.
 - [ ] I picked Frosty tea as his favorite food and the Night garden as his home (so he dislikes bright rooms). Change them in the pet editor if you have something else in mind.
 - [x] Larry, the moonlight dancer (moonlight, sage and orchid coats): favorite food is a new 🌝 Moon pie, home is the Night garden. When bored he either puts on his cool shades (his "bored" rows) or dances on his hind legs; his Play button is "🕺 Dance with Larry".
 - [x] Next secret pet from the same kind of package: `python3 tools/import_secret.py <folder> <key> "<Name>" --food <food> --home <room>` converts the sheets and adds it to pets.json.

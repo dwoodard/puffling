@@ -40,4 +40,4 @@ if has_bored: sp['anims'] = {k: {'row': row, 'frames': 4, 'fps': SA[sn]['fps'], 
 if o.play_label: sp['play'] = {'label': o.play_label, 'msg': o.play_msg or ''}
 atlas['species'][o.key] = sp
 json.dump(atlas, open(os.path.join(root, 'pets.json'), 'w'), indent=1, ensure_ascii=False)
-print(f'added {o.name} ({len(coats)} coats){" with bored rows" if has_bored else ""}')
+print(f'added {o.name} ({len(coats)} coats){" with bored rows" if has_bored else ""}; now run: python3 tools/make_teen.py {o.key}')
