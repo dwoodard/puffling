@@ -42,11 +42,15 @@ if ($action === 'issue') {
   $old = preg_replace('/[^A-Za-z0-9]/', '', (string)($in['fid'] ?? ''));
   if (!$fid && $old) {                 // same family, new store id (reinstalled, restored purchases): keep the family's codes
     $q = $db->prepare('SELECT fid FROM families WHERE fid = ?'); $q->execute([$old]);
-    if ($q->fetchColumn()) { $db->prepare('UPDATE families SET user = ?, at = ? WHERE fid = ?')->execute([$user, time(), $old]); $fid = $old; }
+    if ($q->fetchColumn()) { $db->prepare('UPDATE families SET user = ?, owner = ?, at = ? WHERE fid = ?')->execute([$user, $device, time(), $old]); $fid = $old; }
   }
-  if (!$fid) { $fid = 's' . substr(bin2hex(random_bytes(6)), 0, 10); $db->prepare('INSERT INTO families (fid, user, at) VALUES (?, ?, ?)')->execute([$fid, $user, time()]); }
+  if (!$fid) { $fid = 's' . substr(bin2hex(random_bytes(6)), 0, 10); $db->prepare('INSERT INTO families (fid, user, owner, at) VALUES (?, ?, ?, ?)')->execute([$fid, $user, $device, time()]); }
+  else $db->prepare('UPDATE families SET owner = ? WHERE fid = ?')->execute([$device, $fid]);   // the buyer's device manages the family
   if (revoked($fid)) out(['ok' => false, 'error' => 'revoked'], 403);
-  $seat = claim_seat($fid, FAMILY_SEATS, $device, 0);
+  // the buyer's new phone: free their old phone's code so the family doesn't lose a spot
+  $q = $db->prepare('SELECT seat FROM seats WHERE fid = ? AND device = ?'); $q->execute([$fid, $device]);
+  if ($q->fetchColumn() === false && !empty($in['replace'])) $db->prepare('DELETE FROM seats WHERE fid = ? AND seat = 1')->execute([$fid]);
+  $seat = claim_seat($fid, FAMILY_SEATS, $device, 0, $in['kind'] ?? 'Device');
   out(['ok' => true, 'code' => family_code($fid, $until), 'seat' => $seat['ok'] ? $seat['seat'] : 0]);
 }
 if ($action === 'renew') {

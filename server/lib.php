@@ -22,8 +22,10 @@ function db() {
   if ($db) return $db;
   $db = new PDO('sqlite:' . (getenv('PUFFLING_CLAIM_DB') ?: dirname(__DIR__) . '/puffling-claims.sqlite'));
   $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-  $db->exec('CREATE TABLE IF NOT EXISTS seats (fid TEXT NOT NULL, seat INTEGER NOT NULL, device TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (fid, seat))');
-  $db->exec('CREATE TABLE IF NOT EXISTS families (fid TEXT PRIMARY KEY, user TEXT NOT NULL, at INTEGER NOT NULL)');
+  // seats: which device uses each family code. kind = "iPhone", "Android tablet"…; name = a label the parent gives it.
+  $db->exec('CREATE TABLE IF NOT EXISTS seats (fid TEXT NOT NULL, seat INTEGER NOT NULL, device TEXT NOT NULL, kind TEXT, name TEXT, at INTEGER NOT NULL, seen INTEGER, PRIMARY KEY (fid, seat))');
+  // families: owner = the parent's device (manages the family); user = RevenueCat app user id for store memberships.
+  $db->exec('CREATE TABLE IF NOT EXISTS families (fid TEXT PRIMARY KEY, user TEXT, owner TEXT, at INTEGER NOT NULL)');
   return $db;
 }
 
@@ -71,14 +73,19 @@ function revoked($id) {
   return in_array($id, $j ? (json_decode($j, true)['ids'] ?? []) : [], true);
 }
 
+function clean_kind($k) { $k = trim(preg_replace('/[^A-Za-z0-9 ]/', '', (string)$k)); return $k === '' ? 'Device' : substr($k, 0, 20); }
+function clean_name($n) { return trim(mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', (string)$n), 0, 24)); }
+function family_row($fid) { $q = db()->prepare('SELECT * FROM families WHERE fid = ?'); $q->execute([$fid]); return $q->fetch(PDO::FETCH_ASSOC) ?: null; }
 // A seat for this device: the one it already has, the one asked for, or the first free one.
-function claim_seat($fid, $seats, $device, $want) {
+// The first device to join a family (or the store buyer's device) becomes the parent's device that manages it.
+function claim_seat($fid, $seats, $device, $want, $kind = 'Device') {
   $db = db();
   $db->exec('BEGIN IMMEDIATE');
+  if (!family_row($fid)) $db->prepare('INSERT INTO families (fid, user, owner, at) VALUES (?, NULL, ?, ?)')->execute([$fid, $device, time()]);
   $q = $db->prepare('SELECT seat, device FROM seats WHERE fid = ?'); $q->execute([$fid]);
   $taken = $q->fetchAll(PDO::FETCH_KEY_PAIR);
   $mine = array_search($device, $taken, true);
-  if ($mine !== false) { $db->exec('COMMIT'); return ['ok' => true, 'seat' => (int)$mine]; }
+  if ($mine !== false) { $db->prepare('UPDATE seats SET seen = ? WHERE fid = ? AND seat = ?')->execute([time(), $fid, $mine]); $db->exec('COMMIT'); return ['ok' => true, 'seat' => (int)$mine]; }
   if ($want) {
     if ($want < 1 || $want > $seats) { $db->exec('ROLLBACK'); return ['ok' => false, 'error' => 'bad']; }
     if (isset($taken[$want])) { $db->exec('ROLLBACK'); return ['ok' => false, 'error' => 'used']; }
@@ -86,9 +93,13 @@ function claim_seat($fid, $seats, $device, $want) {
     for ($want = 1; $want <= $seats && isset($taken[$want]); $want++);
     if ($want > $seats) { $db->exec('ROLLBACK'); return ['ok' => false, 'error' => 'full']; }
   }
-  $db->prepare('INSERT INTO seats (fid, seat, device, at) VALUES (?, ?, ?, ?)')->execute([$fid, $want, $device, time()]);
+  $db->prepare('INSERT INTO seats (fid, seat, device, kind, at, seen) VALUES (?, ?, ?, ?, ?, ?)')->execute([$fid, $want, $device, clean_kind($kind), time(), time()]);
   $db->exec('COMMIT');
   return ['ok' => true, 'seat' => $want];
+}
+function seat_list($fid) {
+  $q = db()->prepare('SELECT seat, device, kind, name, at, seen FROM seats WHERE fid = ? ORDER BY seat'); $q->execute([$fid]);
+  return $q->fetchAll(PDO::FETCH_ASSOC);
 }
 function used_seats($fid) {
   $q = db()->prepare('SELECT seat FROM seats WHERE fid = ? ORDER BY seat'); $q->execute([$fid]);

@@ -112,7 +112,7 @@
     const fam = familySeats(entry.code);
     if (fam) {
       out.insertAdjacentHTML('beforeend', `<h3>Family codes (one per family member)</h3>
-        <p class="muted">Each code works on one phone or tablet (with the family code server; see server/README.md). Give one to each family member, or give them all to the parent: their Memberships screen can show the rest.</p>
+        <p class="muted">Each code works on one device (with the family code server; see server/README.md). Usually you only need to give the parent code 1: the first device to use any of these codes becomes the parent's device, and its ⚙️ Settings → Family devices screen shows the rest, who's connected, and lets them remove devices.</p>
         <div class="seats">${fam.map((s, i) => `<div class="seat-card"><strong>Code ${i + 1}</strong><canvas data-seatqr="${i}"></canvas><button class="btn" data-seatcp="${i}">📋 Copy</button></div>`).join('')}</div>
         <button class="btn" id="printSeats">🖨️ Print the family codes</button>`);
       out.querySelectorAll('[data-seatqr]').forEach((cv) => drawQr(cv, linkFor(fam[+cv.dataset.seatqr])));

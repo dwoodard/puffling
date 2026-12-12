@@ -1655,6 +1655,7 @@
     const speeds = [1, 60, 600, 3600];
     openSheet('Settings', `
       <button class="btn" id="toMembers">👪 Memberships, packs and codes</button>
+      ${familyOn() && isPlan('family') && ((state.plans.family && state.plans.family.code) || storeFamily()) ? '<button class="btn" id="toFamily">👨‍👩‍👧‍👦 Family devices</button>' : ''}
       ${classroomSettings()}
       ${phoneSettings()}
       ${adProvider() ? `<h3>Reward videos</h3><p class="small">Optional short videos after the computer job, for extra coins. Currently <strong>${state.adsOk ? 'allowed' : 'off'}</strong>.${isMember() ? ' Members never see them.' : ''}</p>
@@ -1670,6 +1671,7 @@
       <h3>Start over</h3>
       <button class="btn danger" id="reset">Empty the house and start over</button>`, (b) => {
       b.querySelector('#toMembers').onclick = () => gate(openMemberships);
+      const tf = b.querySelector('#toFamily'); if (tf) tf.onclick = () => gate(openFamily);
       bindPhoneSettings(b);
       const at = b.querySelector('#adsToggle');
       if (at) at.onclick = () => (state.adsOk ? (state.adsOk = false, save(), toast('Reward videos are off'), openSettings()) : askAds(() => { toast('Reward videos allowed'); }));
@@ -2016,7 +2018,7 @@
   async function claimSeat(code, seat) {
     if (!serverUrl('claim.php')) return { ok: true, seat: seat || 1 };
     try {
-      const r = await fetch(serverUrl('claim.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, seat: seat || null, device: deviceId() }) });
+      const r = await fetch(serverUrl('claim.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, seat: seat || null, device: deviceId(), kind: deviceKind() }) });
       const j = await r.json();
       if (j.ok) return { ok: true, seat: j.seat };
       return { ok: false, msg: j.error === 'used' ? 'That family code was already used on another phone. Ask for one of the other codes.'
@@ -2024,10 +2026,7 @@
         : j.error === 'revoked' ? 'This code is no longer active.' : "That code didn't work." };
     } catch { return { ok: false, msg: 'Connect to the internet to add this phone to the family membership, then try again.' }; }
   }
-  async function seatStatus(code) {
-    if (!serverUrl('claim.php')) return null;
-    try { const j = await (await fetch(serverUrl('claim.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, status: true }) })).json(); return j.ok ? j.used : null; } catch { return null; }
-  }
+
   async function redeem(raw) {
     const c = await verifyCode(raw);
     if (!c || !c.id || !c.k) return toast("That code didn't work. Make sure the whole code was copied.", 3500);
@@ -2275,7 +2274,7 @@
     openSheet('Memberships and packs', `
       <p class="small">Puffling is free to play: every regular pet, coat, room and playdate, plus one free seasonal egg each season. These add extras and help us keep making new pets. There are no ads, except optional short reward videos that a grown-up can allow; members never see them.</p>
       ${plans}
-      ${familyShareHtml(ios)}
+      ${familyShareHtml()}
       <h3>Packs (buy once, keep forever)</h3>${packs}
       ${legal || `<p class="small">${NATIVE ? 'In-app buying is coming soon.' : 'Buying in the game is coming with the App Store and Google Play versions.'} Have a gift code? Redeem it here.</p>`}
       <h3>Redeem a code</h3>
@@ -2288,60 +2287,51 @@
       bindFamilyShare(b);
     });
   }
-  async function showSeatCode(n) {
-    const pl = state.plans.family, link = `${shareBase()}#redeem=${pl.code}.s${n}`;
-    try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
-    const { size, paint } = qrFor(link);
-    openSheet(`Family code ${n}`, `<p class="small center">Scan this on the family member's phone or tablet (🪙 coins → 👪 Memberships, packs and codes → 📷 Scan). It works on one device only.</p>
-      <div class="qr-wrap"><canvas id="seatQr" width="${size}" height="${size}" aria-label="Family code ${n}"></canvas></div>
-      <div class="seg"><button class="btn" id="seatCopy">📋 Copy link</button><button class="btn" id="seatBack">← Back</button></div>`, (b) => {
-      paint(b.querySelector('#seatQr'));
-      b.querySelector('#seatCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Copied! Send it to just one family member.'); } catch { openSheet('Family code', `<textarea class="field" readonly>${esc(link)}</textarea>`); } };
-      b.querySelector('#seatBack').onclick = openMemberships;
-    });
+  // ---------- the family (needs the code server) ----------
+  // A family membership works on up to 6 devices. The parent's device (the one that bought it, or the first to join)
+  // gets a Family screen: each code, the device using it, when it joined and was last seen, a name, and Remove.
+  const familyOn = () => !!CFG0.codeServer;
+  const storeFamily = () => !!(state.storePlans && state.storePlans.family > Date.now());
+  function deviceKind() {
+    const ua = navigator.userAgent;
+    if (/iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iPad';
+    if (/iPhone|iPod/.test(ua)) return 'iPhone';
+    if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android phone' : 'Android tablet';
+    return 'Computer';
   }
-  // A family membership works on up to 6 family phones and tablets.
-  function familyShareHtml(ios) {
-    if (!isPlan('family')) return '';
-    const pl = state.plans.family, seats = (pl && pl.seats) || FAMILY_SEATS;
-    if (pl && pl.code && pl.until > Date.now() && pl.seats) {
-      const rows = Array.from({ length: pl.seats }, (_, i) => i + 1).map((n) => `<div class="row seat"><strong>Family code ${n}</strong><span class="grow sub" data-seatstate="${n}">${n === pl.seat ? '📱 This phone' : ''}</span>
-        ${n === pl.seat ? '' : `<button class="btn" data-seat="${n}">Show code</button>`}</div>`).join('');
-      return `<div class="plan"><div class="plan-h"><strong>👨‍👩‍👧‍👦 Share with your family</strong></div>
-        <p class="small">Your membership comes with ${pl.seats} codes, one for each family member. Each code works on one phone or tablet. On their device: open Puffling, tap the 🪙 coins, then 👪 Memberships, packs and codes → 📷 Scan.</p>
-        ${rows}</div>`;
-    }
-    if (pl && pl.code && pl.until > Date.now()) {
-      return `<div class="plan"><div class="plan-h"><strong>👨‍👩‍👧‍👦 Share with your family</strong></div>
-        <p class="small">Up to ${seats} family members can use this membership on their own phones and tablets. On their device: open Puffling, tap the 🪙 coins, then 👪 Memberships, packs and codes → 📷 Scan, and scan this code. (Or copy it and send it to them.)</p>
-        <div class="qr-wrap"><canvas id="famQr" width="64" height="64" aria-label="Family membership code"></canvas></div>
-        <button class="btn" id="famCopy">📋 Copy the family code</button></div>`;
-    }
-    if (state.storePlans && state.storePlans.family > Date.now()) {
-      const canIssue = serverUrl('family.php') && RC();
-      return `<div class="plan"><div class="plan-h"><strong>👨‍👩‍👧‍👦 Share with your family</strong></div>
-        <p class="small">${ios ? `Everyone in your Apple family gets this membership automatically: on their iPhone or iPad, open Puffling and tap ↩️ Restore purchases. ` : ''}Your membership also comes with ${FAMILY_SEATS} family codes, one for each family member's phone or tablet (iPhone or Android).</p>
-        ${canIssue ? '<button class="btn primary" id="famIssue">👨‍👩‍👧‍👦 Get our family codes</button>'
-          : `<p class="small">${CFG0.supportEmail ? `Email <a href="mailto:${esc(CFG0.supportEmail)}">${esc(CFG0.supportEmail)}</a> and we'll send your family codes.` : "Contact us and we'll send your family codes."}</p>`}</div>`;
-    }
-    return '';
+  async function famCall(body) {
+    const pl = state.plans.family;
+    try {
+      return await (await fetch(serverUrl('claim.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ code: pl.code, device: deviceId() }, body)) })).json();
+    } catch { return null; }
   }
-  // A membership bought in the store has no code: the code server checks the purchase with RevenueCat and makes one.
+  // In Memberships: a short summary and the way in. Nothing at all until the server is set up.
+  function familyShareHtml() {
+    if (!familyOn() || !isPlan('family')) return '';
+    const pl = state.plans.family;
+    if (!(pl && pl.code) && !storeFamily()) return '';
+    return `<div class="plan"><div class="plan-h"><strong>👨‍👩‍👧‍👦 Family</strong></div>
+      <p class="small">Your membership works on up to ${FAMILY_SEATS} family devices, iPhone or Android. See who's connected and add or remove devices.</p>
+      <button class="btn primary" id="famOpen">👨‍👩‍👧‍👦 Manage family</button></div>`;
+  }
+  function bindFamilyShare(b) { const o = b.querySelector('#famOpen'); if (o) o.onclick = () => openFamily(); }
+  // A membership bought in the store has no code yet: the server checks the purchase with RevenueCat and makes the family.
   async function requestFamilyCodes() {
     const url = serverUrl('family.php');
     let user = '';
     try { user = (await RC().getAppUserID()).appUserID; } catch { /* store not ready */ }
-    if (!url || !user) return toast("Couldn't reach the store. Try again in a moment.", 3500);
-    toast('Getting your family codes…', 4000);
+    if (!url || !user) return false;
     try {
-      const j = await (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'issue', user, device: deviceId(), fid: (state.plans.family || {}).id || '' }) })).json();
+      const old = (state.plans.family || {}).id || '';
+      const j = await (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'issue', user, device: deviceId(), kind: deviceKind(), fid: old, replace: !!old }) })).json();
       const c = j.ok && await verifyCode(j.code);
-      if (!c || c.p !== 'family') return toast(j.error === 'ended' ? "The store says this membership isn't active. Try ↩️ Restore purchases." : "Couldn't get the family codes. Try again later.", 4500);
-      state.plans.family = { until: c.u, id: c.id, code: j.code, seats: c.m || FAMILY_SEATS, seat: j.seat || 1, renew: 1 };
-      save(); toast('👨‍👩‍👧‍👦 Here are your family codes!', 3000); openMemberships();
-    } catch { toast('Connect to the internet to get your family codes.', 4000); }
+      if (!c || c.p !== 'family') return false;
+      state.plans.family = { until: c.u, id: c.id, code: j.code, seats: c.m || FAMILY_SEATS, seat: j.seat || 1, renew: 1, owner: 1 };
+      save();
+      return true;
+    } catch { return false; }
   }
-  // Codes made from a store purchase end when the subscription would; every family phone renews its copy here.
+  // Codes made from a store purchase end when the subscription would; every family device renews its copy here.
   async function renewFamilyCode() {
     const pl = state.plans && state.plans.family, url = serverUrl('family.php');
     if (!pl || !pl.renew || !pl.code || !url || pl.until - Date.now() > 3 * DAY) return;
@@ -2351,29 +2341,86 @@
       if (c && c.id === pl.id && c.u > pl.until) { pl.until = c.u; pl.code = j.code; save(); syncUI(); }
     } catch { /* offline: try next time */ }
   }
-  async function bindFamilyShare(b) {
-    const fi = b.querySelector('#famIssue');
-    if (fi) fi.onclick = requestFamilyCodes;
-    const pl = state.plans.family;
-    if (!pl || !pl.code) return;
-    if (pl.seats) {
-      b.querySelectorAll('[data-seat]').forEach((el) => { el.onclick = () => showSeatCode(+el.dataset.seat); });
-      const used = await seatStatus(pl.code);
-      if (used) for (const n of used) {
-        if (n === pl.seat) continue;
-        const st = b.querySelector(`[data-seatstate="${n}"]`), bt = b.querySelector(`[data-seat="${n}"]`);
-        if (st) st.textContent = '✓ In use';
-        if (bt) bt.remove();
-      }
-      return;
+  // Each start: is this device still in the family? (The parent may have removed it.)
+  async function checkFamilySeat() {
+    const pl = state.plans && state.plans.family;
+    if (!familyOn() || !pl || !pl.code || !pl.seats || !pl.seat) return;
+    const j = await famCall({ action: 'check' });
+    if (!j) return;
+    if (j.ok) { pl.owner = j.owner ? 1 : 0; save(); return; }
+    if (j.error === 'removed') {
+      state.redeemed = (state.redeemed || []).filter((x) => x !== pl.id);    // so a new family code can be scanned later
+      delete state.plans.family; save(); syncUI();
+      toast('This device was removed from the family membership. Ask the parent for a family code to join again.', 6000);
     }
-    const cv = b.querySelector('#famQr');
-    if (!cv) return;
-    const link = `${shareBase()}#redeem=${pl.code}`;
-    b.querySelector('#famCopy').onclick = async () => {
-      try { await navigator.clipboard.writeText(link); toast('Family code copied!'); } catch { openSheet('Family code', `<textarea class="field" readonly>${esc(link)}</textarea>`); }
-    };
-    try { await loadScript('vendor/qrcode.min.js'); const { size, paint } = qrFor(link); cv.width = cv.height = size; paint(cv); } catch { cv.remove(); }
+  }
+  const when = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  function ago(t) {
+    const d = Math.floor((Date.now() - t) / DAY);
+    return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? `${d} days ago` : when(t);
+  }
+  async function openFamily() {
+    if (!familyOn()) return;
+    let pl = state.plans.family;
+    openSheet('👨‍👩‍👧‍👦 Family', '<p class="small center">Loading your family…</p>');
+    if ((!pl || !pl.code) && storeFamily()) { await requestFamilyCodes(); pl = state.plans.family; }
+    if (!pl || !pl.code) return openSheet('👨‍👩‍👧‍👦 Family', `<p class="small">This device isn't part of a family membership. ${storeFamily() ? "Couldn't reach the family server; check the internet connection and try again." : 'To join one, scan a family code from the parent’s device (🪙 coins → 👪 Memberships, packs and codes → 📷 Scan).'}</p>`);
+    const st = await famCall({ action: 'status' });
+    if (!st || !st.ok) return openSheet('👨‍👩‍👧‍👦 Family', '<p class="small">Connect to the internet to see your family.</p><button class="btn" id="famRetry">↻ Try again</button>', (b) => { b.querySelector('#famRetry').onclick = openFamily; });
+    if (!st.owner) {
+      return openSheet('👨‍👩‍👧‍👦 Family', `<p class="small">This ${esc(deviceKind())} uses family code ${pl.seat || ''} of a family membership, until ${new Date(planUntil('family')).toLocaleDateString()}. The family is managed on the parent's device.</p>`);
+    }
+    const bySeat = {};
+    for (const s of st.list) bySeat[s.seat] = s;
+    const rows = Array.from({ length: st.seats }, (_, i) => i + 1).map((n) => {
+      const s = bySeat[n];
+      if (!s) return `<div class="row fam"><span class="fam-n">${n}</span><div class="grow"><strong>Not used yet</strong><div class="sub">Family code ${n}</div></div><button class="btn" data-famcode="${n}">Show code</button></div>`;
+      const label = s.name || s.kind;
+      return `<div class="row fam"><span class="fam-n on">${n}</span><div class="grow"><strong>${s.me ? '📱 ' : '✓ '}${esc(label)}${s.me ? ' (this device)' : ''}</strong>
+        <div class="sub">${s.name ? `${esc(s.kind)} · ` : ''}joined ${esc(when(s.at))} · last seen ${esc(ago(s.seen))}</div></div>
+        <div class="fam-act"><button class="btn" data-famname="${n}" aria-label="Name this device">✏️</button>${s.me ? '' : `<button class="btn" data-famdel="${n}" aria-label="Remove this device">🚫</button>`}</div></div>`;
+    }).join('');
+    const used = st.list.length;
+    openSheet('👨‍👩‍👧‍👦 Family', `
+      <p class="small">${used} of ${st.seats} family devices connected. Membership until ${new Date(planUntil('family')).toLocaleDateString()}${storeFamily() || pl.renew ? ' (renews with your subscription)' : ''}. Each code works on one device: tap “Show code”, then scan it on that device (🪙 coins → 👪 Memberships, packs and codes → 📷 Scan).</p>
+      ${rows}
+      <button class="btn" id="famRefresh">↻ Refresh</button>`, (b) => {
+      b.querySelectorAll('[data-famcode]').forEach((el) => { el.onclick = () => showSeatCode(+el.dataset.famcode); });
+      b.querySelectorAll('[data-famname]').forEach((el) => { el.onclick = () => nameDevice(+el.dataset.famname, bySeat[+el.dataset.famname]); });
+      b.querySelectorAll('[data-famdel]').forEach((el) => { el.onclick = () => removeDevice(+el.dataset.famdel, bySeat[+el.dataset.famdel]); });
+      b.querySelector('#famRefresh').onclick = openFamily;
+    });
+  }
+  function nameDevice(n, s) {
+    openSheet('Name this device', `<p class="small">A name helps you tell family devices apart, like “Grandma's iPad”.</p>
+      <input class="field" id="famName" maxlength="24" value="${esc(s.name || '')}" placeholder="${esc(s.kind)}" autocomplete="off">
+      <div class="seg"><button class="btn primary" id="famSave">Save</button><button class="btn" id="famBack">← Back</button></div>`, (b) => {
+      b.querySelector('#famSave').onclick = async () => { await famCall({ action: 'rename', seat: n, name: b.querySelector('#famName').value.trim() }); openFamily(); };
+      b.querySelector('#famBack').onclick = openFamily;
+    });
+  }
+  function removeDevice(n, s) {
+    openSheet('Remove this device?', `<p class="small"><strong>${esc(s.name || s.kind)}</strong> (family code ${n}) will lose the family membership the next time it opens Puffling with internet. Its pets stay. Family code ${n} becomes free for another device.</p>
+      <div class="seg"><button class="btn primary" id="famDel">🚫 Remove</button><button class="btn" id="famBack">Cancel</button></div>`, (b) => {
+      b.querySelector('#famDel').onclick = async () => {
+        const j = await famCall({ action: 'remove', seat: n });
+        toast(j && j.ok ? 'Removed. That family code is free again.' : "Couldn't remove it. Check the internet connection.", 3500);
+        openFamily();
+      };
+      b.querySelector('#famBack').onclick = openFamily;
+    });
+  }
+  async function showSeatCode(n) {
+    const pl = state.plans.family, link = `${shareBase()}#redeem=${pl.code}.s${n}`;
+    try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
+    const { size, paint } = qrFor(link);
+    openSheet(`Family code ${n}`, `<p class="small center">On the family member's phone or tablet, open Puffling, tap 🪙 coins → 👪 Memberships, packs and codes → 📷 Scan, and scan this. It works on one device.</p>
+      <div class="qr-wrap"><canvas id="seatQr" width="${size}" height="${size}" aria-label="Family code ${n}"></canvas></div>
+      <div class="seg"><button class="btn" id="seatCopy">📋 Copy link</button><button class="btn" id="seatBack">← Family</button></div>`, (b) => {
+      paint(b.querySelector('#seatQr'));
+      b.querySelector('#seatCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Copied! Send it to one family member.'); } catch { openSheet('Family code', `<textarea class="field" readonly>${esc(link)}</textarea>`); } };
+      b.querySelector('#seatBack').onclick = openFamily;
+    });
   }
 
   // ---------- classroom mode ----------
@@ -3580,7 +3627,7 @@
     if (state.speed !== 1 && !isOwner()) state.speed = 1;   // fast-forward is for owners testing, not for play
     loadRevoked();
     setTimeout(refetchChars, 2500);
-    setTimeout(renewFamilyCode, 4000);
+    setTimeout(() => { renewFamilyCode().then(checkFamilySeat); }, 4000);
     state.pets.forEach((q) => sheet(petFile(q)));
     if (state.pet) sheet(petFile(state.pet));
     readFriendLink();

@@ -247,3 +247,10 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 @keyframes fall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(520px) rotate(320deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cert.fresh, .cert.fresh *, .confetti i { animation: none !important; } .confetti { display: none; } }
 .pick-pet { width: 100%; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+
+/* family devices */
+.row.fam { gap: 10px; }
+.fam-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--line); color: var(--muted); flex: none; }
+.fam-n.on { background: var(--good, #7cc9a6); color: #fff; }
+.fam-act { display: flex; gap: 6px; }
+.fam-act .btn { padding: 8px 10px; }

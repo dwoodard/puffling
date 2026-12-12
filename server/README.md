@@ -2,10 +2,10 @@
 
 A family membership comes with **6 family codes**, one per family member's phone or tablet. This small server does two jobs:
 
-1. **One device per code** (`claim.php`). Codes are checked inside the game without the internet, so on its own the game can't tell whether a code was already used on someone else's phone. The server can.
+1. **One device per code, and the parent's Family devices screen** (`claim.php`). Codes are checked inside the game without the internet, so on its own the game can't tell whether a code was already used on someone else's phone. The server can. It also tells the parent's device which devices use which code (kind of device, a name the parent gives it, joined and last seen) and lets the parent remove one. The parent's device is the store buyer's, or the first device to use an admin-made family code.
 2. **Codes for memberships bought in the App Store or Google Play** (`family.php`). A store purchase doesn't come with a code. The server checks the purchase with RevenueCat and makes the family's 6 codes, ending when the subscription does. Every family phone renews its copy automatically while the subscription keeps renewing. This covers iPhone families who don't use Apple Family Sharing, and Android, where Google Play can't share in-app purchases at all.
 
-**What it stores:** the family code's id, the seat number (1 to 6), a random id the app makes up for each device, the time, and (for store memberships) the RevenueCat app user id, which is an anonymous id, not a name or email. Nothing about the child.
+**What it stores:** the family code's id, the seat number (1 to 6), a random id the app makes up for each device, the kind of device and the parent's name for it, when it joined and was last seen, and (for store memberships) the RevenueCat app user id, which is an anonymous id, not a name or email. Nothing about the child.
 
 ## Put it on Laravel Forge
 
@@ -18,7 +18,7 @@ A family membership comes with **6 family codes**, one per family member's phone
    - `PUFFLING_FAMILY_ENTITLEMENT` (optional): the RevenueCat entitlement id, if it isn't `family`.
 4. In `play/config.js`, set `codeServer: 'https://codes.zibblezabble.com/'`, commit, and rebuild the apps.
 
-If `codeServer` is empty, family codes still work but aren't limited to one device each, and store buyers see a "contact us for your family codes" note instead of a button.
+If `codeServer` is empty, the app shows nothing about family sharing. (Admin-made family codes still unlock the membership, without the one-device limit.)
 
 ## Check it
 

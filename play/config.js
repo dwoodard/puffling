@@ -42,7 +42,7 @@ window.PUFFLING_CONFIG = {
   plans: {
     family: {
       n: 'Family membership', e: '🏡', price: '$2.99 a month or $24.99 a year',
-      perks: ['Every seasonal egg, every season', '6 family codes: one for each family member\'s phone or tablet', '2 extra rooms (6 in all; room packs go up to 8)', 'Members-only furniture: canopy bed and castle playhouse', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
+      perks: ['Every seasonal egg, every season', 'Works on up to 6 family devices, iPhone or Android', '2 extra rooms (6 in all; room packs go up to 8)', 'Members-only furniture: canopy bed and castle playhouse', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
     },
     classroom: {
       n: 'Classroom membership', e: '🍎', price: '$39 a year per classroom',
