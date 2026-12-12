@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Make your own pet · Puffling</title>
+<meta name="description" content="Draw your own pixel pet, watch it come to life, and get a code to hatch it in Puffling.">
+<meta name="theme-color" content="#ffe9dc">
+<link rel="icon" href="play/icons/icon-192.png">
+<link rel="apple-touch-icon" href="play/icons/apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #fff4ec; --card: #ffffff; --ink: #42263a; --muted: #8a7280; --line: #f0dfd2; --accent: #ff8f6b;
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 14px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  header a { color: inherit; font-weight: 800; text-decoration: none; }
+  h1 { font-size: 26px; margin: 6px 0 2px; }
+  .lead { color: var(--muted); margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 4px 2px 8px; }
+  #board { width: 100%; aspect-ratio: 1; display: block; border-radius: 12px; touch-action: none; cursor: crosshair; image-rendering: pixelated;
+    background: repeating-conic-gradient(#f6eee8 0 25%, #fffaf6 0 50%) 0 0 / 6.25% 6.25%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .tools, .pal, .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  button, select, input { font: inherit; }
+  .tool, .seg button { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 12px; padding: 9px 11px; font-weight: 700; cursor: pointer; }
+  .tool.on, .seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sw { width: 38px; height: 38px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+  .sw.on { box-shadow: 0 0 0 3px var(--ink); }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  label { font-weight: 700; font-size: 14px; display: block; margin: 10px 2px 4px; }
+  .field { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; color: var(--ink); }
+  #preview { width: 160px; height: 160px; image-rendering: pixelated; display: block; margin: 4px auto; border-radius: 16px; background: #fbe6d6; }
+  .coats { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .coats canvas { width: 52px; height: 52px; image-rendering: pixelated; background: #fff7f0; border-radius: 10px; border: 1px solid var(--line); }
+  .coats div { text-align: center; font-size: 11px; color: var(--muted); }
+  .primary { background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 14px 20px; font-weight: 800; font-size: 17px; width: 100%; cursor: pointer; margin-top: 12px; box-shadow: 0 3px 0 #e2714f; }
+  .small { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  #out[hidden] { display: none; }
+  #out .codebox { font-family: ui-monospace, Menlo, monospace; font-size: 11px; word-break: break-all; background: #fff7f0; border: 1px solid var(--line); border-radius: 12px; padding: 8px; max-height: 90px; overflow: auto; }
+  #qr { width: 220px; max-width: 70%; display: block; margin: 10px auto; image-rendering: pixelated; }
+  .center { text-align: center; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .btnrow a, .btnrow button { flex: 1; text-align: center; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a href="./">🐣 Puffling</a><a href="play/">▶ Play</a></header>
+  <h1>🎨 Make your own pet</h1>
+  <p class="lead">Draw your pet, watch it come to life, then get a code to hatch it in Puffling. Your drawing stays on this device: nothing is uploaded.</p>
+  <div class="grid">
+    <section class="card">
+      <h2>Draw</h2>
+      <canvas id="board" width="512" height="512" aria-label="Drawing board, 32 by 32 squares"></canvas>
+      <div class="tools">
+        <button class="tool on" data-tool="draw">✏️ Draw</button>
+        <button class="tool" data-tool="erase">🧽 Erase</button>
+        <button class="tool" data-tool="fill">🪣 Fill</button>
+        <button class="tool on" id="mirror">🪞 Mirror</button>
+        <button class="tool" id="undo">↩️ Undo</button>
+        <button class="tool" id="clear">🗑️ Clear</button>
+      </div>
+      <div class="pal" id="pal"></div>
+      <div class="row"><label for="pick" style="margin:0">Change this color:</label><input type="color" id="pick" value="#42263a"></div>
+      <div class="seg" id="starts"><span class="small" style="align-self:center">Start from:</span>
+        <button data-start="blob">🫧 Round</button><button data-start="ears">🐱 Pointy ears</button><button data-start="bird">🐦 Bird</button><button data-start="bunny">🐰 Long ears</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Your pet</h2>
+      <canvas id="preview" width="32" height="32" aria-label="Your pet, moving"></canvas>
+      <div class="seg" id="stages"><button data-stage="baby">Baby</button><button data-stage="teen">Teen</button><button data-stage="adult" class="on">Grown-up</button></div>
+      <div class="seg" id="moves"><button data-move="idle" class="on">😊 Hi</button><button data-move="happy">🎉 Happy</button><button data-move="eat">🍪 Eat</button><button data-move="sleep">😴 Sleep</button><button data-move="trick_roll">🌀 Roll</button><button data-move="bath">🛁 Bath</button><button data-move="egg">🥚 Egg</button></div>
+      <p class="small center" style="margin:10px 0 2px">Coats you might find when it grows up:</p>
+      <div class="coats" id="coats"></div>
+      <label for="name">What kind of pet is it?</label>
+      <input class="field" id="name" maxlength="20" placeholder="Bubble Bun" autocomplete="off">
+      <label for="food">Favorite food</label>
+      <select class="field" id="food"></select>
+      <label for="home">Where does it feel at home?</label>
+      <select class="field" id="home"></select>
+      <button class="primary" id="make">✨ Make my pet code</button>
+      <div id="out" hidden>
+        <canvas id="qr" aria-label="Pet code"></canvas>
+        <div class="codebox" id="codebox"></div>
+        <div class="btnrow"><button class="tool" id="copy">📋 Copy code</button><a class="tool" id="open" href="play/">🐣 Hatch it here</a></div>
+        <p class="small"><strong>In the Puffling app:</strong> tap 🏠, add a room, then <strong>🎨 Add a pet you made</strong>. Scan this code with 📷, or paste it. <strong>On this computer or phone:</strong> tap “Hatch it here”.</p>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="play/vendor/qrcode.min.js"></script>
+<script src="play/custom.js"></script>
+<script src="maker.js"></script>
+</body>
+</html>

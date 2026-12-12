@@ -109,6 +109,16 @@
         <button class="btn" id="cpCode">📋 Copy code only</button>
         <a class="btn" href="mailto:?subject=${encodeURIComponent('A Puffling gift for you')}&body=${encodeURIComponent(`Here's your Puffling gift: ${entry.what}.\n\nOpen this link on the phone where you play Puffling:\n${link}\n\nUsing the Home Screen app? Copy the link, then in Puffling go to Settings → Memberships, packs and codes, and paste it.`)}">✉️ Email it</a>
       </div>`;
+    const fam = familySeats(entry.code);
+    if (fam) {
+      out.insertAdjacentHTML('beforeend', `<h3>Family codes (one per family member)</h3>
+        <p class="muted">Each code works on one phone or tablet (with the family code server; see server/README.md). Give one to each family member, or give them all to the parent: their Memberships screen can show the rest.</p>
+        <div class="seats">${fam.map((s, i) => `<div class="seat-card"><strong>Code ${i + 1}</strong><canvas data-seatqr="${i}"></canvas><button class="btn" data-seatcp="${i}">📋 Copy</button></div>`).join('')}</div>
+        <button class="btn" id="printSeats">🖨️ Print the family codes</button>`);
+      out.querySelectorAll('[data-seatqr]').forEach((cv) => drawQr(cv, linkFor(fam[+cv.dataset.seatqr])));
+      out.querySelectorAll('[data-seatcp]').forEach((b) => { b.onclick = () => copy(linkFor(fam[+b.dataset.seatcp])); });
+      $('printSeats').onclick = () => window.print();
+    }
     const qr = window.qrcode(0, 'L'); qr.addData(link); qr.make();
     const n = qr.getModuleCount(), q = 4, size = n + q * 2, cv = $('qr'), cx = cv.getContext('2d');
     cv.width = size; cv.height = size; cx.fillStyle = '#fff'; cx.fillRect(0, 0, size, size); cx.fillStyle = '#000';
@@ -116,6 +126,18 @@
     $('cpLink').onclick = () => copy(link);
     $('cpCode').onclick = () => copy(entry.code);
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function familySeats(code) {
+    try {
+      const c = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.split('.')[0].replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((code.split('.')[0].length + 3) % 4)), (ch) => ch.charCodeAt(0))));
+      return c.k === 'plan' && c.m ? Array.from({ length: c.m }, (_, i) => `${code}.s${i + 1}`) : null;
+    } catch { return null; }
+  }
+  function drawQr(cv, text) {
+    const qr = window.qrcode(0, 'L'); qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), q = 4, size = n + q * 2, cx = cv.getContext('2d');
+    cv.width = size; cv.height = size; cx.fillStyle = '#fff'; cx.fillRect(0, 0, size, size); cx.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cx.fillRect(c + q, r + q, 1, 1);
   }
   async function copy(text) { try { await navigator.clipboard.writeText(text); flash('Copied!'); } catch { prompt('Copy this:', text); } }
   function flash(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1600); }

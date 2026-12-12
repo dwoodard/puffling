@@ -557,7 +557,14 @@
     }
     if (p.stage === 'egg') {
       p.age += dt;
-      if (p.age >= EGG_MS && !hatching.has(p.id)) startHatch(p);
+      // an egg waits until you're in its room, so nobody misses the hatching
+      if (p.age >= EGG_MS && !hatching.has(p.id)) {
+        if (canHatch(p)) startHatch(p);
+        else if (!p.ready) {
+          p.ready = true;
+          if (!isActive(p)) toast(`🥚 ${eggLabel(p)} is ready to hatch! Go to its room in the 🏠 house to watch.`, 4500);
+        }
+      }
       return;
     }
     // walk through long gaps in chunks so sleep/wake transitions happen at the right time
@@ -950,13 +957,11 @@
     note2book(p.species, p.coat);
     save(); syncUI();
   }
+  function canHatch(p) {
+    return isActive(p) && !document.hidden && sheetWrap.hidden && $('scanner').hidden && !visit && !announcing;
+  }
   function startHatch(p) {
-    hatching.add(p.id);
-    if (!isActive(p) || document.hidden) {           // hatched while you were in another room
-      hatchNow(p);
-      toast(`🐣 A ${SP()[p.species].name} hatched! Meet ${p.name} in the 🏠 house.`, 4000);
-      return;
-    }
+    hatching.add(p.id); delete p.ready;
     play('egg_hatch', 1900, {
       msg: 'Something is happening…',
       onEnd: () => {
@@ -1232,6 +1237,7 @@
       const opts = [];
       if (pr.hungryAt) opts.push({ t: pr.hungryAt, body: `${p.name} is getting hungry! 🍎 Come feed them.` });
       if (pr.boredAt) opts.push({ t: pr.boredAt, body: `${p.name} misses you! 🎾 Come play.` });
+      if (p.stage === 'egg') opts.push({ t: Date.now() + Math.max(0, EGG_MS - p.age) / (state.speed || 1), body: '🥚 Your egg is ready to hatch! Come watch it.' });
       opts.sort((a, b) => a.t - b.t);
       if (!opts.length) return;
       list.push({ id: REMIND_IDS[i], title: 'Puffling', body: opts[0].body, schedule: { at: new Date(daytime(Math.max(opts[0].t, Date.now() + 15 * MIN))), allowWhileIdle: true } });
@@ -1372,7 +1378,7 @@
   const isOwner = () => !!(state.owner && state.owner.id);
   function ownerEggs() {
     if (!isOwner()) return '';
-    const keys = Object.keys(SP()).filter((k) => SPECIAL_GROUPS.includes(SP()[k].group));
+    const keys = Object.keys(SP()).filter((k) => ['seasonal', 'secret'].includes(SP()[k].group));
     if (!keys.length) return '';
     const cell = (k) => `<button class="egg-pick seasonal" data-owner="${k}"><canvas width="32" height="32" data-egg="${k}"></canvas><span>${esc(SP()[k].name)}</span><em>${SP()[k].group === 'secret' ? '🤫 Secret' : '🔑'}</em></button>`;
     return `<h3>🔑 Owner eggs · any time</h3><div class="egg-grid">${keys.map(cell).join('')}</div>`;
@@ -1402,7 +1408,9 @@
     openSheet(first ? 'Choose your egg' : adding ? 'A new room, a new egg' : 'Choose a new egg', `
       <p class="small">${adding ? 'Your new pet gets its own room in the house. ' : ''}Each egg hatches into a different pet. Its color is a surprise!</p>
       ${gifts ? `<h3>🎁 Egg gifts for you</h3><div class="egg-grid">${gifts}</div>` : ''}${ownerEggs()}${seasonal}
-      <button class="btn" data-sp="mystery">🎲 Mystery egg: let it be a surprise!</button>${groups}`, (b) => {
+      <button class="btn" data-sp="mystery">🎲 Mystery egg: let it be a surprise!</button>
+      <button class="btn" id="addMade">🎨 Add a pet you made</button>${groups}`, (b) => {
+      b.querySelector('#addMade').onclick = openMadeImport;
       const add = (e) => { state.pets.push(e); state.active = state.pets.length - 1; action = null; save(); closeSheet(); syncUI(); };
       b.querySelectorAll('[data-owner]').forEach((el) => { el.onclick = () => {
         const k = el.dataset.owner; add(newEgg(k)); say(`🔑 A ${SP()[k].name} egg! Keep it warm.`, 3000);
@@ -1435,7 +1443,8 @@
 
   const canAddRoom = () => state.pets.length < maxRooms();
   function needsCare(p) {
-    if (p.stage === 'egg' || p.away) return false;
+    if (p.stage === 'egg') return !!p.ready;
+    if (p.away) return false;
     return ['hungry', 'dirty', 'sad'].includes(mood(p));
   }
   function switchTo(i) {
@@ -1581,7 +1590,7 @@
     return Object.keys(state.book).some((x) => x.startsWith(`${k}:`)) || state.pets.some((q) => q.species === k)
       || (state.meadow || []).some((q) => q.species === k);
   }
-  const SPECIAL_GROUPS = ['seasonal', 'secret'];
+  const SPECIAL_GROUPS = ['seasonal', 'secret', 'visiting'];
   const inBook = (k) => !SPECIAL_GROUPS.includes(SP()[k].group) || hadSpecies(k);
   function openBook() {
     const html = Object.entries(SP()).filter(([k]) => inBook(k)).map(([k, sp]) => {
@@ -1774,6 +1783,8 @@
     if (!p) return;
     if (p.stage === 'egg') {
       $('eggBar').style.width = `${Math.min(100, (p.age / EGG_MS) * 100)}%`;
+      const t = p.age >= EGG_MS ? 'Your egg is ready to hatch! Watch closely…' : 'Your egg is warming up. Tap it to give it a wiggle!';
+      if ($('eggText').textContent !== t) $('eggText').textContent = t;
       return;
     }
     for (const k of ['hunger', 'energy', 'hygiene', 'fun']) {
@@ -1996,6 +2007,26 @@
     } catch { /* offline: keep what we have */ }
   }
   const FAMILY_SEATS = 6;
+  // A family membership is one signed code with 6 "seats": <code>.s1 … <code>.s6, one per family member.
+  // With a claim server (config.js claimUrl) each seat works on one phone only; without it, it's the honor system.
+  const codeOnly = (raw) => (String(raw).match(/([A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{40,})/) || [])[1] || '';
+  const seatOf = (raw) => +((String(raw).match(/[A-Za-z0-9_-]{40,}\.s(\d{1,2})\b/) || [])[1] || 0);
+  const deviceId = () => state.deviceId || (state.deviceId = `d${newId()}${newId()}`);
+  async function claimSeat(code, seat) {
+    if (!CFG0.claimUrl) return { ok: true, seat: seat || 1 };
+    try {
+      const r = await fetch(CFG0.claimUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, seat: seat || null, device: deviceId() }) });
+      const j = await r.json();
+      if (j.ok) return { ok: true, seat: j.seat };
+      return { ok: false, msg: j.error === 'used' ? 'That family code was already used on another phone. Ask for one of the other codes.'
+        : j.error === 'full' ? 'All the family spots are taken. A grown-up can check which phones use them in Memberships.'
+        : j.error === 'revoked' ? 'This code is no longer active.' : "That code didn't work." };
+    } catch { return { ok: false, msg: 'Connect to the internet to add this phone to the family membership, then try again.' }; }
+  }
+  async function seatStatus(code) {
+    if (!CFG0.claimUrl) return null;
+    try { const j = await (await fetch(CFG0.claimUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, status: true }) })).json(); return j.ok ? j.used : null; } catch { return null; }
+  }
   async function redeem(raw) {
     const c = await verifyCode(raw);
     if (!c || !c.id || !c.k) return toast("That code didn't work. Make sure the whole code was copied.", 3500);
@@ -2007,12 +2038,18 @@
       try { await importChars([c.p]); } catch { return toast("Couldn't download that pet. Check the internet connection and try again.", 4500); }
     }
     if (c.k === 'owner' && NATIVE) { try { await importChars((d) => d.group === 'secret'); } catch { /* the pass still works; pets can come later */ } }
+    let seat = 0;
+    if (c.k === 'plan' && c.m) {
+      const cl = await claimSeat(codeOnly(raw), seatOf(raw));
+      if (!cl.ok) return toast(cl.msg, 5000);
+      seat = cl.seat;
+    }
     let msg = '';
     if (c.k === 'plan' && CFG.plans[c.p]) {
       const first = !isMember(), cur = state.plans[c.p];
       const until = Math.max(cur ? cur.until : 0, c.u || 0);
       const raw1 = (String(raw).match(/([A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{40,})/) || [])[1];
-      state.plans[c.p] = { until, id: c.id, code: raw1, seats: c.m || (c.p === 'family' ? FAMILY_SEATS : 0) };
+      state.plans[c.p] = { until, id: c.id, code: raw1, seats: c.m || 0, seat };
       if (first) earn(200, true);
       msg = `${CFG.plans[c.p].e} ${CFG.plans[c.p].n} is on until ${new Date(until).toLocaleDateString()}!`;
     } else if (c.k === 'pack' && CFG.packs[c.p]) {
@@ -2250,10 +2287,29 @@
       bindFamilyShare(b);
     });
   }
+  async function showSeatCode(n) {
+    const pl = state.plans.family, link = `${shareBase()}#redeem=${pl.code}.s${n}`;
+    try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
+    const { size, paint } = qrFor(link);
+    openSheet(`Family code ${n}`, `<p class="small center">Scan this on the family member's phone or tablet (🪙 coins → 👪 Memberships, packs and codes → 📷 Scan). It works on one device only.</p>
+      <div class="qr-wrap"><canvas id="seatQr" width="${size}" height="${size}" aria-label="Family code ${n}"></canvas></div>
+      <div class="seg"><button class="btn" id="seatCopy">📋 Copy link</button><button class="btn" id="seatBack">← Back</button></div>`, (b) => {
+      paint(b.querySelector('#seatQr'));
+      b.querySelector('#seatCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Copied! Send it to just one family member.'); } catch { openSheet('Family code', `<textarea class="field" readonly>${esc(link)}</textarea>`); } };
+      b.querySelector('#seatBack').onclick = openMemberships;
+    });
+  }
   // A family membership works on up to 6 family phones and tablets.
   function familyShareHtml(ios) {
     if (!isPlan('family')) return '';
     const pl = state.plans.family, seats = (pl && pl.seats) || FAMILY_SEATS;
+    if (pl && pl.code && pl.until > Date.now() && pl.seats) {
+      const rows = Array.from({ length: pl.seats }, (_, i) => i + 1).map((n) => `<div class="row seat"><strong>Family code ${n}</strong><span class="grow sub" data-seatstate="${n}">${n === pl.seat ? '📱 This phone' : ''}</span>
+        ${n === pl.seat ? '' : `<button class="btn" data-seat="${n}">Show code</button>`}</div>`).join('');
+      return `<div class="plan"><div class="plan-h"><strong>👨‍👩‍👧‍👦 Share with your family</strong></div>
+        <p class="small">Your membership comes with ${pl.seats} codes, one for each family member. Each code works on one phone or tablet. On their device: open Puffling, tap the 🪙 coins, then 👪 Memberships, packs and codes → 📷 Scan.</p>
+        ${rows}</div>`;
+    }
     if (pl && pl.code && pl.until > Date.now()) {
       return `<div class="plan"><div class="plan-h"><strong>👨‍👩‍👧‍👦 Share with your family</strong></div>
         <p class="small">Up to ${seats} family members can use this membership on their own phones and tablets. On their device: open Puffling, tap the 🪙 coins, then 👪 Memberships, packs and codes → 📷 Scan, and scan this code. (Or copy it and send it to them.)</p>
@@ -2268,8 +2324,21 @@
     return '';
   }
   async function bindFamilyShare(b) {
-    const cv = b.querySelector('#famQr'), pl = state.plans.family;
-    if (!cv || !pl || !pl.code) return;
+    const pl = state.plans.family;
+    if (!pl || !pl.code) return;
+    if (pl.seats) {
+      b.querySelectorAll('[data-seat]').forEach((el) => { el.onclick = () => showSeatCode(+el.dataset.seat); });
+      const used = await seatStatus(pl.code);
+      if (used) for (const n of used) {
+        if (n === pl.seat) continue;
+        const st = b.querySelector(`[data-seatstate="${n}"]`), bt = b.querySelector(`[data-seat="${n}"]`);
+        if (st) st.textContent = '✓ In use';
+        if (bt) bt.remove();
+      }
+      return;
+    }
+    const cv = b.querySelector('#famQr');
+    if (!cv) return;
     const link = `${shareBase()}#redeem=${pl.code}`;
     b.querySelector('#famCopy').onclick = async () => {
       try { await navigator.clipboard.writeText(link); toast('Family code copied!'); } catch { openSheet('Family code', `<textarea class="field" readonly>${esc(link)}</textarea>`); }
@@ -2945,6 +3014,72 @@
     if (miss.length && navigator.onLine !== false) importChars(miss).catch(() => {});
   }
 
+  // ---------- pets you made (maker.html on the website) ----------
+  // A pet code holds the whole drawing, so it works offline and nothing is uploaded. Codes live in the save
+  // (state.myPets); friends' made pets ride along in their playdate codes so both phones can draw them.
+  const MADE_MAX = 20;
+  const madeCode = (s) => (String(s || '').match(/PUFFPET1\.[A-Za-z0-9_-]{20,4000}/) || [])[0] || '';
+  function installMade() {
+    const PC = window.PufflingCustom;
+    if (!PC || !atlas) return;
+    const list = [...(state.myPets || []).map((c) => [c, 'mine']), ...(state.friends || []).concat(state.stashedFriends || []).filter((f) => f.x).map((f) => [f.x, 'visiting'])];
+    let n = 0;
+    for (const [code, group] of list) {
+      const key = PC.keyOf(code);
+      if (atlas.species[key]) { if (group === 'mine') atlas.species[key].group = 'mine'; continue; }
+      const made = PC.makeSpecies(code, atlas.animations, { group, cols: atlas.columns, rows: atlas.rows });
+      if (!made) continue;
+      atlas.species[key] = made.def;
+      for (const [file, cv] of Object.entries(made.sheets)) { const i = new Image(); i.src = cv.toDataURL(); sheets[file] = i; }
+      n++;
+    }
+    if ((state.myPets || []).length && !(atlas.categories || {}).mine) atlas.categories = Object.assign({ mine: '🎨 Pets you made' }, atlas.categories || {});
+    if (n) FILE_SP = null;
+  }
+  function importMade(raw) {
+    const PC = window.PufflingCustom, code = madeCode(raw), d = code && PC && PC.decode(code);
+    if (!d) { toast("That pet code didn't work. Make sure the whole code was copied.", 3500); return false; }
+    const key = PC.keyOf(code);
+    state.myPets = state.myPets || [];
+    if (!state.myPets.some((c) => PC.keyOf(c) === key)) {
+      if (state.myPets.length >= MADE_MAX) { toast(`You already have ${MADE_MAX} pets you made. Remove one in ⚙️ Settings to add another.`, 4000); return false; }
+      state.myPets.push(code);
+    }
+    installMade(); stashMissing(); save(); syncUI();
+    closeSheet();
+    if (canAddRoom()) { openEggPicker(state.pets.length === 0); toast(`🎨 ${d.name} is in your egg list. Pick its egg!`, 3500); }
+    else toast(`🎨 ${d.name} is in your egg list! Your house is full, so add a room or move a pet to the Meadow to hatch one.`, 5000);
+    return true;
+  }
+  function makerUrl() { return (CFG0.publicUrl || location.href).replace(/play\/.*$/, '').replace(/[^/]*$/, '') + 'maker.html'; }
+  function openMadeImport() {
+    openSheet('🎨 Add a pet you made', `
+      <p class="small">Draw your own pet at <a href="${esc(makerUrl())}" target="_blank" rel="noopener">the Puffling pet maker</a>, tap “Make my pet code”, then scan it or paste it here.</p>
+      <textarea class="field" id="madeIn" placeholder="PUFFPET1.…" autocomplete="off"></textarea>
+      <div class="seg"><button class="btn primary" id="madeAdd">Add my pet</button><button class="btn" id="madeScan">📷 Scan</button></div>
+      ${(state.myPets || []).length ? `<h3>Pets you made</h3>${state.myPets.map((c, i) => { const k = window.PufflingCustom.keyOf(c), sp = SP()[k]; return sp ? `<div class="row"><canvas width="32" height="32" data-madethumb="${k}"></canvas><div class="grow"><strong>${esc(sp.name)}</strong></div>${state.pets.some((q) => q.species === k) || state.meadow.some((m) => m.species === k) ? '<span class="sub">Hatched</span>' : `<button class="btn" data-madedel="${i}">Remove</button>`}</div>` : ''; }).join('')}` : ''}`, (b) => {
+      b.querySelector('#madeAdd').onclick = () => importMade(b.querySelector('#madeIn').value);
+      b.querySelector('#madeScan').onclick = openScanner;
+      b.querySelectorAll('[data-madethumb]').forEach((c) => thumb(c, coatFile(c.dataset.madethumb, 'original'), 'adult_happy'));
+      b.querySelectorAll('[data-madedel]').forEach((el) => { el.onclick = () => {
+        const c = state.myPets.splice(+el.dataset.madedel, 1)[0], k = window.PufflingCustom.keyOf(c);
+        if (SP()[k] && !(state.friends || []).some((f) => f.x === c)) delete atlas.species[k];
+        state.eggGifts = state.eggGifts.filter((g) => g.sp !== k);
+        save(); openMadeImport();
+      }; });
+    });
+  }
+  // a friend's made pet, for playdates and the friend list
+  function installVisiting(code) {
+    const PC = window.PufflingCustom, key = PC && PC.keyOf(code);
+    if (!key || (atlas && atlas.species[key])) return;
+    const made = PC.makeSpecies(code, atlas.animations, { group: 'visiting', cols: atlas.columns, rows: atlas.rows });
+    if (!made) return;
+    atlas.species[key] = made.def;
+    for (const [file, cv] of Object.entries(made.sheets)) { const i = new Image(); i.src = cv.toDataURL(); sheets[file] = i; }
+    FILE_SP = null;
+  }
+
   // ---------- input ----------
   document.querySelectorAll('.actions button').forEach((b) => { b.onclick = () => doAction(b.dataset.act); });
   $('dismissHint').onclick = () => { state.hintDismissed = true; save(); syncUI(); };
@@ -2964,9 +3099,12 @@
     try {
       let f = dec(m[1]);
       if (f && !f.sp && f.v) f = { n: f.n, sp: 'puffling', c: f.v, s: f.s };   // links from v1
+      const PC = window.PufflingCustom;
+      if (f && typeof f.x === 'string' && PC && PC.decode(f.x) && PC.keyOf(f.x) === f.sp && atlas) installVisiting(f.x);
       if (!(f && f.n && SP()[f.sp] && SP()[f.sp].coats[f.c] && ['baby', 'teen', 'adult', 'scruffy'].includes(f.s))) return null;
       const out = { n: String(f.n).slice(0, 16), sp: f.sp, c: f.c, s: f.s };
       if (typeof f.i === 'string') out.i = f.i.slice(0, 12);
+      if (typeof f.x === 'string' && SP()[f.sp] && SP()[f.sp].code === f.x) out.x = f.x;
       if (typeof f.r === 'string' && /^\w{1,16}$/.test(f.r)) out.r = f.r;
       const g = typeof f.g === 'number' ? f.g : 0, w = typeof f.w === 'string' ? f.w.slice(0, 12) : '';
       const a = typeof f.a === 'string' && GAMES[f.a] ? f.a : '';
@@ -2986,6 +3124,12 @@
       const code = location.hash;
       history.replaceState(null, '', location.href.split('#')[0]);
       setTimeout(() => redeem(code), 500);
+      return;
+    }
+    if (/pet=PUFFPET1/.test(location.hash)) {
+      const code = madeCode(location.hash);
+      history.replaceState(null, '', location.href.split('#')[0]);
+      setTimeout(() => importMade(code), 700);
       return;
     }
     if (/egg=/.test(location.hash)) {
@@ -3010,6 +3154,7 @@
   function codeFor(p, withTime, extra) {
     const s = p.stage === 'egg' ? 'baby' : p.stage;
     const o = { n: p.name, sp: p.species, c: s === 'adult' && p.adultCoat ? p.adultCoat : p.coat, s, i: p.id, r: p.room || habitatFor(p.species) };
+    if (spInfo(p.species).code) o.x = spInfo(p.species).code;
     if (withTime) o.t = Date.now();
     if (extra) Object.assign(o, extra);
     return `${shareBase()}#friend=${enc(o)}`;
@@ -3079,7 +3224,8 @@
         const img = cx2.getImageData(0, 0, cv.width, cv.height);
         const hit = window.jsQR(img.data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
         if (hit && hit.data) {
-          if (/redeem=|^[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{40,}$/.test(hit.data.trim())) { stopScanner(); redeem(hit.data); return; }
+          if (/redeem=|^[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{40,}(\.s\d{1,2})?$/.test(hit.data.trim())) { stopScanner(); redeem(hit.data); return; }
+          if (madeCode(hit.data) && !/friend=/.test(hit.data)) { stopScanner(); importMade(hit.data); return; }
           const egg = parseEgg(hit.data);
           if (egg) { stopScanner(); receiveEgg(egg); return; }
           const got = parseFriend(hit.data);
@@ -3336,7 +3482,7 @@
   // ---------- mystery eggs ----------
   function eggLabel(p) { return p.mystery ? 'Mystery egg' : p.gift ? `Gift ${SP()[p.species].name} egg` : `${SP()[p.species].name} egg`; }
   function pickMystery() {
-    const keys = Object.keys(SP()).filter((k) => !SPECIAL_GROUPS.includes(SP()[k].group));
+    const keys = Object.keys(SP()).filter((k) => !SPECIAL_GROUPS.includes(SP()[k].group) && SP()[k].group !== 'mine');
     return keys[Math.floor(Math.random() * keys.length)];
   }
 
@@ -3396,6 +3542,7 @@
     for (const [k, f] of Object.entries(atlas.foods || {})) if (!FOODS[k]) FOODS[k] = f;
     for (const [k, r] of Object.entries(atlas.rooms || {})) if (!HABITATS[k]) HABITATS[k] = r;
     installChars();
+    installMade();
     try { SEASONS = await (await fetch('seasons.json')).json(); } catch { SEASONS = null; }
     if (PREVIEW) return bootPreview();
     stashMissing();

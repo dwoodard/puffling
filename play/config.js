@@ -34,6 +34,7 @@ window.PUFFLING_CONFIG = {
     },
   },
   privacyUrl: 'https://dwoodard.github.io/puffling/privacy.html',
+  claimUrl: '',                                      // family code server (server/claim.php); empty = family codes aren't limited to one phone each
   supportEmail: '',                                   // shown to Android families who want a family code; fill in once you have one
   // Public half of the admin signing key. Codes signed with the private half unlock plans, packs and gifts.
   publicKey: {"kty": "EC", "crv": "P-256", "x": "JuKAlV95Di2xHlUc-QRaXMQ8QBO9vQd-5TzNbA3JUXg", "y": "8TSk65sdE_B3ysycgFKU18CdxPRoL5fwJAfzAF8Yw44"},
@@ -41,7 +42,7 @@ window.PUFFLING_CONFIG = {
   plans: {
     family: {
       n: 'Family membership', e: '🏡', price: '$2.99 a month or $24.99 a year',
-      perks: ['Every seasonal egg, every season', 'Share with up to 6 family members, each on their own phone or tablet', '2 extra rooms (6 in all; room packs go up to 8)', 'Members-only furniture: canopy bed and castle playhouse', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
+      perks: ['Every seasonal egg, every season', '6 family codes: one for each family member\'s phone or tablet', '2 extra rooms (6 in all; room packs go up to 8)', 'Members-only furniture: canopy bed and castle playhouse', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
     },
     classroom: {
       n: 'Classroom membership', e: '🍎', price: '$39 a year per classroom',

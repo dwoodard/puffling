@@ -178,6 +178,18 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 - [x] Secret pets in the store apps: redeeming an egg code for a secret pet (or an owner pass) downloads that pet from the website once and keeps it on the phone; if the phone ever clears its storage, it downloads it again. Needs the website to stay reachable (see 🔴 hosting).
 - [ ] Apple review risk: code-unlocked content that reviewers can't see can be rejected as a "hidden feature". This is only for your own family's devices, so keep codes for secret pets private and don't mention secret pets in the store listing.
 
+## 🥚 Hatching, family codes, pet maker (added December 12, 2026)
+
+- [x] Eggs wait for you: when an egg is ready and you're in another room (or the app is closed), it stays an egg, shows a red dot in the room tabs and the house, and hatches as soon as you visit its room. Reminders on phones say "Your egg is ready to hatch!".
+- [x] Family membership = 6 codes, one per family member (`<code>.s1` … `.s6`). The admin page shows all 6 with QR codes and a print button; the parent's Memberships screen lists them too, marks "This phone" and "In use", and shows the QR for any unused one.
+- [ ] **Deploy the family code server** (`server/claim.php`, see `server/README.md`) on Forge, then set `claimUrl` in `play/config.js`. Until then each code still works, but it isn't limited to one phone.
+- [ ] Store-bought family memberships: Apple Family Sharing covers iPhones; Android families still need a code from you (or later: the server issues the 6 codes automatically from a RevenueCat webhook).
+- [x] Pet maker (`maker.html` on the website): draw a 32×32 pet with mirror drawing, fill, undo and starter shapes, pick a name, favorite food and home, watch it move, then get a pet code + QR. Nothing is uploaded.
+- [x] In the game: 🏠 → add a room → 🎨 Add a pet you made (paste or 📷 scan), or open the maker's "Hatch it here" link. Made pets get every stage and animation, an egg in their own colors, a normal coat, 3 rare coats and a "Starry" super-rare coat (their favorite food). Up to 20 per device.
+- [x] Made pets work in playdates and friend visits: the pet code rides along in the friend code, so the friend's phone can draw it.
+- [ ] Ideas: let kids draw a second pose (or the egg); share made pets as gift eggs; a members-only perk for more made pets.
+- [ ] Apple and Google look at user-made content in kids' apps. Made pets are drawn by the player on their own device and only travel inside codes they choose to share, with no chat or uploads. Mention this in the review notes if asked.
+
 ---
 
 ## 💡 Suggestions (from today's check)

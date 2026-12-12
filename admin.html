@@ -28,6 +28,10 @@
   .admin .qr { background: #fff; padding: 10px; border-radius: 12px; width: 200px; margin: 10px auto; }
   .admin .qr canvas { width: 100%; image-rendering: pixelated; display: block; }
   @media (max-width: 600px) { .admin .grid2 { grid-template-columns: 1fr; } }
+.seats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+.seat-card { border: 1px solid #e5d6c8; border-radius: 12px; padding: 8px; text-align: center; }
+.seat-card canvas { width: 100%; image-rendering: pixelated; display: block; margin: 6px 0; }
+@media print { body * { visibility: hidden; } #out, #out * { visibility: visible; } #out { position: absolute; left: 0; top: 0; } #out .btn, #out .row-actions { display: none; } }
 </style>
 </head>
 <body>

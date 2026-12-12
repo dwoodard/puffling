@@ -17,7 +17,7 @@
     function go() {
       var h = location.hash;
       var standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-      if (/^#(friend|egg|redeem)=/.test(h) || standalone) location.replace('play/' + h);
+      if (/^#(friend|egg|redeem|pet)=/.test(h) || standalone) location.replace('play/' + h);
     }
     go();
     window.addEventListener('hashchange', go);
@@ -89,6 +89,7 @@
     <p class="lead">Pick an egg, watch it hatch, and help your pet grow from baby to teen to grown-up. Feed it, bathe it, teach it tricks, and visit friends.</p>
     <div class="cta">
       <a class="btn primary" href="play/">▶ Play now, free</a>
+      <a class="btn" href="maker.html">🎨 Make your own pet</a>
       <a class="btn" href="#phone">📱 Put it on your phone</a>
     </div>
     <p class="note">No accounts. No downloads. Works on phones as old as the iPhone 7.</p>
@@ -102,6 +103,7 @@
       <div class="card"><div class="e">🥚</div><h3>Hatch and grow up</h3><p>Eggs hatch in under a minute. Then baby, teen and grown-up stages take about a week each.</p></div>
       <div class="card"><div class="e">🫐</div><h3>Discover rare coats</h3><p>What you feed your pet while it grows changes its grown-up colors. Blueberries every day? Expect a blue surprise.</p></div>
       <div class="card"><div class="e">🎾</div><h3>Tricks and jobs</h3><p>Teach roll over and play dead, or let your pet work on its little computer to earn coins.</p></div>
+      <div class="card"><div class="e">🎨</div><h3>Make your own pet</h3><p>Draw a pixel pet in the <a href="maker.html">pet maker</a>, watch it come to life, then hatch it in the game with its own code.</p></div>
       <div class="card"><div class="e">🛋️</div><h3>Furniture and rooms</h3><p>Spend coins on beanbags, nest trees and splash pools. Every pet gets its own room in your house.</p></div>
       <div class="card"><div class="e">📷</div><h3>QR playdates</h3><p>Scan a friend's code and your pets hang out, play together and show off tricks.</p></div>
       <div class="card"><div class="e">🎄</div><h3>Seasonal eggs</h3><p>New holiday pets all year. Everyone gets one free seasonal egg each season.</p></div>

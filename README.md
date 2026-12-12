@@ -60,6 +60,9 @@ Install it before the egg hatches. On iPhone, the Home Screen app keeps its own 
 - **Backup:** Settings → Copy backup code / Restore from code.
 - **Hatch certificate:** shows when an egg hatches; open it again from the pet's profile or the Pet Book. Each pet has likes and dislikes (snacks, rooms); disliked rooms make fun drop faster.
 - **Secret pets in the store apps:** an egg code for a secret pet (or the owner pass) downloads it from the website and keeps it on the phone (`importChars` in `app.js`).
+- **Eggs wait for you:** a ready egg hatches only when you're in its room (`canHatch` in `app.js`).
+- **Pet maker:** `maker.html` + `maker.js` at the site root; `play/custom.js` turns a 32×32 drawing into a pet code and back into a full sprite sheet (shared by the maker and the game).
+- **Family codes:** a family code has 6 seats (`.s1`–`.s6`); `server/claim.php` makes each seat work on one device (`claimUrl` in `play/config.js`).
 - **Touch play:** drag left/right to walk, swipe up to jump, hold for a cuddle, rub for a belly rub, flick the ball to play fetch, and drag food to your pet.
 - **Playdate games:** pick 💃 Dance party or 🙈 Hide and seek on the QR code screen (or on the visit bar). Both phones play the same game from the shared start time.
 - **Test speed (owner pass only):** Settings → 60× or 600× to fast-forward time while testing.
