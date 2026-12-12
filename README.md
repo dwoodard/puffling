@@ -1,6 +1,6 @@
 # Puffling
 
-A tiny pixel pet you raise on your phone. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
+Tiny pixel pets you raise on your phone: Puffling, Doodle Dog, Cat, Bunny, Dragon, Panda and Fairy. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
 
 ## Put it on GitHub Pages
 
@@ -25,11 +25,16 @@ Install it before the egg hatches. On iPhone, the Home Screen app keeps its own 
 | `app.js` | Game logic: stats, moods, actions, tricks, growing up, saving |
 | `sw.js` | Offline support (caches the app after the first visit) |
 | `manifest.webmanifest`, `icons/` | Makes it installable |
-| `sprites/` | Sprite sheets (coral, mint, lavender) and `puffling.json` (where each animation is on the sheet) |
+| `pets/` | One sprite sheet per species and coat, plus `pets.json` (species, coats, and where each animation sits on a sheet) |
+| `tools/make_pets.py` | Draws every sprite sheet from code. Run `python3 tools/make_pets.py` from the repo root (needs Pillow) |
 
 - **Saving:** `localStorage`, key `puffling.save.v1`. Saved every 5 seconds and whenever the app is closed.
 - **Time away:** stats are calculated from the time passed since the last visit, capped at 48 hours.
-- **Growing up:** a baby grows up after 12 game hours. If its average wellness (the mean of the four stats) was 50 or higher, it becomes an **Adult**. Otherwise it becomes a **Scruffy**.
+- **Growing up:** a baby grows up after 3 game days. If its average wellness (the mean of the four stats) was 50 or higher, it becomes an **Adult**. Otherwise it becomes a **Scruffy**.
+- **Rare coats:** feed the same food on every day of the baby stage and a well-cared-for adult gets that food's coat:
+  - 🫐 Blueberries → Blueberry, 🍓 Strawberry → Rosy, 🍋 Lemon → Sunny (every species)
+  - Each species' favorite food unlocks its super-rare signature coat: Puffling ⭐ Starry Night, Doodle Dog 🍪 Cookies & Cream, Cat 🐟 Calico, Bunny 🌸 Blossom, Dragon 🌶️ Ember, Panda 🎋 Jade, Fairy 🍯 Rainbow
+  - If more than one food qualifies, the one fed most often wins. The **Pet Book** shows every coat discovered on this device.
 - **Friends:** a friend link carries just the pet's name, color and stage in the URL (`#friend=...`). Opening it adds that pet to your friend list.
 - **Backup:** Settings → Copy backup code / Restore from code.
 - **Test speed:** Settings → 60× or 600× to fast-forward time while testing.

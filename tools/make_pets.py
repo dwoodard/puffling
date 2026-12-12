@@ -1,0 +1,900 @@
+"""Procedural pixel-art sprite sheets for an original pet ("Puffling").
+Each frame is 32x32. Rows = animations, columns = frames.
+"""
+from PIL import Image
+import json, base64, io
+
+W = H = 32
+
+BASE = {
+    "outline": (66, 38, 58),
+    "eye": (40, 28, 44),
+    "white": (255, 255, 255),
+    "cheek": (255, 118, 140),
+    "mouth": (190, 62, 88),
+    "heart": (240, 66, 98),
+    "tear": (110, 182, 255),
+    "z": (150, 160, 235),
+    "berry": (214, 52, 92),
+    "berry_hi": (255, 150, 170),
+    "leaf": (90, 180, 90),
+    "egg": (248, 242, 228),
+    "egg_shade": (218, 206, 186),
+    "egg_spot": (130, 205, 195),
+    "sparkle": (255, 214, 72),
+    "ball": (90, 150, 255),
+    "ball_dk": (58, 100, 200),
+    "dirt": (118, 82, 58),
+    "stink": (150, 196, 92),
+    "dust": (214, 204, 190),
+}
+
+VARIANTS = {
+    "coral":    {"body": (255, 168, 128), "shade": (226, 124, 102), "hi": (255, 214, 186), "belly": (255, 226, 202)},
+    "mint":     {"body": (132, 214, 186), "shade": (88, 170, 150),  "hi": (196, 240, 222), "belly": (224, 248, 236)},
+    "lavender": {"body": (182, 160, 236), "shade": (136, 114, 200), "hi": (222, 210, 252), "belly": (238, 232, 255)},
+}
+
+STAGES = {
+    "baby":  dict(rx=7.0, ry=6.0, ground=28, ear_h=2.0, foot_rx=1.6, eye_dx=4, eye_h=3, tail=False),
+    "adult": dict(rx=10.0, ry=8.0, ground=29, ear_h=4.0, foot_rx=2.2, eye_dx=5, eye_h=3, tail=True),
+    # neglected-branch adult: droopy ears, messy tuft, tired eyes, faded fur
+    "scruffy": dict(rx=10.0, ry=8.0, ground=29, ear_h=4.0, foot_rx=2.2, eye_dx=5, eye_h=3, tail=True, scruffy=True),
+}
+
+
+def faded(pal, amt=0.38):
+    out = dict(pal)
+    for k in ("body", "shade", "hi", "belly"):
+        r, g, b = pal[k]
+        grey = (r * 0.3 + g * 0.59 + b * 0.11) * 0.92
+        out[k] = tuple(int(c + (grey - c) * amt) for c in (r, g, b))
+    return out
+
+
+class Frame:
+    def __init__(self):
+        self.px = [[None] * W for _ in range(H)]
+
+    def put(self, x, y, c):
+        if 0 <= x < W and 0 <= y < H and c is not None:
+            self.px[y][x] = c
+
+    def layer(self, mask, color_fn, outline):
+        """Paint an outlined layer: outline ring first, then fill."""
+        for y in range(H):
+            for x in range(W):
+                if mask[y][x]:
+                    continue
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < W and 0 <= ny < H and mask[ny][nx]:
+                        self.put(x, y, outline)
+                        break
+        for y in range(H):
+            for x in range(W):
+                if mask[y][x]:
+                    self.put(x, y, color_fn(x, y))
+
+    def glyph(self, x0, y0, rows, c):
+        cmap = {"o": "outline", "w": "white", "h": "berry_hi", "g": "leaf", "r": "berry",
+                "y": "sparkle", "b": "ball", "B": "ball_dk", "d": "dirt", "s": "stink",
+                "f": "dust", "k": "eye", "p": "cheek", "t": "tear"}
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch == "#":
+                    self.put(x0 + i, y0 + j, c)
+                elif ch in cmap:
+                    self.put(x0 + i, y0 + j, BASE[cmap[ch]])
+
+    def image(self, scale=1):
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        p = im.load()
+        for y in range(H):
+            for x in range(W):
+                c = self.px[y][x]
+                if c is not None:
+                    p[x, y] = (*c, 255)
+        if scale != 1:
+            im = im.resize((W * scale, H * scale), Image.NEAREST)
+        return im
+
+
+def in_ell(x, y, cx, cy, rx, ry):
+    return ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1.0
+
+
+def in_tri(x, y, a, b, c):
+    px, py = x + 0.5, y + 0.5
+    def s(p1, p2):
+        return (px - p2[0]) * (p1[1] - p2[1]) - (p1[0] - p2[0]) * (py - p2[1])
+    d1, d2, d3 = s(a, b), s(b, c), s(c, a)
+    neg = d1 < 0 or d2 < 0 or d3 < 0
+    pos = d1 > 0 or d2 > 0 or d3 > 0
+    return not (neg and pos)
+
+
+HEART = [".#.#.", "#####", "#####", ".###.", "..#.."]
+Z_BIG = ["####", "..#.", ".#..", "####"]
+Z_SM = ["###", ".#.", "###"]
+TEAR = [".#.", "###", "###", ".#."]
+BERRY = ["..g..", ".o#o.", "o#h#o", "o###o", ".ooo."]
+BERRY_BIT = ["..g..", ".o#o.", "o#h..", "o##..", ".oo.."]
+CRUMBS = ["#...", "..#.", ".#.."]
+BUBBLE = [".ooooo.", "owwwwwo", "owwwwwo", "owwwwwo", "owwwwwo", "owwwwwo", ".ooooo."]
+SPARKLE = ["..y..", "..y..", "yyyyy", "..y..", "..y.."]
+SPARK_SM = [".y.", "yyy", ".y."]
+BALL = [".ooo.", "obbBo", "obwbo", "oBbbo", ".ooo."]
+STINK_A = ["s.", ".s", "s.", ".s"]
+STINK_B = [".s", "s.", ".s", "s."]
+FLY = ["w.w", ".k."]
+GROWL = ["k.k.", ".k.k"]
+DUST = [".f.", "fff"]
+DROOL = ["t", "t", "t"]
+SUDS = [".tt.", "tw.t", "t..t", ".tt."]
+FOAM = [".ww.w", "wwwww", ".w.w."]
+
+
+import colorsys
+
+def _hls(h, l, s):
+    return tuple(int(round(v * 255)) for v in colorsys.hls_to_rgb(h % 1, max(0, min(1, l)), max(0, min(1, s))))
+
+
+def mkpal(body, belly=None, **extra):
+    r, g, b = [v / 255 for v in body]
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    pal = {"body": tuple(body),
+           "shade": _hls(h + 0.012, l * 0.8, min(1, s * 1.05)),
+           "hi": _hls(h, l + (1 - l) * 0.45, s),
+           "belly": tuple(belly) if belly else _hls(h, l + (1 - l) * 0.6, s * 0.9)}
+    pal.update(extra)
+    return pal
+
+
+def mix(a, b, t):
+    return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
+
+
+def tint(pal, target, amt=0.78):
+    extra = {k: v for k, v in pal.items() if k not in ("body", "shade", "hi", "belly")}
+    for k in ("ear", "wing"):
+        if k in extra:
+            extra[k] = mix(extra[k], target, amt * 0.8)
+    return mkpal(mix(pal["body"], target, amt), mix(pal["belly"], target, amt * 0.35), **extra)
+
+
+INNER = (255, 172, 188)
+NOSE_PINK = (246, 120, 150)
+
+SPECIES = {
+    "puffling": dict(name="Puffling", ears="tri", tail="nub", egg=(130, 205, 195), special="starfruit",
+                     coats={"coral": ("Coral", mkpal((255, 168, 128))), "mint": ("Mint", mkpal((132, 214, 186))),
+                            "lavender": ("Lavender", mkpal((182, 160, 236)))},
+                     signature=("starry", "Starry Night", mkpal((62, 66, 134), belly=(104, 110, 186)), "stars")),
+    "doodle": dict(name="Doodle Dog", ears="flop", tail="fluffy", nose="dog", curly=True, egg=(200, 156, 112), special="cookie",
+                   coats={"cream": ("Cream", mkpal((242, 218, 176), ear=(214, 176, 130))),
+                          "apricot": ("Apricot", mkpal((238, 172, 112), ear=(204, 134, 82))),
+                          "chocolate": ("Chocolate", mkpal((152, 102, 74), belly=(214, 178, 150), ear=(116, 74, 54)))},
+                   signature=("cookies", "Cookies & Cream", mkpal((250, 246, 238), ear=(96, 66, 54)), "spots")),
+    "cat": dict(name="Cat", ears="cat", tail="cat", nose="cat", egg=(250, 176, 110), special="fish",
+                coats={"ginger": ("Ginger", mkpal((250, 170, 92))), "grey": ("Smoky", mkpal((168, 174, 190))),
+                       "midnight": ("Midnight", mkpal((88, 82, 104), belly=(232, 226, 238)))},
+                signature=("calico", "Calico", mkpal((252, 248, 242), belly=(255, 255, 255)), "patches")),
+    "bunny": dict(name="Bunny", ears="long", tail="puff", nose="bunny", egg=(255, 186, 208), special="flower",
+                  coats={"snow": ("Snow", mkpal((246, 242, 240), belly=(255, 255, 255))),
+                         "cocoa": ("Cocoa", mkpal((198, 152, 122))), "silver": ("Silver", mkpal((188, 190, 204)))},
+                  signature=("blossom", "Blossom", mkpal((255, 198, 222)), "flowers")),
+    "dragon": dict(name="Dragon", ears="horns", tail="dragon", wings="dragon", crest=True, egg=(118, 196, 120), special="chili",
+                   coats={"forest": ("Forest", mkpal((122, 196, 120), belly=(244, 232, 172), wing=(84, 150, 96))),
+                          "royal": ("Royal", mkpal((152, 122, 222), belly=(250, 222, 172), wing=(110, 84, 180))),
+                          "sea": ("Sea", mkpal((92, 190, 200), belly=(236, 242, 204), wing=(60, 140, 166)))},
+                   signature=("ember", "Ember", mkpal((196, 56, 56), belly=(255, 194, 84), wing=(116, 30, 44), horn=(70, 34, 34)), "ember")),
+    "panda": dict(name="Panda", ears="round", tail="tiny", panda=True, egg=(84, 82, 94), special="bamboo",
+                  coats={"classic": ("Classic", mkpal((246, 244, 240), belly=(255, 255, 255), dark=(66, 62, 74))),
+                         "cocoa": ("Cocoa", mkpal((246, 238, 228), belly=(255, 250, 244), dark=(122, 88, 68))),
+                         "misty": ("Misty", mkpal((240, 242, 248), belly=(255, 255, 255), dark=(128, 134, 156)))},
+                  signature=("jade", "Jade", mkpal((242, 250, 244), belly=(255, 255, 255), dark=(52, 150, 108)), "jade")),
+    "fairy": dict(name="Fairy", ears="antenna", tail=None, wings="fairy", egg=(246, 170, 230), special="honey",
+                  coats={"blossom": ("Petal", mkpal((255, 192, 216), wing=(196, 236, 255))),
+                         "sky": ("Sky", mkpal((172, 214, 255), wing=(255, 218, 248))),
+                         "lilac": ("Lilac", mkpal((206, 178, 250), wing=(214, 255, 228)))},
+                  signature=("rainbow", "Rainbow", mkpal((255, 216, 232), wing=(255, 255, 255)), "rainbow")),
+}
+
+RARE = {"blueberry": ("Blueberry", (88, 124, 238)), "strawberry": ("Rosy", (255, 108, 150)), "lemon": ("Sunny", (250, 204, 60))}
+
+CUR = {"sp": SPECIES["puffling"], "pattern": None}
+
+RAINBOW = [(255, 150, 150), (255, 196, 140), (255, 234, 146), (170, 228, 160), (160, 200, 255), (200, 170, 250)]
+STAR = (255, 236, 150)
+SPOT = (94, 64, 52)
+
+
+def darker(c, k=0.85):
+    return tuple(int(v * k) for v in c)
+
+
+def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
+             cheeks=True, extras=(), t=0, face_dx=0, dirt=False, lift=(0, 0)):
+    sp, pat = CUR["sp"], CUR["pattern"]
+    st = STAGES[stage]
+    scruffy = st.get("scruffy", False)
+    if scruffy:
+        pal = faded(pal)
+    big = stage != "baby"
+    rx = st["rx"] + squash
+    ry = st["ry"] - squash
+    ground = st["ground"]
+    cx = 16.0
+    cy = ground - 1 - ry + y_off
+    foot_y = ground - 0.5 + y_off
+    ear_h = st["ear_h"]
+    O = BASE["outline"]
+    ears = sp.get("ears")
+
+    # face geometry (needed early for panda patches and dog muzzle)
+    eh = st["eye_h"]
+    ey = int(round(cy - ry * 0.25)) - (1 if eh == 3 else 0)
+    lx = int(cx) - st["eye_dx"] + face_dx
+    rx_ = int(2 * cx - 1 - (lx - face_dx + 1)) + face_dx
+    cy_row = ey + eh
+    m = cy_row + (0 if eh == 2 else 1)
+    c0, c1 = int(cx) - 1 + face_dx, int(cx) + face_dx
+
+    # ---------- wings (behind the body) ----------
+    wings = sp.get("wings")
+    if wings:
+        wm = [[False] * W for _ in range(H)]
+        wp = [[None] * W for _ in range(H)]
+        for y in range(H):
+            for x in range(W):
+                for s in (-1, 1):
+                    X = x if s < 0 else 2 * cx - 1 - x   # mirror test into left-side coordinates
+                    if wings == "dragon":
+                        A = (cx - rx * 0.5, cy - ry * 0.55); B = (cx - rx - 4.0, cy - ry - 1.2)
+                        C = (cx - rx - 3.2, cy + ry * 0.15); D = (cx - rx * 0.55, cy + ry * 0.15)
+                        if in_tri(X, y, A, B, C) or in_tri(X, y, A, C, D):
+                            wm[y][x] = True; wp[y][x] = "rib" if in_tri(X, y, (A[0], A[1] + 0.6), (B[0] + 0.6, B[1] + 1.4), (C[0] + 0.9, C[1] - 0.6)) and abs((X - A[0]) * (C[1] - A[1]) - (y - A[1]) * (C[0] - A[0])) < 4 else "wing"
+                    else:
+                        ur = (3.4, 3.0) if big else (2.7, 2.4)
+                        lr = (2.4, 2.0) if big else (2.0, 1.6)
+                        if in_ell(X, y, cx - rx - 1.6, cy - ry * 0.55, *ur) or in_ell(X, y, cx - rx - 0.6, cy + ry * 0.2, *lr):
+                            wm[y][x] = True
+                            wp[y][x] = "whi" if in_ell(X, y, cx - rx - 2.4, cy - ry * 0.75, 1.0, 0.9) else "wing"
+        wc = pal.get("wing", pal["shade"])
+        f.layer(wm, lambda x, y: BASE["white"] if wp[y][x] == "whi" else (darker(wc, 0.8) if wp[y][x] == "rib" else wc), O)
+
+    # ---------- shapes ----------
+    def tri_l(a, b, c):
+        return (a, b, c), tuple((2 * cx - p[0], p[1]) for p in (a, b, c))
+
+    front, back, inner = [], [], []   # (kind, predicate)
+    if ears == "tri" or (scruffy and ears in ("tri", "cat")):
+        if scruffy:
+            lt = ((cx - rx * 0.75, cy - ry * 0.8), (cx - rx * 0.25, cy - ry * 1.0), (cx - rx - 3.0, cy - ry * 0.05))
+        else:
+            lt = ((cx - rx * 0.85, cy - ry * 0.35), (cx - rx * 0.2, cy - ry * 0.95), (cx - rx * 0.75, cy - ry - ear_h))
+        for tt in tri_l(*lt):
+            back.append(("ear", lambda x, y, tt=tt: in_tri(x, y, *tt)))
+    elif ears == "cat":
+        lt = ((cx - rx * 0.88, cy - ry * 0.3), (cx - rx * 0.22, cy - ry * 0.92), (cx - rx * 0.72, cy - ry - ear_h * 1.35))
+        g = ((lt[0][0] + lt[1][0] + lt[2][0]) / 3, (lt[0][1] + lt[1][1] + lt[2][1]) / 3 + 0.4)
+        il = tuple((g[0] + (p[0] - g[0]) * 0.45, g[1] + (p[1] - g[1]) * 0.45) for p in lt)
+        for tt, ii in zip(tri_l(*lt), tri_l(*il)):
+            inner.append(lambda x, y, ii=ii: in_tri(x, y, *ii))
+            back.append(("ear", lambda x, y, tt=tt: in_tri(x, y, *tt)))
+    elif ears == "flop":
+        er = (2.6, ry * 0.62) if big else (2.0, ry * 0.6)
+        dy = 0.6 if scruffy else 0.0
+        for s in (-1, 1):
+            front.append(("earf", lambda x, y, s=s: in_ell(x, y, cx + s * (rx * 0.9), cy - ry * 0.12 + dy * ry, *er)))
+    elif ears == "long":
+        L = 5.0 if big else 4.0
+        er = (1.8, L * 0.78) if big else (1.5, L * 0.78)
+        for s in (-1, 1):
+            ecx = cx + s * rx * 0.34 + (s * 1.5 if scruffy and s > 0 else 0)
+            ecy = cy - ry - L * 0.5 + (2.5 if scruffy and s > 0 else 0)
+            back.append(("ear", lambda x, y, a=ecx, b=ecy: in_ell(x, y, a, b, *er)))
+            inner.append(lambda x, y, a=ecx, b=ecy: in_ell(x, y, a, b + 0.6, er[0] - 0.9, er[1] - 1.4))
+    elif ears == "round":
+        r = 2.4 if big else 1.9
+        for s in (-1, 1):
+            back.append(("dark", lambda x, y, s=s: in_ell(x, y, cx + s * rx * 0.68, cy - ry * 0.78, r, r)))
+    elif ears == "horns":
+        for tt in tri_l((cx - rx * 0.62, cy - ry * 0.62), (cx - rx * 0.3, cy - ry * 0.88), (cx - rx * 0.62, cy - ry - ear_h * 0.95)):
+            back.append(("horn", lambda x, y, tt=tt: in_tri(x, y, *tt)))
+    if sp.get("crest"):
+        back.append(("crest", lambda x, y: in_tri(x, y, (cx - 1.6, cy - ry + 0.8), (cx + 1.6, cy - ry + 0.8), (cx, cy - ry - 2.4))))
+
+    tufts = []
+    if scruffy:
+        top_y = cy - ry + 0.6
+        tufts = [((cx - 3.0, top_y), (cx - 0.5, top_y), (cx - 2.5, top_y - 3.2)),
+                 ((cx - 1.0, top_y), (cx + 1.5, top_y), (cx + 0.6, top_y - 4.2)),
+                 ((cx + 1.0, top_y + 0.4), (cx + 3.5, top_y + 0.8), (cx + 3.6, top_y - 2.2)),
+                 ((cx - rx + 0.5, cy + 0.5), (cx - rx + 0.5, cy + 3.0), (cx - rx - 2.0, cy + 2.2)),
+                 ((cx + rx - 0.8, cy - 2.5), (cx + rx - 0.8, cy + 0.2), (cx + rx + 1.6, cy - 2.2))]
+
+    tail = sp.get("tail")
+    tails = []
+    if tail == "puff":
+        tails.append(("puff", lambda x, y: in_ell(x, y, cx + rx + 0.1, cy + ry * 0.45, 2.1, 2.0)))
+    elif big and tail == "nub":
+        tails.append(("tail", lambda x, y: in_ell(x, y, cx + rx + 0.6, cy + ry * 0.35, 2.6, 2.0)))
+    elif big and tail == "tiny":
+        tails.append(("tail", lambda x, y: in_ell(x, y, cx + rx + 0.2, cy + ry * 0.5, 1.6, 1.5)))
+    elif big and tail == "fluffy":
+        tails.append(("tail", lambda x, y: in_ell(x, y, cx + rx + 1.0, cy - ry * 0.05, 2.3, 3.0)))
+    elif big and tail == "cat":
+        path = [(cx + rx + 0.2, cy + ry * 0.55), (cx + rx + 2.2, cy + ry * 0.2), (cx + rx + 2.8, cy - ry * 0.25), (cx + rx + 2.0, cy - ry * 0.7)]
+        pts = []
+        for (a, b), (c, d) in zip(path, path[1:]):
+            for k in range(4):
+                pts.append((a + (c - a) * k / 4, b + (d - b) * k / 4))
+        pts.append(path[-1])
+        tails.append(("tail", lambda x, y: any(in_ell(x, y, px, py, 1.2, 1.2) for px, py in pts)))
+    elif big and tail == "dragon":
+        tails.append(("tail", lambda x, y: in_tri(x, y, (cx + rx - 1.5, cy + ry * 0.1), (cx + rx - 1.5, cy + ry * 0.8), (cx + rx + 4.6, cy + ry * 0.95))))
+
+    curly = sp.get("curly")
+    bumps = []
+    if curly:
+        import math
+        n = 14 if big else 11
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            bumps.append((cx + (rx - 0.2) * math.cos(a), cy + (ry - 0.2) * math.sin(a)))
+
+    def in_body(x, y):
+        if in_ell(x, y, cx, cy, rx, ry):
+            return True
+        return curly and any(in_ell(x, y, bx, by, 1.35, 1.35) for bx, by in bumps)
+
+    mask = [[False] * W for _ in range(H)]
+    part = [[None] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            p = None
+            for kind, pred in front:
+                if pred(x, y):
+                    p = kind; break
+            if p is None and in_body(x, y):
+                p = "body"
+            if p is None:
+                for kind, pred in back:
+                    if pred(x, y):
+                        p = kind; break
+            if p is None and any(in_tri(x, y, *tt) for tt in tufts):
+                p = "tuft"
+            if p is None and any(in_ell(x, y, cx + s * rx * 0.5, foot_y + l, st["foot_rx"], 1.3) for s, l in ((-1, lift[0]), (1, lift[1]))):
+                p = "foot"
+            if p is None:
+                for kind, pred in tails:
+                    if pred(x, y):
+                        p = kind; break
+            if p:
+                if p == "ear" and any(pr(x, y) for pr in inner):
+                    p = "inner"
+                mask[y][x] = True; part[y][x] = p
+
+    dark = pal.get("dark", pal["shade"])
+    patches = []
+    if sp.get("panda"):
+        for ex in (lx, rx_):
+            patches.append((ex + 1.0, ey + 1.6, 2.4 if big else 2.0, 2.4 if big else 2.1))
+    muzzle = sp.get("nose") == "dog"
+
+    def pattern_col(x, y, nx, ny, base):
+        if pat == "stars":
+            for (sx, sy) in ((-0.75, -0.05), (0.72, -0.3), (0.05, -0.8), (-0.45, 0.65), (0.5, 0.62), (0.82, 0.3), (-0.8, 0.4)):
+                px, py = int(cx + sx * rx), int(cy + sy * ry)
+                if (x, y) == (px, py):
+                    return STAR
+                if big and abs(x - px) + abs(y - py) == 1:
+                    return mix(STAR, base, 0.55)
+        elif pat == "spots":
+            for (sx, sy, r) in ((-0.7, -0.25, 1.4), (0.66, -0.45, 1.1), (0.75, 0.3, 1.5), (-0.5, 0.58, 1.3), (0.2, -0.82, 1.0), (-0.1, 0.8, 1.1)):
+                if in_ell(x, y, cx + sx * rx, cy + sy * ry, r * (1 if big else 0.8), r * (1 if big else 0.8)):
+                    return SPOT
+        elif pat == "patches":
+            for (sx, sy, a, b, c) in ((-0.55, -0.6, 0.45, 0.4, (236, 142, 62)), (0.68, 0.3, 0.32, 0.42, (72, 62, 70)), (0.25, 0.75, 0.32, 0.22, (236, 142, 62))):
+                if in_ell(x, y, cx + sx * rx, cy + sy * ry, a * rx, b * ry):
+                    return c
+        elif pat == "flowers":
+            for (sx, sy) in ((-0.72, -0.25), (0.68, -0.42), (0.58, 0.55), (-0.5, 0.62), (0.05, -0.82)):
+                px, py = int(cx + sx * rx), int(cy + sy * ry)
+                if (x, y) == (px, py):
+                    return (255, 220, 90)
+                if abs(x - px) + abs(y - py) == 1 and (big or y == py):
+                    return (255, 255, 255)
+        elif pat == "ember":
+            if (x * 7 + y * 3) % 13 == 0 and ny < 0.3:
+                return (255, 150, 64)
+        elif pat == "rainbow":
+            i = max(0, min(5, int((ny + 1) / 2 * 6)))
+            return RAINBOW[i]
+        return None
+
+    def body_col(x, y):
+        nx = (x + 0.5 - cx) / rx
+        ny = (y + 0.5 - cy) / ry
+        for (px, py, a, b) in patches:
+            if in_ell(x, y, px, py, a, b):
+                return dark
+        if in_ell(x, y, cx - rx * 0.45, cy - ry * 0.5, max(1.2, rx * 0.2), max(1.0, ry * 0.18)):
+            return pal["hi"]
+        shade = nx * 0.55 + ny * 0.85 > 0.62
+        if muzzle and in_ell(x, y, cx + face_dx, m + 0.6, 3.3 if big else 2.6, 2.0):
+            return pal["belly"]
+        pc = pattern_col(x, y, nx, ny, pal["body"])
+        if pc is not None:
+            return darker(pc, 0.86) if shade else pc
+        if pat != "rainbow" and in_ell(x, y, cx, cy + ry * 0.45, rx * 0.55, ry * 0.42):
+            return pal["belly"]
+        if shade:
+            return pal["shade"]
+        if curly and (x * 3 + y * 5) % 11 == 0:
+            return pal["shade"]
+        return pal["body"]
+
+    def col(x, y):
+        p = part[y][x]
+        if p == "body":
+            return body_col(x, y)
+        if p == "foot":
+            return dark if sp.get("panda") else pal["shade"]
+        if p == "earf":
+            e = pal.get("ear", pal["shade"])
+            return darker(e, 0.88) if x + 0.5 > cx else e
+        if p == "ear":
+            if pat == "patches" and x < cx:
+                return (236, 142, 62)
+            return pal["shade"] if x + 0.5 > cx else pal["body"]
+        if p == "inner":
+            return INNER
+        if p == "dark":
+            return dark
+        if p == "horn":
+            return pal.get("horn", (250, 236, 196))
+        if p == "crest":
+            return pal.get("wing", pal["shade"])
+        if p == "puff":
+            return (255, 255, 255) if x + 0.5 < cx + rx + 0.5 else (232, 232, 236)
+        if p == "tail":
+            if sp.get("panda"):
+                return pal["body"]
+            if pat == "patches":
+                return (72, 62, 70)
+            return pal["shade"]
+        if p == "tuft":
+            return pal["shade"] if x + 0.5 > cx else pal["body"]
+        return pal["body"]
+
+    f.layer(mask, col, O)
+    # outline where front ears overlap the head
+    for y in range(H):
+        for x in range(W):
+            if part[y][x] == "earf":
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx_, ny_ = x + dx, y + dy
+                    if 0 <= nx_ < W and 0 <= ny_ < H and part[ny_][nx_] == "body":
+                        f.put(x, y, O); break
+
+    if dirt:
+        D = BASE["dirt"]
+        for (ax, ay, patn) in ((-0.7, 0.15, ["dd.", "ddd", ".d."]), (0.35, 0.4, ["d.d", "ddd", ".dd"]),
+                               (0.5, -0.6, ["dd", "d."]), (-0.2, 0.72, ["ddd"])):
+            px0, py0 = int(cx + ax * rx), int(cy + ay * ry)
+            for j, row in enumerate(patn):
+                for i, ch in enumerate(row):
+                    xx, yy = px0 + i, py0 + j
+                    if ch == "d" and 0 <= xx < W and 0 <= yy < H and part[yy][xx] == "body":
+                        f.put(xx, yy, D)
+
+    # antennae (fairy)
+    if ears == "antenna":
+        x0, y0 = int(cx) - 3 + face_dx, int(cy - ry)
+        for (ax, ay) in ((0, 0), (0, -1), (-1, -2), (-1, -3)):
+            f.put(x0 + ax, y0 + ay, O); f.put(int(2 * cx - 1 - (x0 - face_dx)) + face_dx - ax, y0 + ay, O)
+        for (ax, ay) in ((-2, -5), (-1, -5), (-2, -4), (-1, -4)):
+            f.put(x0 + ax, y0 + ay, BASE["sparkle"]); f.put(int(2 * cx - 1 - (x0 - face_dx)) + face_dx - ax, y0 + ay, BASE["sparkle"])
+
+    # --- face ---
+    E, Wt = BASE["eye"], BASE["white"]
+    for ex in (lx, rx_):
+        if eyes == "open" or eyes == "sad":
+            for j in range(eh):
+                f.put(ex, ey + j, E); f.put(ex + 1, ey + j, E)
+            f.put(ex, ey, Wt)
+            if scruffy:
+                f.put(ex, ey, O); f.put(ex + 1, ey, O); f.put(ex, ey + 1, Wt)
+            if eyes == "sad":
+                inner_ = ex + 1 if ex == lx else ex
+                outer = ex if ex == lx else ex + 1
+                f.put(inner_, ey - 2, O)
+                f.put(outer, ey - 1, O)
+        elif eyes == "closed":
+            f.put(ex, ey + eh - 1, E); f.put(ex + 1, ey + eh - 1, E)
+        elif eyes == "sleep":
+            f.put(ex - (1 if ex == lx else 0), ey + eh - 1, E)
+            f.put(ex + (0 if ex == lx else 1), ey + eh - 1, E)
+            f.put(ex + (1 if ex == lx else 0), ey + eh, E)
+        elif eyes == "x":
+            o = 0 if ex == lx else -1
+            for (i, j) in ((0, 0), (2, 0), (1, 1), (0, 2), (2, 2)):
+                f.put(ex + o + i, ey + j, E)
+        elif eyes == "happy":
+            f.put(ex, ey + eh - 2, E); f.put(ex + 1, ey + eh - 2, E)
+            f.put(ex - 1, ey + eh - 1, E); f.put(ex + 2, ey + eh - 1, E)
+    if cheeks and not sp.get("panda"):
+        for ex in (lx - 1, rx_ + 1):
+            f.put(ex, cy_row, BASE["cheek"]); f.put(ex + 1, cy_row, BASE["cheek"])
+    elif cheeks:
+        for ex in (lx - 1, rx_ + 2):
+            f.put(ex, cy_row + 1, BASE["cheek"])
+
+    nose = sp.get("nose")
+    if nose == "dog":
+        f.put(c0, m - 1, O); f.put(c1, m - 1, O)
+        if big:
+            f.put(c0, m - 2, O); f.put(c1, m - 2, O)
+    elif nose in ("cat", "bunny"):
+        f.put(c0, m - 1, NOSE_PINK); f.put(c1, m - 1, NOSE_PINK)
+    if nose == "cat":
+        for (wx, wy) in ((lx - 2, m), (lx - 3, m), (lx - 2, m + 1) if big else (lx - 2, m)):
+            f.put(wx, wy, O); f.put(int(2 * cx - 1 - (wx - face_dx)) + 2 * face_dx, wy, O)
+    if sp.get("panda"):
+        f.put(c0, m - 1, O); f.put(c1, m - 1, O)
+
+    if mouth == "smile":
+        f.put(c0 - 1, m, E); f.put(c1 + 1, m, E); f.put(c0, m + 1, E); f.put(c1, m + 1, E)
+    elif mouth == "open":
+        f.put(c0, m, E); f.put(c1, m, E)
+        f.put(c0, m + 1, BASE["mouth"]); f.put(c1, m + 1, BASE["mouth"])
+        f.put(c0 - 1, m, E); f.put(c1 + 1, m, E)
+        f.put(c0 - 1, m + 1, E); f.put(c1 + 1, m + 1, E); f.put(c0, m + 2, E); f.put(c1, m + 2, E)
+    elif mouth == "wide":
+        for i in range(c0 - 1, c1 + 2):
+            f.put(i, m, E)
+        for i in range(c0 - 1, c1 + 2):
+            f.put(i, m + 1, BASE["mouth"]); f.put(i, m + 2, BASE["mouth"])
+        f.put(c0 - 2, m + 1, E); f.put(c1 + 2, m + 1, E)
+        f.put(c0 - 2, m + 2, E); f.put(c1 + 2, m + 2, E)
+        for i in range(c0 - 1, c1 + 2):
+            f.put(i, m + 3, E)
+    elif mouth == "chew":
+        f.put(c0 - 1, m + 1, E); f.put(c0, m + 1, E); f.put(c1, m + 1, E); f.put(c1 + 1, m + 1, E)
+    elif mouth == "frown":
+        f.put(c0, m, E); f.put(c1, m, E); f.put(c0 - 1, m + 1, E); f.put(c1 + 1, m + 1, E)
+    elif mouth == "tongue":
+        for i in range(c0 - 1, c1 + 2):
+            f.put(i, m, E)
+        f.put(c1, m + 1, BASE["cheek"]); f.put(c1 + 1, m + 1, BASE["cheek"]); f.put(c1, m + 2, BASE["cheek"])
+    elif mouth == "o":
+        f.put(c0, m, E); f.put(c1, m, E)
+
+    top = int(cy - ry - st["ear_h"])
+    for e in extras:
+        kind = e[0]
+        if kind == "heart":
+            f.glyph(e[1], e[2], HEART, BASE["heart"])
+        elif kind == "z":
+            f.glyph(e[1], e[2], Z_BIG if e[3] else Z_SM, BASE["z"])
+        elif kind == "tear":
+            f.glyph(lx - 1, ey + eh + e[1], TEAR, BASE["tear"])
+        elif kind == "berry":
+            f.glyph(int(cx - rx) - 4, int(cy + ry) - 4 + y_off * 0, BERRY if e[1] else BERRY_BIT, BASE["berry"])
+        elif kind == "crumbs":
+            f.glyph(int(cx) - 2, m + 3, CRUMBS, BASE["berry"])
+        elif kind in ("think", "say"):        # ("think"/"say", x, y, content)
+            f.glyph(e[1], e[2], BUBBLE, None)
+            f.glyph(e[1] + 1, e[2] + 1, BERRY if e[3] == "berry" else HEART, BASE["heart"])
+            if kind == "think":
+                f.put(e[1] + 1, e[2] + 8, BASE["outline"]); f.put(e[1], e[2] + 10, BASE["outline"])
+            else:
+                f.glyph(e[1], e[2] + 6, ["ooo", "oo.", "o.."], None)
+                f.put(e[1] + 1, e[2] + 6, BASE["white"])
+        elif kind == "sparkle":
+            f.glyph(e[1], e[2], SPARKLE if e[3] else SPARK_SM, None)
+        elif kind == "ball":
+            f.glyph(e[1], e[2], BALL, None)
+        elif kind == "stink":
+            f.glyph(int(cx - rx * 0.5), int(cy - ry) - 6, STINK_A if e[1] else STINK_B, None)
+            f.glyph(int(cx + rx * 0.4), int(cy - ry) - 5, STINK_B if e[1] else STINK_A, None)
+        elif kind == "fly":
+            f.glyph(e[1], e[2], FLY, None)
+        elif kind == "growl":
+            f.glyph(int(cx + rx) - 1 + e[1], int(cy + ry * 0.3), GROWL, None)
+        elif kind == "drool":
+            f.glyph(c1 + 1, m + 2, DROOL[: e[1]], None)
+        elif kind == "tub":
+            T, O = (236, 242, 252), BASE["outline"]
+            x0, x1 = int(cx - st["rx"]) - 3, int(cx + st["rx"]) + 2
+            y0, y1 = ground - 4, ground + 2
+            for yy in range(y0, y1 + 1):
+                for xx in range(x0, x1 + 1):
+                    edge = yy in (y0, y1) or xx in (x0, x1)
+                    corner = yy == y1 and xx in (x0, x1)
+                    if corner:
+                        continue
+                    if edge:
+                        f.put(xx, yy, O)
+                    elif yy == y0 + 1:
+                        f.put(xx, yy, BASE["tear"])
+                    elif yy >= y1 - 1:
+                        f.put(xx, yy, (200, 212, 232))
+                    else:
+                        f.put(xx, yy, T)
+            for xx in (x0 + 2, x1 - 2):          # little feet on the tub
+                f.put(xx, y1 + 1, O)
+            for i, xx in enumerate(range(x0 + 2, x1 - 1, 4)):   # foam on the water line
+                f.put(xx, y0, BASE["white"]); f.put(xx + 1, y0 - 1 - (i + e[1]) % 2, BASE["white"])
+        elif kind == "suds":
+            f.glyph(e[1], e[2], SUDS, None)
+        elif kind == "foam":
+            f.glyph(int(cx) - 3, int(cy - ry) - 1, FOAM, None)
+        elif kind == "splash":
+            for (xx, yy) in e[1]:
+                f.put(xx, yy, BASE["tear"])
+        elif kind == "dust":
+            f.glyph(e[1], ground - 1 + 0 * y_off, DUST, None)
+    return dict(cx=cx, cy=cy, rx=rx, ry=ry, top=top)
+
+
+# ---------------- egg -----------------
+def egg_mask(tilt, cx=16.0, cy=19.0, rx=7.0, ry=9.0, ground=28):
+    mask = [[False] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            h = (ground - (y + 0.5)) / (2 * ry)
+            sx = x - tilt * h
+            # egg shape: narrower on top
+            r = rx * (0.82 if (y + 0.5) < cy else 1.0)
+            if in_ell(sx, y, cx, cy, r, ry):
+                mask[y][x] = True
+    return mask
+
+
+def egg(f, tilt=0.0, crack=0, open_top=False, pal=None):
+    cx, cy, rx, ry = 16.0, 19.0, 7.0, 9.0
+    mask = egg_mask(tilt)
+    spots = [(13.5, 14.5, 1.8, 1.6), (19.0, 18.0, 2.0, 1.8), (14.0, 22.5, 1.6, 1.4), (18.0, 12.0, 1.2, 1.1)]
+
+    def crack_y(x):
+        return 18 + (0 if (x // 2) % 2 else 1)
+
+    def col(x, y):
+        h = (28 - (y + 0.5)) / (2 * ry)
+        sx = x - tilt * h
+        for (sx0, sy0, srx, sry) in spots:
+            if in_ell(sx, y, sx0, sy0, srx, sry):
+                return CUR["sp"]["egg"]
+        nx = (sx + 0.5 - cx) / rx; ny = (y + 0.5 - cy) / ry
+        if nx * 0.5 + ny * 0.85 > 0.55:
+            return BASE["egg_shade"]
+        if in_ell(sx, y, cx - 3, cy - 4.5, 1.3, 1.8):
+            return BASE["white"]
+        return BASE["egg"]
+
+    if not open_top:
+        f.layer(mask, col, BASE["outline"])
+        O = BASE["outline"]
+        if crack >= 1:
+            for x in range(14, 18):
+                f.put(x, crack_y(x), O)
+        if crack >= 2:
+            for x in range(11, 22):
+                f.put(x, crack_y(x), O)
+            f.put(16, crack_y(16) - 1, O); f.put(12, crack_y(12) + 1, O)
+        return
+
+    # hatch: baby peeks out between shell halves
+    creature(f, pal, "baby", y_off=-1, eyes="open", mouth="o")
+    bottom = [[mask[y][x] and y >= crack_y(x) for x in range(W)] for y in range(H)]
+    f.layer(bottom, col, BASE["outline"])
+    lift = 7
+    top = [[False] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            sy = y + lift
+            sx = x + 1
+            if 0 <= sy < H and 0 <= sx < W and mask[sy][sx] and sy < crack_y(sx):
+                top[y][x] = True
+    f.layer(top, lambda x, y: col(x + 1, y + lift), BASE["outline"])
+
+
+class ImgFrame:
+    def __init__(self, im):
+        self.im = im
+
+    def image(self, scale=1):
+        return self.im if scale == 1 else self.im.resize((W * scale, H * scale), Image.NEAREST)
+
+
+def rotated(fn, quarter, stage, overlay=None, x_shift=0):
+    """Render a pose, rotate it by 90-degree steps (lossless), and stand it on the ground."""
+    f = Frame(); fn(f)
+    im = f.image()
+    c = im.crop(im.getbbox()).rotate(-90 * quarter, expand=True)
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bottom = STAGES[stage]["ground"] + 2
+    out.paste(c, ((W - c.width) // 2 + x_shift, bottom - c.height), c)
+    if overlay:
+        o = Frame(); overlay(o); out.alpha_composite(o.image())
+    return ImgFrame(out)
+
+
+# --------------- animation table ---------------
+def build_anims(pal):
+    A = []  # (name, fps, loop, [frames])
+
+    def fr(fn):
+        f = Frame(); fn(f); return f
+
+    A.append(("egg_idle", 4, True, [fr(lambda f, t=t: egg(f, tilt=t)) for t in (0, -2.5, 0, 2.5)]))
+    A.append(("egg_hatch", 4, False, [
+        fr(lambda f: egg(f, tilt=-1.5, crack=1)),
+        fr(lambda f: egg(f, tilt=1.5, crack=2)),
+        fr(lambda f: egg(f, tilt=-2.5, crack=2)),
+        fr(lambda f: egg(f, open_top=True, pal=pal)),
+    ]))
+
+    for stage in ("baby", "adult", "scruffy"):
+        big = stage != "baby"
+        hx = 23 if big else 21
+        A.append((f"{stage}_idle", 4, True, [
+            fr(lambda f: creature(f, pal, stage)),
+            fr(lambda f: creature(f, pal, stage, y_off=-1, squash=-0.4)),
+            fr(lambda f: creature(f, pal, stage)),
+            fr(lambda f: creature(f, pal, stage, eyes="closed")),
+        ]))
+        A.append((f"{stage}_happy", 8, True, [
+            fr(lambda f: creature(f, pal, stage, squash=1.0, eyes="happy", mouth="open")),
+            fr(lambda f: creature(f, pal, stage, y_off=-3, squash=-0.8, eyes="happy", mouth="open")),
+            fr(lambda f: creature(f, pal, stage, y_off=-5, eyes="happy", mouth="open",
+                                  extras=[("heart", hx, 2)])),
+            fr(lambda f: creature(f, pal, stage, y_off=-2, eyes="happy", mouth="open",
+                                  extras=[("heart", hx + 1, 0)])),
+        ]))
+        A.append((f"{stage}_eat", 6, True, [
+            fr(lambda f: creature(f, pal, stage, eyes="open", mouth="wide", extras=[("berry", True)])),
+            fr(lambda f: creature(f, pal, stage, squash=0.6, eyes="happy", mouth="chew", extras=[("berry", False)])),
+            fr(lambda f: creature(f, pal, stage, eyes="happy", mouth="chew", extras=[("crumbs",), ("berry", False)])),
+            fr(lambda f: creature(f, pal, stage, squash=0.6, eyes="happy", mouth="chew", extras=[("berry", False)])),
+        ]))
+        zx = 22 if big else 21
+        A.append((f"{stage}_sleep", 2, True, [
+            fr(lambda f: creature(f, pal, stage, squash=1.0, eyes="sleep", mouth="none",
+                                  extras=[("z", zx, 6 if big else 10, False)])),
+            fr(lambda f: creature(f, pal, stage, squash=1.4, eyes="sleep", mouth="none",
+                                  extras=[("z", zx + 1, 3 if big else 7, True)])),
+            fr(lambda f: creature(f, pal, stage, squash=1.0, eyes="sleep", mouth="none",
+                                  extras=[("z", zx + 3, 0 if big else 4, True), ("z", zx, 7 if big else 11, False)])),
+            fr(lambda f: creature(f, pal, stage, squash=1.4, eyes="sleep", mouth="none",
+                                  extras=[("z", zx + 1, 4 if big else 8, False)])),
+        ]))
+        A.append((f"{stage}_sad", 3, True, [
+            fr(lambda f: creature(f, pal, stage, squash=0.8, eyes="sad", mouth="frown", extras=[("tear", 0)])),
+            fr(lambda f: creature(f, pal, stage, squash=0.8, eyes="sad", mouth="frown", extras=[("tear", 2)])),
+            fr(lambda f: creature(f, pal, stage, squash=1.0, eyes="sad", mouth="frown", extras=[("tear", 4)])),
+            fr(lambda f: creature(f, pal, stage, squash=1.0, eyes="sad", mouth="frown")),
+        ]))
+
+        # ---- moods ----
+        bx, by = (23, 0) if big else (21, 4)
+        A.append((f"{stage}_hungry", 3, True, [
+            fr(lambda f: creature(f, pal, stage, mouth="o", extras=[("think", bx, by, "berry")])),
+            fr(lambda f: creature(f, pal, stage, squash=0.6, mouth="o",
+                                  extras=[("think", bx, by, "berry"), ("growl", 0)])),
+            fr(lambda f: creature(f, pal, stage, mouth="o", extras=[("think", bx, by, "berry"), ("drool", 2)])),
+            fr(lambda f: creature(f, pal, stage, squash=0.6, eyes="sad", mouth="o",
+                                  extras=[("think", bx, by, "berry"), ("drool", 3), ("growl", 1)])),
+        ]))
+        gy = STAGES[stage]["ground"] - 4
+        A.append((f"{stage}_playful", 6, True, [
+            fr(lambda f: creature(f, pal, stage, squash=1.3, face_dx=-1, mouth="smile", extras=[("ball", 1, gy)])),
+            fr(lambda f: creature(f, pal, stage, y_off=-4, squash=-0.8, face_dx=-1, mouth="open",
+                                  extras=[("ball", 0, gy - 7)])),
+            fr(lambda f: creature(f, pal, stage, y_off=-1, squash=0.6, face_dx=-1, eyes="happy", mouth="open",
+                                  extras=[("ball", 1, gy - 12), ("sparkle", 7, gy - 15, False)])),
+            fr(lambda f: creature(f, pal, stage, face_dx=-1, eyes="happy", mouth="smile",
+                                  extras=[("ball", 1, gy - 5)])),
+        ]))
+        A.append((f"{stage}_dirty", 4, True, [
+            fr(lambda f: creature(f, pal, stage, dirt=True, mouth="frown", extras=[("stink", True), ("fly", 25, 12)])),
+            fr(lambda f: creature(f, pal, stage, dirt=True, mouth="frown", extras=[("stink", False), ("fly", 27, 9)])),
+            fr(lambda f: creature(f, pal, stage, dirt=True, squash=0.4, mouth="frown", extras=[("stink", True), ("fly", 24, 7)])),
+            fr(lambda f: creature(f, pal, stage, dirt=True, eyes="closed", mouth="frown", extras=[("stink", False), ("fly", 22, 10)])),
+        ]))
+
+        # ---- actions ----
+        A.append((f"{stage}_walk", 6, True, [
+            fr(lambda f: creature(f, pal, stage, y_off=-1, face_dx=2, lift=(-2, 0))),
+            fr(lambda f: creature(f, pal, stage, face_dx=2, extras=[("dust", 3)])),
+            fr(lambda f: creature(f, pal, stage, y_off=-1, face_dx=2, lift=(0, -2))),
+            fr(lambda f: creature(f, pal, stage, face_dx=2, extras=[("dust", 1)])),
+        ]))
+        A.append((f"{stage}_trick_roll", 8, True, [
+            rotated(lambda f, q=q: creature(f, pal, stage, eyes="happy", mouth="open"), q, stage,
+                    overlay=(lambda o: o.glyph(2, 4, SPARKLE, None)) if q == 0 else None)
+            for q in (0, 1, 2, 3)
+        ]))
+        A.append((f"{stage}_trick_dead", 3, True, [
+            fr(lambda f: creature(f, pal, stage, mouth="o")),
+            rotated(lambda f: creature(f, pal, stage, eyes="x", mouth="tongue"), 1, stage),
+            rotated(lambda f: creature(f, pal, stage, eyes="x", mouth="tongue"), 1, stage,
+                    overlay=lambda o: o.glyph(22, 6, SPARK_SM, None)),
+            fr(lambda f: creature(f, pal, stage, y_off=-2, eyes="happy", mouth="open",
+                                  extras=[("sparkle", 2, 3, True), ("sparkle", 26, 8, False)])),
+        ]))
+        lo, hi_ = (4, 27) if big else (7, 24)
+        A.append((f"{stage}_bath", 5, True, [
+            fr(lambda f: creature(f, pal, stage, y_off=-2, eyes="happy", mouth="smile",
+                                  extras=[("tub", 0), ("suds", lo - 1, 17), ("suds", hi_, 19)])),
+            fr(lambda f: creature(f, pal, stage, y_off=-2, squash=0.5, eyes="closed", mouth="open",
+                                  extras=[("foam",), ("tub", 1), ("suds", lo, 14), ("suds", hi_ + 1, 16)])),
+            fr(lambda f: creature(f, pal, stage, y_off=-3, eyes="happy", mouth="open",
+                                  extras=[("foam",), ("tub", 0), ("suds", lo - 1, 11), ("suds", hi_, 13),
+                                          ("splash", [(lo - 2, 22), (lo - 3, 20), (hi_ + 3, 21), (hi_ + 4, 19)])])),
+            fr(lambda f: creature(f, pal, stage, y_off=-2, eyes="happy", mouth="smile",
+                                  extras=[("tub", 1), ("sparkle", lo - 3, 6, False), ("sparkle", hi_ + 1, 3, True)])),
+        ]))
+        sx, sy = (22, 0) if big else (21, 4)
+        A.append((f"{stage}_visit", 4, True, [
+            fr(lambda f: creature(f, pal, stage, face_dx=2)),
+            fr(lambda f: creature(f, pal, stage, y_off=-3, squash=-0.6, face_dx=2, eyes="happy", mouth="open",
+                                  extras=[("say", sx, sy, "heart")])),
+            fr(lambda f: creature(f, pal, stage, squash=0.8, face_dx=2, eyes="happy", mouth="open",
+                                  extras=[("say", sx, sy, "heart")])),
+            fr(lambda f: creature(f, pal, stage, face_dx=2, eyes="happy", mouth="smile")),
+        ]))
+    return A
+
+
+def sheet(anims, scale=1):
+    cols = max(len(a[3]) for a in anims)
+    im = Image.new("RGBA", (W * cols * scale, H * len(anims) * scale), (0, 0, 0, 0))
+    for r, (_, _, _, frames) in enumerate(anims):
+        for c, f in enumerate(frames):
+            im.paste(f.image(scale), (c * W * scale, r * H * scale))
+    return im
+
+
+def coat_list(key, sp):
+    """(coat_key, display_name, kind, food, palette, pattern) for every coat of a species."""
+    out = [(k, n, "normal", None, p, None) for k, (n, p) in sp["coats"].items()]
+    base = list(sp["coats"].values())[0][1]
+    for food, (n, target) in RARE.items():
+        out.append((food, n, "rare", food, tint(base, target), None))
+    sk, sn, sp_pal, spat = sp["signature"]
+    out.append((sk, sn, "signature", sp["special"], sp_pal, spat))
+    return out
+
+
+if __name__ == "__main__":
+    import os, sys, time
+    only = sys.argv[1:]
+    os.makedirs("pets", exist_ok=True)
+    meta = {"frameWidth": W, "frameHeight": H, "species": {}}
+    for key, sp in SPECIES.items():
+        if only and key not in only:
+            continue
+        t0 = time.time()
+        CUR["sp"] = sp
+        entry = {"name": sp["name"], "special": sp["special"], "coats": {}}
+        for ck, cn, kind, food, pal, pat in coat_list(key, sp):
+            CUR["pattern"] = pat
+            anims = build_anims({**BASE, **pal})
+            fn = f"{key}_{ck}.png"
+            sheet(anims).save(f"pets/{fn}")
+            entry["coats"][ck] = {"name": cn, "kind": kind, "file": fn, **({"food": food} if food else {})}
+            if "animations" not in meta:
+                meta["columns"] = max(len(a[3]) for a in anims)
+                meta["rows"] = len(anims)
+                meta["animations"] = {a[0]: {"row": i, "frames": len(a[3]), "fps": a[1], "loop": a[2]} for i, a in enumerate(anims)}
+        meta["species"][key] = entry
+        print(key, f"{time.time() - t0:.1f}s", flush=True)
+    if not only:
+        with open("pets/pets.json", "w") as fh:
+            json.dump(meta, fh, indent=1)

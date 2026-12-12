@@ -88,3 +88,19 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
   background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: 14px; font-weight: 600;
   z-index: 20; max-width: 90vw; text-align: center;
 }
+
+.egg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.egg-pick { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 16px; padding: 8px 4px 10px; font: 600 13px/1.2 inherit; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+.egg-pick canvas { width: 64px; height: 64px; image-rendering: pixelated; }
+.food { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; font: 15px/1.3 inherit; font-family: inherit; cursor: pointer; }
+.food .fe { font-size: 28px; line-height: 1; }
+.food .grow { flex: 1; }
+.food .sub { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.tag { font-size: 11px; font-weight: 700; background: #ffe2a8; color: #6a4a10; border-radius: 99px; padding: 1px 7px; vertical-align: 1px; }
+.coats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.coat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 2px 6px; text-align: center; font-size: 11px; line-height: 1.2; position: relative; }
+.coat canvas { width: 56px; height: 56px; image-rendering: pixelated; display: block; margin: 0 auto; }
+.coat.rare { border-color: #b9c8ff; }
+.coat.signature { border-color: #ffd36b; background: linear-gradient(#fff9e8, var(--card)); }
+@media (prefers-color-scheme: dark) { .coat.signature { background: var(--card); } }
+.coat .clue { position: absolute; top: 4px; right: 5px; font-size: 13px; }
