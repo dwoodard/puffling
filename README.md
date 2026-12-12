@@ -1,6 +1,6 @@
 # Puffling
 
-Tiny pixel pets you raise on your phone. Seasonal pets so far: Reindeer and Snow Fox (December), Franky the snowman and Snowy Owl (January), Lovebird and Heart Bunny (February). Classic pets: Dog, Cat, Bunny, Guinea Pig. Wild friends: Panda, Penguin, Hummingbird. Magical pets: Puffling, Dragon, Fairy, and three originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
+Tiny pixel pets you raise on your phone. Seasonal pets so far: Reindeer and Snow Fox (December), Franky the snowman and Snowy Owl (January), Lovebird and Heart Bunny (February), Lucky Ladybug and Clover Sprite (early March), Lamb and Chick (spring), Bumblebee and Butterfly (garden), Sea Turtle and Axolotl (summer). Classic pets: Dog, Cat, Bunny, Guinea Pig. Wild friends: Panda, Penguin, Hummingbird. Magical pets: Puffling, Dragon, Fairy, and three originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
 
 ## What's where
 

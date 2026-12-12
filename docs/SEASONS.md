@@ -11,11 +11,11 @@ The schedule lives in `play/seasons.json`. A pet only appears once its art exist
 | Dec 2026 | 🎄 Holiday (year 1) | **Reindeer**, Snow Fox | ✅ both drawn |
 | Jan 2027 | ⛄ Snow Days (year 1) | **Franky** (snowman), Snowy Owl | ✅ both drawn |
 | Feb 2027 | 💝 Valentine's | Lovebird, Heart Bunny | ✅ both drawn |
-| Mar 1–19, 2027 | 🍀 Lucky Days | Lucky Ladybug, Clover Sprite | |
-| Mar 20 – Apr 2027 | 🌷 Spring | Lamb, Chick | |
-| May – mid-Jun 2027 | 🌼 Garden | Bumblebee, Butterfly | |
-| mid-Jun – Aug 2027 | 🌊 Summer | Sea Turtle, Axolotl | |
-| Sep 2027 | 🍎 Back to School | Bookworm, Hedgehog | |
+| Mar 1–19, 2027 | 🍀 Lucky Days | Lucky Ladybug, Clover Sprite | ✅ both drawn |
+| Mar 20 – Apr 2027 | 🌷 Spring | Lamb, Chick | ✅ both drawn |
+| May – mid-Jun 2027 | 🌼 Garden | Bumblebee, Butterfly | ✅ both drawn |
+| mid-Jun – Aug 2027 | 🌊 Summer | Sea Turtle, Axolotl | ✅ both drawn |
+| Sep 2027 | 🍎 Back to School | Bookworm, Hedgehog | draw by mid-August |
 | Oct 2027 | 🎃 Halloween | Batling, Pumpkit | |
 | Nov 2027 | 🍂 Harvest | Turkey Chick, Red Squirrel | |
 | Dec 2027 | 🎄 Holiday (year 2) | Polar Bear Cub, Gingerbread Pup | |

@@ -53,6 +53,14 @@
     mooncake:   { e: '🥮', n: 'Mooncake',      hunger: 28, fun: 6, hint: 'moonlit' },
     rosepetal:  { e: '🌹', n: 'Rose petals',   hunger: 20, fun: 7, hint: 'sweetheart' },
     chocolate:  { e: '🍫', n: 'Chocolate',     hunger: 22, fun: 8, hint: 'valentine red', msg: 'Mmm, chocolate! 💝' },
+    clover:     { e: '🍀', n: 'Clover',        hunger: 24, fun: 6, hint: 'four-leaf', msg: 'Lucky!' },
+    lollipop:   { e: '🍭', n: 'Lollipop',      hunger: 18, fun: 9, hint: 'golden' },
+    dandelion:  { e: '🌼', n: 'Dandelions',    hunger: 24, fun: 6, hint: 'cotton candy' },
+    corn:       { e: '🌽', n: 'Corn',          hunger: 30, fun: 5, hint: 'Easter egg' },
+    sunflower:  { e: '🌻', n: 'Sunflower',     hunger: 24, fun: 7, hint: 'royal' },
+    tulip:      { e: '🌷', n: 'Tulip nectar',  hunger: 20, fun: 7, hint: 'prism' },
+    seaweed:    { e: '🌿', n: 'Seaweed',       hunger: 28, fun: 5, hint: 'coral reef' },
+    worms:      { e: '🪱', n: 'Wiggly worms',  hunger: 28, fun: 6, hint: 'galaxy', msg: 'Slurp!' },
   };
   const MENU = ['apple', 'blueberry', 'strawberry', 'lemon'];
 
@@ -71,11 +79,14 @@
     crystal:  { n: 'Crystal cave',  wall: '#8d8f9e', stripe: '#7f8190', trim: '#6f7180', floor: '#7a7c88', line: '#6a6c78', rug: '#8fb47a', walls: 'bricks', ground: 'stone', props: ['crystals', 'moss'] },
     snow:     { n: 'Snowy den',     wall: '#dff0fb', stripe: '#ffffff', floor: '#f6fbff', line: '#d6e8f5', rug: '#e6f2fb', walls: 'snow', ground: 'snow', props: ['icicles', 'igloo', 'iceblocks'] },
     garden:   { n: 'Flower garden', wall: '#cfeefb', stripe: '#9ccc7a', floor: '#96d073', line: '#7dbb5c', rug: '#86c565', walls: 'sky', ground: 'grass', props: ['vines', 'tallflowers', 'feeder'] },
+    beach:    { n: 'Beach',         wall: '#bfe6ff', stripe: '#ffffff', floor: '#f4dfa8', line: '#e2c784', rug: '#f0d898', walls: 'sky', ground: 'sand', props: ['sea', 'umbrella', 'shells'] },
     hutch:    { n: 'Cozy hutch',    wall: '#e6c294', stripe: '#d4ad7c', trim: '#c49a68', floor: '#efd78f', line: '#d9bd6a', rug: '#e3c875', walls: 'planks', ground: 'hay', props: ['hidey', 'bottle', 'bowl'] },
   };
   const HABITAT_FOR = { puffling: 'cozy', doodle: 'backyard', cat: 'sunroom', bunny: 'burrow', dragon: 'cave', panda: 'bamboo', fairy: 'forest',
     cloudlet: 'sky', lanternmoth: 'night', pebblepup: 'crystal', penguin: 'snow', hummingbird: 'garden', guineapig: 'hutch',
-    snowfox: 'snow', snowyowl: 'snow', reindeer: 'snow', snowpal: 'snow', lovebird: 'garden', heartbun: 'burrow' };
+    snowfox: 'snow', snowyowl: 'snow', reindeer: 'snow', snowpal: 'snow', lovebird: 'garden', heartbun: 'burrow',
+    ladybug: 'garden', cloversprite: 'forest', lamb: 'backyard', chick: 'hutch', bumblebee: 'garden', butterfly: 'garden',
+    seaturtle: 'beach', axolotl: 'beach' };
   const habitatFor = (sp) => HABITAT_FOR[sp] || 'cozy';
 
   // ---------- personalities ----------
@@ -131,6 +142,13 @@
     wave:       { t: (n) => `${n} waves a stick arm 👋`, anim: 'happy', ms: 2600 },
     sing:       { t: (n) => `${n} sings a sweet song`, anim: 'happy', ms: 3200, fx: 'notes' },
     preen:      { t: (n) => `${n} fluffs up its feathers`, anim: 'idle', ms: 3000, fx: 'puffs' },
+    wish:       { t: (n) => `${n} makes a lucky wish 🍀`, anim: 'happy', ms: 3000, fx: 'sparkles' },
+    crawl:      { t: (n) => `${n} crawls along`, anim: 'walk', ms: 4500, path: sway(16, 0.6) },
+    peck:       { t: (n) => `${n} pecks for seeds`, anim: 'eat', ms: 3200 },
+    flap:       { t: (n) => `${n} flaps its little wings`, anim: 'happy', ms: 2600, path: hop(5, 3) },
+    buzz:       { t: (n) => `${n} buzzes around the room`, anim: 'walk', ms: 4200, path: (t) => ({ x: Math.round(32 + 24 * Math.sin(t * Math.PI * 2)), y: -9 + 3 * Math.sin(t * Math.PI * 10), flip: Math.cos(t * Math.PI * 2) < 0 }) },
+    paddle:     { t: (n) => `${n} paddles along the sand`, anim: 'walk', ms: 4600, path: sway(18, 0.5) },
+    grin:       { t: (n) => `${n} gives a great big smile`, anim: 'happy', ms: 2600, fx: 'thinkheart' },
     kisses:     { t: (n) => `${n} blows kisses 💕`, anim: 'happy', ms: 3000, fx: 'thinkheart' },
     // personality activities
     nap:        { t: (n) => `${n} is taking a little nap`, anim: 'sleep', ms: 6500 },
@@ -149,8 +167,10 @@
     lanternmoth: ['glow', 'flutter'], pebblepup: ['stack', 'dig'], penguin: ['bellyslide', 'waddle'], hummingbird: ['hover', 'sip'],
     guineapig: ['popcorn', 'wheek'], snowfox: ['snowdive', 'tailchase'], snowyowl: ['hoot', 'nap'],
     reindeer: ['prance', 'jingle'], snowpal: ['snowball', 'wave'], lovebird: ['sing', 'preen'], heartbun: ['binky', 'kisses'],
+    ladybug: ['crawl', 'wish'], cloversprite: ['fairydust', 'wish'], lamb: ['binky', 'nibble'], chick: ['peck', 'flap'],
+    bumblebee: ['buzz', 'sip'], butterfly: ['flutter', 'sip'], seaturtle: ['paddle', 'nap'], axolotl: ['grin', 'paddle'],
   };
-  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl']);
+  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird']);
 
   // little pixel effects drawn on top of an activity (t: 0..1 through the activity, x/y: sprite's top-left)
   function drawFx(c, kind, t, x, y, now) {
@@ -544,6 +564,8 @@
       for (const [x, y] of [[10, 54], [36, 59], [66, 52], [84, 60]]) R(T.line, x, y, 6, 1);
     } else if (T.ground === 'hay') {
       for (const [x, y] of [[4, 50], [18, 55], [32, 49], [50, 58], [64, 51], [78, 56], [90, 50], [10, 60], [42, 54], [72, 61]]) { R(T.line, x, y, 4, 1); R(T.line, x + 2, y + 1, 3, 1); }
+    } else if (T.ground === 'sand') {
+      for (const [x, y] of [[6, 50], [22, 57], [38, 52], [54, 60], [70, 50], [86, 56], [14, 61], [62, 55], [30, 47], [78, 61]]) R(T.line, x, y, 1, 1);
     } else if (T.ground === 'cloud') {
       for (let x = 0; x < SW; x += 8) E('#ffffff', x + 4, WALL_H, 5, 2.5);
       for (const [x, y] of [[12, 54], [48, 58], [80, 53]]) R(T.line, x, y, 8, 1);
@@ -658,6 +680,18 @@
           for (const y of [40, 44]) R('#cfe1ee', 3, y, 22, 1);
           for (const [x, y] of [[8, 37], [16, 41], [10, 45], [20, 37]]) R('#cfe1ee', x, y, 1, 3);
           E('#42263a', 14, 46, 4.5, 5); E('#5b7a96', 14, 46.5, 3.5, 4); R(T.floor, 9, 46, 11, 6);
+          break;
+        case 'sea':
+          R('#6cc4ea', 0, WALL_H - 9, SW, 9); R('#4aa8d6', 0, WALL_H - 3, SW, 3);
+          for (let x = 0; x < SW; x += 8) { R('#ffffff', x + 1, WALL_H - 9, 4, 1); R('#bfe8fa', x + 5, WALL_H - 6, 3, 1); }
+          break;
+        case 'umbrella':
+          R('#8a6152', 79, 26, 1, 22);
+          for (let i = 0; i < 6; i++) R(i % 2 ? '#ffffff' : '#ff7a8a', 68 + i * 4, 24 - (i === 0 || i === 5 ? 0 : i === 1 || i === 4 ? 1 : 2), 4, 3 + (i === 0 || i === 5 ? 0 : i === 1 || i === 4 ? 1 : 2));
+          R('#42263a', 68, 27, 24, 1);
+          break;
+        case 'shells':
+          for (const [x, y, c] of [[10, 55, '#ffb8c8'], [22, 60, '#ffe0b0'], [88, 59, '#ffd0e0']]) { R('#42263a', x - 1, y - 1, 5, 4); R(c, x, y, 3, 2); R('#ffffff', x + 1, y, 1, 1); }
           break;
         case 'iceblocks':
           for (const [x, y] of [[74, 52], [84, 52], [79, 45]]) { R('#42263a', x - 1, y - 1, 11, 8); R('#cdeaf8', x, y, 9, 6); R('#ffffff', x + 1, y + 1, 3, 1); }
