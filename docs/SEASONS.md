@@ -21,7 +21,7 @@ The schedule lives in `play/seasons.json`. A pet only appears once its art exist
 | Dec 2027 | 🎄 Holiday (year 2) | Polar Bear, Gingerbread Pup | ✅ both drawn |
 | Jan 2028 | ⛄ Snow Days (year 2) | Arctic Hare, Frost Sprite | |
 | Feb 2028 | 💝 Valentine's (year 2) | Honey Bear, Lovebug | |
-| Mar 1–19, 2028 | 🍀 Lucky Days (year 2) | Unicorn Foal, Clover Snail | |
+| Mar 1–19, 2028 | 🍀 Lucky Days (year 2) | Lucky Cat, Clover Snail | |
 | Mar 20 – Apr 2028 | 🌷 Spring (year 2) | Duckling, Spring Fawn | |
 | May – mid-Jun 2028 | 🌼 Garden (year 2) | Dragonfly, Snail | |
 | mid-Jun – Aug 2028 | 🌊 Summer (year 2) | Dolphin, Crab | |

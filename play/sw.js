@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you deploy changes so phones pick them up.
-const VERSION = 'puffling-play-v15';
+const VERSION = 'puffling-play-v16';
 const ASSETS = [
   './',
   './index.html',
@@ -141,6 +141,9 @@ const ASSETS = [
   './pets/hummingbird_rufous.png',
   './pets/hummingbird_strawberry.png',
   './pets/hummingbird_violet.png',
+  './pets/john_midnight.png',
+  './pets/john_plum.png',
+  './pets/john_teal.png',
   './pets/ladybug_blueberry.png',
   './pets/ladybug_coral.png',
   './pets/ladybug_fourleaf.png',
@@ -282,6 +285,13 @@ const ASSETS = [
   './pets/turkeychick_lemon.png',
   './pets/turkeychick_snowy.png',
   './pets/turkeychick_strawberry.png',
+  './pets/unicorn_blueberry.png',
+  './pets/unicorn_iridescent.png',
+  './pets/unicorn_lemon.png',
+  './pets/unicorn_lilac.png',
+  './pets/unicorn_peach.png',
+  './pets/unicorn_snow.png',
+  './pets/unicorn_strawberry.png',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

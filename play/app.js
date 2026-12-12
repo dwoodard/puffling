@@ -70,6 +70,8 @@
     peanuts:    { e: '🥜', n: 'Peanuts',       hunger: 28, fun: 6, hint: 'acorn gold' },
     icecubes:   { e: '🧊', n: 'Ice cubes',     hunger: 14, fun: 8, hint: 'aurora', msg: 'Crunch! ❄️' },
     cupcake:    { e: '🧁', n: 'Cupcake',       hunger: 22, fun: 9, hint: 'candy cane' },
+    gold:       { e: '🪙', n: 'Gold coins',    hunger: 24, fun: 9, hint: 'golden', msg: 'Shiny! ✨' },
+    mochi:      { e: '🍡', n: 'Rainbow mochi', hunger: 24, fun: 8, hint: 'iridescent', msg: 'Sparkly and sweet! 🌈' },
     fireberry:  { e: '🍒', n: 'Fire berries',  hunger: 24, fun: 7, hint: 'starfire', msg: 'Hot hot hot! 🔥' },
     minnows:    { e: '🐠', n: 'Minnows',       hunger: 28, fun: 6, hint: 'misty moonlight' },
     chestnut:   { e: '🌰', n: 'Chestnuts',     hunger: 30, fun: 5, hint: 'mossy' },
@@ -102,7 +104,7 @@
     ladybug: 'garden', cloversprite: 'forest', lamb: 'backyard', chick: 'hutch', bumblebee: 'garden', butterfly: 'garden',
     seaturtle: 'beach', axolotl: 'beach', nessie: 'beach', sasquatch: 'woods', phoenix: 'sky',
     bookworm: 'sunroom', hedgehog: 'woods', batling: 'night', pumpkit: 'night', turkeychick: 'backyard', redsquirrel: 'woods',
-    polarbear: 'snow', gingerpup: 'cozy' };
+    polarbear: 'snow', gingerpup: 'cozy', unicorn: 'sky' };
   const spInfo = (sp) => (atlas && atlas.species[sp]) || {};
   const habitatFor = (sp) => (HABITATS[spInfo(sp).habitat] && spInfo(sp).habitat) || HABITAT_FOR[sp] || 'cozy';
   const speciesActs = (sp) => (spInfo(sp).acts || SPECIES_ACTS[sp] || []).filter((a) => ACTS[a]);
@@ -166,6 +168,7 @@
     flap:       { t: (n) => `${n} flaps its little wings`, anim: 'happy', ms: 2600, path: hop(5, 3) },
     buzz:       { t: (n) => `${n} buzzes around the room`, anim: 'walk', ms: 4200, path: (t) => ({ x: Math.round(32 + 24 * Math.sin(t * Math.PI * 2)), y: -9 + 3 * Math.sin(t * Math.PI * 10), flip: Math.cos(t * Math.PI * 2) < 0 }) },
     paddle:     { t: (n) => `${n} paddles along the sand`, anim: 'walk', ms: 4600, path: sway(18, 0.5) },
+    goldpile:   { t: (n) => `${n} dives into a pile of gold! 💰`, anim: 'playful', ms: 3500, fx: 'coins' },
     read:       { t: (n) => `${n} reads a tiny book 📖`, anim: 'idle', ms: 4500, fx: 'thinkheart' },
     curl:       { t: (n) => `${n} curls into a spiky ball`, anim: 'trick_roll', ms: 2600 },
     gobble:     { t: (n) => `${n} says gobble gobble!`, anim: 'happy', ms: 2600, fx: 'notes' },
@@ -194,7 +197,7 @@
     ladybug: ['crawl', 'wish'], cloversprite: ['fairydust', 'wish'], lamb: ['binky', 'nibble'], chick: ['peck', 'flap'],
     bumblebee: ['buzz', 'sip'], butterfly: ['flutter', 'sip'], seaturtle: ['paddle', 'nap'], axolotl: ['grin', 'paddle'], nessie: ['splash', 'paddle'], phoenix: ['firebreath', 'flutter'],
     bookworm: ['read', 'crawl'], hedgehog: ['curl', 'sniff'], batling: ['flutter', 'nap'], pumpkit: ['pounce', 'glow'],
-    turkeychick: ['gobble', 'peck'], redsquirrel: ['nibble', 'dig'], polarbear: ['snowdive', 'roll'], gingerpup: ['tailchase', 'jingle'], sasquatch: ['sneak', 'stomp'],
+    unicorn: ['prance', 'fairydust'], turkeychick: ['gobble', 'peck'], redsquirrel: ['nibble', 'dig'], polarbear: ['snowdive', 'roll'], gingerpup: ['tailchase', 'jingle'], sasquatch: ['sneak', 'stomp'],
   };
   const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling']);
 
@@ -934,7 +937,7 @@
         if (playmates().length && !playFetch) return openPlay();
         playFetch = false;
         bump({ fun: 25, energy: -8, hunger: -3, hygiene: -4 }); earn(2);
-        play(`${st}_playful`, ACT_MS.play, { msg: 'Fetch! Again! Again!' }); break;
+        play(`${st}_playful`, ACT_MS.play, { msg: (spInfo(p.species).play || {}).msg || 'Fetch! Again! Again!' }); break;
       case 'walk':
         if (s.energy < 15) return tired();
         bump({ fun: 15, energy: -12, hunger: -6, hygiene: -10 }); earn(2);
@@ -957,7 +960,8 @@
     const rows = playmates().map((q) => `<div class="row"><canvas width="32" height="32" data-mate="${q.id}"></canvas>
       <div class="grow"><strong>${esc(q.name)}</strong><div class="sub">${esc(STAGE_LABEL[q.stage])} ${esc(SP()[q.species].name)}</div></div>
       <button class="btn primary" data-with="${q.id}">Play</button></div>`).join('');
-    openSheet('Play', `<button class="btn" id="fetch">🎾 Play fetch</button><h3>Play with a housemate</h3>${rows}`, (b) => {
+    const pl = spInfo(p.species).play || {};
+    openSheet('Play', `<button class="btn" id="fetch">${esc(pl.label || '🎾 Play fetch')}</button><h3>Play with a housemate</h3>${rows}`, (b) => {
       b.querySelector('#fetch').onclick = () => { closeSheet(); playFetch = true; doAction('play'); };
       b.querySelectorAll('[data-mate]').forEach((c) => { const q = state.pets.find((x) => x.id === c.dataset.mate); thumb(c, petFile(q), `${q.stage}_idle`); });
       b.querySelectorAll('[data-with]').forEach((el) => { el.onclick = () => playTogether(el.dataset.with); });
@@ -1647,7 +1651,8 @@
   function pickActivity(p) {
     const opts = [];
     for (const a of speciesActs(p.species)) opts.push(ACTS[a], ACTS[a]);
-    for (const a of persona(p).acts) opts.push(ACTS[a]);
+    const swap = spInfo(p.species).swap || {};
+    for (const a of persona(p).acts) opts.push(ACTS[swap[a] || a]);
     const f = placed(p);
     for (const side of ['L', 'R']) if (f[side]) { const fa = furnAct(f[side], p); if (fa) opts.push(fa, fa, fa); }
     return pick(opts.filter(Boolean));
@@ -1683,6 +1688,11 @@
     bump({ fun: 10 + (persona(p).visit || 0) });
     if (visit.mate) visit.mate.stats.fun = clamp(visit.mate.stats.fun + 10);
     save(); syncUI();
+  }
+  // Doing tricks together: roll over (2.6 s), catch their breath (2 s), play dead (2.6 s), rest (2 s), repeat.
+  function trickAt(ms) {
+    const c = ms % 9200;
+    return c < 2600 ? 'roll' : c < 4600 ? null : c < 7200 ? 'dead' : null;
   }
   function setVisitMode(mode) { if (!visit) return; visit.mode = mode; visit.modeStart = performance.now(); lastTouch = performance.now(); syncUI(); }
   function endVisit(quiet) {
@@ -1727,8 +1737,8 @@
       const phase = Math.floor(k / 3000) % 2;
       a1 = phase ? `${mine}_happy` : `${mine}_playful`; a2 = phase ? `${f.s}_playful` : `${f.s}_happy`; hearts = true;
     } else {
-      const phase = Math.floor(k / 2600) % 2;
-      a1 = `${mine}_trick_${phase ? 'dead' : 'roll'}`; a2 = `${f.s}_trick_${phase ? 'dead' : 'roll'}`; fx1 = 'sparkles';
+      const trick = trickAt(k);
+      if (trick) { a1 = `${mine}_trick_${trick}`; a2 = `${f.s}_trick_${trick}`; fx1 = 'sparkles'; } else { a1 = `${mine}_happy`; a2 = `${f.s}_happy`; }
     }
     drawSprite(file, a1, visit.modeStart, now, 12, y, false);
     drawSprite(ffile, a2, visit.modeStart - 400, now, 52, y, true);
@@ -1754,8 +1764,8 @@
       const phase = Math.floor(k / 2500) % 2;
       aL = phase ? `${L.s}_happy` : `${L.s}_playful`; aR = phase ? `${R.s}_playful` : `${R.s}_happy`;
     } else {
-      const phase = Math.floor(k / 2500) % 2;
-      aL = `${L.s}_trick_${phase ? 'dead' : 'roll'}`; aR = `${R.s}_trick_${phase ? 'dead' : 'roll'}`; fxL = 'sparkles'; fxR = 'sparkles';
+      const trick = trickAt(k);
+      if (trick) { aL = `${L.s}_trick_${trick}`; aR = `${R.s}_trick_${trick}`; fxL = 'sparkles'; fxR = 'sparkles'; } else { aL = `${L.s}_happy`; aR = `${R.s}_happy`; }
     }
     drawSprite(L.file, aL, t0, now, 12, y, false);
     drawSprite(R.file, aR, t0, now, 52, y, true);

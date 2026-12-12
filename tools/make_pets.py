@@ -256,6 +256,12 @@ SPECIES.update({
 })
 
 SPECIES.update({
+    # Magical (everyday) pet with an iridescent signature coat
+    "unicorn": dict(name="Unicorn", ears="tri", tail="fluffy", nose="bunny", unihorn=True, egg=(250, 220, 240), special="mochi",
+                    coats={"snow": ("Snow", mkpal((252, 250, 255), belly=(255, 255, 255), shade=(226, 228, 238), hi=(255, 255, 255), mane=((255, 170, 200), (190, 170, 255), (160, 220, 250)))),
+                           "lilac": ("Lilac", mkpal((226, 206, 250), belly=(246, 238, 255), shade=(196, 176, 228), mane=((255, 230, 140), (255, 180, 210), (255, 255, 255)))),
+                           "peach": ("Peach", mkpal((255, 220, 200), belly=(255, 242, 232), shade=(236, 190, 170), mane=((170, 220, 190), (150, 200, 250), (255, 250, 240))))},
+                    signature=("iridescent", "Iridescent", mkpal((246, 244, 255), belly=(255, 255, 255), shade=(214, 220, 236), hi=(255, 255, 255), mane=((180, 240, 255), (255, 190, 240), (210, 190, 255), (255, 240, 190))), "iridescent")),
     # September 2027: Back to School
     "bookworm": dict(name="Bookworm", ears=None, tail=None, nose=None, glasses=True, feet=False, scale=(1.18, 0.82), egg=(150, 210, 120), special="greenapple",
                      coats={"apple": ("Apple Green", mkpal((150, 214, 110), belly=(226, 244, 190))),
@@ -410,9 +416,13 @@ def seg_d(x, y, a, b):
     return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
 
 
+IRI_T = [0]   # frame counter for the iridescent shimmer
+
+
 def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
              cheeks=True, extras=(), t=0, face_dx=0, dirt=False, lift=(0, 0)):
     sp, pat = CUR["sp"], CUR["pattern"]
+    IRI_T[0] += 1
     st = STAGES[stage]
     scruffy = st.get("scruffy", False)
     if scruffy:
@@ -566,6 +576,13 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
     if sp.get("crest"):
         back.append(("crest", lambda x, y: in_tri(x, y, (cx - 1.6, cy - ry + 0.8), (cx + 1.6, cy - ry + 0.8), (cx, cy - ry - 2.4))))
 
+    if sp.get("unihorn"):
+        hb = cy - ry * 0.86
+        back.append(("unihorn", lambda x, y: in_tri(x, y, (cx - 2.0, hb + 1.5), (cx + 2.0, hb + 1.5), (cx + 0.4, hb - (8.0 if big else 5.5)))))
+        # a striped fringe over the forehead and a lock down the side, drawn in front of the head
+        front.append(("mane", lambda x, y: in_ell(x, y, cx - rx * 0.2, cy - ry * 0.88, rx * 0.5, ry * 0.26)))
+        front.append(("mane", lambda x, y: in_ell(x, y, cx - rx * 0.86, cy - ry * 0.42, 1.8 if big else 1.3, ry * 0.42)))
+        back.append(("mane", lambda x, y: in_ell(x, y, cx - rx * 0.95, cy - ry * 0.1, 2.4 if big else 1.8, ry * 0.55)))
     if sp.get("spikes"):
         import math as _m
         for k in range(9):
@@ -703,6 +720,13 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
                 if gx == 0 or gy == 0:
                     return pal.get("plate", darker(pal["body"], 0.72))
                 return pal.get("shell", pal["body"])
+        elif pat == "iridescent":
+            import colorsys as _c
+            h = ((x * 0.9 + y * 0.6) / 22.0 + IRI_T[0] * 0.07) % 1.0
+            r_, g_, b_ = _c.hls_to_rgb(h, 0.82, 0.75)
+            sheen = (int(r_ * 255), int(g_ * 255), int(b_ * 255))
+            glint = (x + y + IRI_T[0] * 2) % 11 == 0
+            return (255, 255, 255) if glint else mix(base, sheen, 0.62)
         elif pat == "ribs":      # pumpkin ridges
             if abs(ny) < 0.8 and (x - int(cx)) % 4 == 0 and x != int(cx):
                 return pal.get("rib", darker(pal["body"], 0.8))
@@ -818,6 +842,12 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
             return dark
         if p == "horn":
             return pal.get("horn", (250, 236, 196))
+        if p == "unihorn":
+            band = (y + x) % 3 == 0
+            return (236, 196, 110) if band else (255, 236, 170)
+        if p == "mane":
+            mane = pal.get("mane", ((255, 170, 200), (190, 170, 255), (160, 220, 250)))
+            return mane[int((x + y - cx + 40) // 2) % len(mane)]
         if p == "spike":
             return pal.get("spike", darker(pal["body"], 0.68)) if (x + y) % 3 else darker(pal.get("spike", darker(pal["body"], 0.68)), 0.85)
         if p == "fan":
@@ -1263,7 +1293,7 @@ def sheet(anims, scale=1):
 GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'guineapig': 'classic', 'dragon': 'magical',
           'snowfox': 'seasonal', 'snowyowl': 'seasonal', 'reindeer': 'seasonal', 'snowpal': 'seasonal',
           'lovebird': 'seasonal', 'heartbun': 'seasonal',
-          'bookworm': 'seasonal', 'hedgehog': 'seasonal', 'batling': 'seasonal', 'pumpkit': 'seasonal',
+          'unicorn': 'magical', 'bookworm': 'seasonal', 'hedgehog': 'seasonal', 'batling': 'seasonal', 'pumpkit': 'seasonal',
           'turkeychick': 'seasonal', 'redsquirrel': 'seasonal', 'polarbear': 'seasonal', 'gingerpup': 'seasonal',
           'phoenix': 'seasonal', 'nessie': 'seasonal', 'sasquatch': 'seasonal',
           'ladybug': 'seasonal', 'cloversprite': 'seasonal', 'lamb': 'seasonal', 'chick': 'seasonal',

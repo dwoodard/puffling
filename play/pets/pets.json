@@ -692,6 +692,52 @@
     }
    }
   },
+  "unicorn": {
+   "name": "Unicorn",
+   "group": "magical",
+   "special": "mochi",
+   "coats": {
+    "snow": {
+     "name": "Snow",
+     "kind": "normal",
+     "file": "unicorn_snow.png"
+    },
+    "lilac": {
+     "name": "Lilac",
+     "kind": "normal",
+     "file": "unicorn_lilac.png"
+    },
+    "peach": {
+     "name": "Peach",
+     "kind": "normal",
+     "file": "unicorn_peach.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "unicorn_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "unicorn_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "unicorn_lemon.png",
+     "food": "lemon"
+    },
+    "iridescent": {
+     "name": "Iridescent",
+     "kind": "signature",
+     "file": "unicorn_iridescent.png",
+     "food": "mochi"
+    }
+   }
+  },
   "bookworm": {
    "name": "Bookworm",
    "group": "seasonal",
@@ -1747,6 +1793,46 @@
      "kind": "signature",
      "file": "snowpal_glitter.png",
      "food": "icecream"
+    }
+   }
+  },
+  "john": {
+   "name": "John",
+   "group": "secret",
+   "custom": true,
+   "edited": true,
+   "special": "gold",
+   "habitat": "cave",
+   "acts": [
+    "goldpile",
+    "countgold"
+   ],
+   "defaultName": "John",
+   "swap": {
+    "ball": "goldpile"
+   },
+   "play": {
+    "label": "💰 Play in the gold",
+    "msg": "Splash! Gold everywhere! 💰"
+   },
+   "coats": {
+    "midnight": {
+     "name": "Midnight",
+     "kind": "normal",
+     "file": "john_midnight.png",
+     "edited": true
+    },
+    "teal": {
+     "name": "Teal",
+     "kind": "normal",
+     "file": "john_teal.png",
+     "edited": true
+    },
+    "plum": {
+     "name": "Plum",
+     "kind": "normal",
+     "file": "john_plum.png",
+     "edited": true
     }
    }
   }
