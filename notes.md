@@ -2,7 +2,16 @@
 
 _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 
-**Where things stand:** the web game is live at https://dwoodard.github.io/puffling/ (game at `/play/`). It has 79 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 1 secret pet (John). There's also a pet editor, an admin page, QR playdates, the computer job, memberships through signed codes, and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
+**Where things stand:** the web game is live at https://dwoodard.github.io/puffling/ (game at `/play/`). It has 79 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 1 secret pet (John). Kids can also draw their own pets in the pet maker (`maker.html`). There's a pet editor, an admin page, QR playdates with games, touch play, hatch certificates, memberships through signed codes (family = 6 codes), and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
+
+## ⏭️ Do these next (in order)
+
+1. **Decide the web address and hosting** (🔴 below). Saves, the pet maker link, secret-pet downloads and family codes all depend on it.
+2. **Set up the support email** and put it in `privacy.html` and `supportEmail` in `play/config.js`.
+3. **Deploy the family code server** (`server/README.md`) and set `claimUrl`.
+4. **D-U-N-S number for Zibble Zabble LLC**, then the Apple ($99/yr) and Google ($25) organization accounts.
+5. **First iPhone build in Xcode** and the Android test build on a real phone; run the real-device checklist below.
+6. **Store products + RevenueCat** (Purchases section), then TestFlight and a Play closed test.
 
 ---
 
@@ -87,7 +96,8 @@ Every season below has art and releases **automatically** at local midnight on i
 - [ ] Create the products in App Store Connect **and** Play Console with these IDs (or change them in `play/config.js` → `store.products`):
   `puffling.family.monthly`, `puffling.family.yearly`, `puffling.rooms2`, `puffling.rooms4`, `puffling.deluxe`, `puffling.seasonpass` (and `puffling.classroom.yearly` if Apple asks).
 - [ ] RevenueCat account → project → connect the iOS app and the Android app (store keys).
-- [ ] Entitlements `family`, `classroom`, `rooms2`, `deluxe`; one Current offering with a package per product.
+- [ ] Entitlements `family`, `classroom`, `rooms2`, `rooms4`, `deluxe`; one Current offering with a package per product.
+- [ ] Apple: turn on **Family Sharing** for the family subscriptions.
 - [ ] Paste the two **public SDK keys** into `play/config.js` → `store.revenuecat`, then `npx cap sync`.
 - [ ] Sandbox tests: buy, cancel, restore on a second device, subscription expiry.
 - [ ] Decide prices per store (currently $2.99/mo, $24.99/yr, $1.99, $2.99, $1.99).
@@ -97,7 +107,8 @@ Every season below has art and releases **automatically** at local midnight on i
 
 ## 🌐 Website and hosting
 
-- [ ] Decide the final address/hosting (see 🔴).
+- [ ] Decide the final address/hosting (see 🔴). If it changes, update `publicUrl` in `play/config.js` (the store apps use it for the pet maker link and secret-pet downloads).
+- [ ] Host the family code server (`server/claim.php`) on Forge with HTTPS; set `claimUrl`.
 - [ ] When the apps are live: swap the "coming soon" store boxes on the landing page for real links (Apple's and Google's official badge rules apply).
 - [ ] Add real screenshots or a short gameplay GIF to the landing page.
 - [ ] Optional: a "For teachers" section with the classroom pitch and a contact form.
@@ -110,11 +121,12 @@ Every season below has art and releases **automatically** at local midnight on i
 - [ ] Codes are checked offline, so a leaked code works once **per device**. Revoke through the admin page → `play/revoked.json`.
 - [ ] Keep the owner pass private. Revoke and reissue if it's ever shared.
 - [ ] The pet editor commits with a GitHub fine-grained token (this repo only, Contents read/write). Use a token that expires, and remove it from shared computers.
-- [ ] Secret pets (John) are web-only. Store builds strip them automatically (`native/scripts/strip-secret.js`). Keep it that way: Apple doesn't allow hidden code-unlocked content, and John resembles a Warner Bros character.
+- [ ] Secret pets (John) aren't inside the store builds (`native/scripts/strip-secret.js` strips them). An egg code for John, or your owner pass, downloads him into the app on your family's phones. Keep those codes private: Apple can reject hidden code-unlocked content, and John resembles a Warner Bros character.
+- [ ] Revoking a family code turns off all 6 of its family codes.
 
 ## ⚖️ Legal and privacy
 
-- [ ] Privacy policy: add the contact email; mention reminders and the widget (both on-device only); re-check before each store submission.
+- [ ] Privacy policy: add the contact email; mention reminders and the widget (both on-device only); re-check before each store submission. (Family codes, the pet maker and secret-pet downloads are already covered.)
 - [ ] **Terms of use page** (Google Play and subscriptions need one; iPhone currently links Apple's standard EULA).
 - [ ] Quick trademark check on the name "Puffling" in the app stores and USPTO before printing anything.
 - [ ] COPPA: we collect nothing about kids. Keep it that way for any new feature (no accounts, no analytics with IDs, no chat).
@@ -123,6 +135,11 @@ Every season below has art and releases **automatically** at local midnight on i
 ## 🧪 Real-device test checklist (before each release)
 
 - [ ] iPhone 7 (iOS 15) Safari + Home Screen app: hatch, feed, play, grow (use owner/test speed), save survives closing.
+- [ ] An egg in another room waits (red dot), then hatches when you open its room; the certificate shows after naming.
+- [ ] Touch play: drag to walk, swipe up, hold, rub, flick the ball, drag food (no page scrolling, no long-press menu).
+- [ ] Pet maker on the iPhone 7 and a computer: draw, preview, make a code, scan it into the app, hatch it, playdate with it.
+- [ ] Family codes on two phones with the server on: code 1 works once, a second phone is refused, code 3 works.
+- [ ] Secret pet in the store app: redeem a John egg code (needs internet once), then reopen offline.
 - [ ] Two phones: QR playdate (both see the same visit), gift egg by QR, friend link.
 - [ ] A new season on its start date: announcement, free pick, members get all.
 - [ ] Redeem a family code, a pack code and an egg code; revoke one and confirm it turns off.
@@ -170,9 +187,7 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 - [ ] Let the pet editor set a custom pet's disliked room types (`species.dislikes.rooms` in pets.json already works) and a custom room's traits (`rooms.<key>.traits`).
 - [x] Rooms: everyone starts with 4. Room extension (+2), Big house (+4), family/classroom membership (+2); the house tops out at 8. Families who already had more pets keep them.
 - [ ] Create `puffling.rooms4` (Big house) in both stores and the `rooms4` entitlement in RevenueCat.
-- [x] Family membership codes say "up to 6": the parent's Memberships screen shows the family code as a QR to scan on each family member's phone.
-- [ ] Limits are on the honor system for codes (they're checked offline, so the app can't count phones). The live play server could count phones per family code later.
-- [ ] Apple: turn on Family Sharing for the family subscriptions (up to 6 people, automatic after Restore purchases).
+- [x] Family sharing: replaced by the 6 family codes (see the next section).
 - [ ] Google Play can't share in-app purchases with family. Until there's a server that issues codes automatically, Android families email for a free family code: set `supportEmail` in `play/config.js`.
 - [x] School furniture for the Classroom membership: school desk, class library, chalkboard and playground slide (each with its own pet activity).
 - [x] Secret pets in the store apps: redeeming an egg code for a secret pet (or an owner pass) downloads that pet from the website once and keeps it on the phone; if the phone ever clears its storage, it downloads it again. Needs the website to stay reachable (see 🔴 hosting).
@@ -196,7 +211,6 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 
 **High value**
 - **Sounds and music**: soft effects (eat, hatch, tricks, seasonal announcement) and gentle music with a mute switch. Kids notice this immediately.
-- **Lighter first load** (see 🔴): faster for everyone and a better first impression.
 - **Cloud backup (later)**: today a lost phone means lost pets unless a backup code was saved. A COPPA-safe option is a parent-email "save code" or iCloud/Google backup of the native save. This needs a server or the store's backup.
 - **Gentle "save your pets" nudge**: remind grown-ups to copy a backup code once a month (web) since browsers can clear storage.
 
@@ -211,6 +225,8 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 ## ✅ Quick check results (December 12, 2026)
 
 Automated run on a small 320×568 screen, everything **passed**: website and privacy page; egg picker (35 everyday plus current seasonal); hatching; feed, bath, play, walk, tricks, computer job, sleep; Pet Book, profile, shop, house; friend visit; settings; memberships behind the grown-up check; family code redemption; admin sign-in, 24-month timeline and code creation; pet editor. No errors.
+
+Later the same day, also tested in the browser: touch gestures, dance party and hide and seek on two simulated phones, hatch certificates and likes/dislikes, 4→8 rooms, school furniture, John imported into a store-style build, eggs waiting for you, 6 family codes with the server (one phone per code), the pet maker and made pets in playdates. The 25 quick checks still pass.
 
 Also verified earlier today: two-phone QR playdates in sync, all seasons Dec 2026 to Nov 2028, Phoenix rebirth, John's gold play, Unicorn, in-app purchase flow (simulated store), reminders, widget and wanderer settings (simulated phone), secret pets stripped from store builds, Android build passing on GitHub.
 
