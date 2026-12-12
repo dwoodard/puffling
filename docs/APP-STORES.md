@@ -84,8 +84,22 @@ The computer job is fully built and works today without ads: 5 coins a job, 15 f
 
 Try the whole flow anytime on the web with a pretend video: open `play/?adtest=1`.
 
+## Reminders, widget and wandering pet
+
+These only exist in the store apps (a web page can't do them):
+
+| | iPhone / iPad | Android |
+|---|---|---|
+| 🔔 Pet reminders (local notifications timed to when a pet gets hungry or bored, never 8 pm to 8:30 am) | ✅ | ✅ |
+| 📱 Home Screen widget (pet, name, mood; tap to open) | ✅ (target `PufflingWidget`, see its README) | ✅ |
+| 🚶 Wandering pet (strolls across the screen every 30 min to 2 hours, 8 am to 8 pm) | ❌ iOS doesn't allow apps to draw over other apps | ✅ needs "Display over other apps" |
+
+All three are switched on in ⚙️ Settings → On this phone, behind the grown-up check. They're built from the `puffling-native` plugin in `native/plugins/` plus `@capacitor/local-notifications`.
+
+**Google Play note:** "Display over other apps" is a special permission. Expect Play's review to ask why a kids' app uses it. The honest answer: it's off by default, a parent must enable it in system settings, it only shows the pet walking by for a few seconds in daytime, and tapping opens the app. If Play pushes back, ship without the wandering pet first (remove `SYSTEM_ALERT_WINDOW` from the plugin's manifest) and add it later.
+
 ## Building the store versions
 
-**iOS (needs a Mac with Xcode 26+):** `npx cap sync ios && npx cap open ios`. In Xcode, set your Team under Signing & Capabilities, choose "Any iOS Device", then Product → Archive → Distribute App → App Store Connect. Use TestFlight to try it on your daughter's iPhone 7 first.
+**iOS (needs a Mac with Xcode 26+):** `npx cap sync ios && npx cap open ios`. In Xcode, set your Team under Signing & Capabilities for both the App and PufflingWidget targets, choose "Any iOS Device", then Product → Archive → Distribute App → App Store Connect. Use TestFlight to try it on your daughter's iPhone 7 first.
 
 **Android:** `npx cap sync android && npx cap open android`. In Android Studio choose Build → Generate Signed Bundle (AAB), create an upload key, and **back it up somewhere safe**. Upload the AAB to a closed testing track in Play Console.

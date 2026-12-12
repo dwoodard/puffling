@@ -1,6 +1,6 @@
 # Puffling
 
-Tiny pixel pets you raise on your phone. Seasonal pets so far: Reindeer and Snow Fox (December), Franky the snowman and Snowy Owl (January), Lovebird and Heart Bunny (February), Lucky Ladybug and Clover Sprite (early March), Lamb and Chick (spring), Bumblebee and Butterfly (garden), Sea Turtle and Axolotl (summer). Classic pets: Dog, Cat, Bunny, Guinea Pig. Wild friends: Panda, Penguin, Hummingbird. Magical pets: Puffling, Dragon, Fairy, and three originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
+Tiny pixel pets you raise on your phone. Seasonal pets so far: Reindeer and Snow Fox (December), Franky the snowman and Snowy Owl (January), Lovebird and Heart Bunny (February), Lucky Ladybug and Clover Sprite (early March), Lamb and Chick (spring), Bumblebee and Butterfly (garden), Sea Turtle and Axolotl (summer), plus Phoenix (spring), Nessie (summer) and Sasquatch (harvest). Classic pets: Dog, Cat, Bunny, Guinea Pig. Wild friends: Panda, Penguin, Hummingbird. Magical pets: Puffling, Dragon, Fairy, and three originals: Cloudlet, Lanternmoth and Pebblepup. Plain HTML/CSS/JS with no build step and no server. Each player's save lives on their own device.
 
 ## What's where
 
@@ -8,7 +8,7 @@ Tiny pixel pets you raise on your phone. Seasonal pets so far: Reindeer and Snow
 |---|---|
 | `/` | The website: `index.html` (landing page), `privacy.html`, `admin.html` + `admin.js` |
 | `/play` | The game itself (this is what the phone apps contain). Its own service worker and manifest |
-| `/native` | App Store and Google Play projects (Capacitor 8). See `docs/APP-STORES.md` |
+| `/native` | App Store and Google Play projects (Capacitor 8), with the `puffling-native` plugin (Home Screen widget, Android wandering pet) and reminders. See `docs/APP-STORES.md` |
 | `/docs` | `APP-STORES.md` (store checklist, purchases, reward videos) and `SEASONS.md` (the 24-month pet plan) |
 | `/tools` | `make_pets.py`, the pixel-art generator |
 
