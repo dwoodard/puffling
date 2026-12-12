@@ -60,6 +60,7 @@
     sunflower:  { e: '🌻', n: 'Sunflower',     hunger: 24, fun: 7, hint: 'royal' },
     tulip:      { e: '🌷', n: 'Tulip nectar',  hunger: 20, fun: 7, hint: 'prism' },
     seaweed:    { e: '🌿', n: 'Seaweed',       hunger: 28, fun: 5, hint: 'coral reef' },
+    fireberry:  { e: '🍒', n: 'Fire berries',  hunger: 24, fun: 7, hint: 'starfire', msg: 'Hot hot hot! 🔥' },
     minnows:    { e: '🐠', n: 'Minnows',       hunger: 28, fun: 6, hint: 'misty moonlight' },
     chestnut:   { e: '🌰', n: 'Chestnuts',     hunger: 30, fun: 5, hint: 'mossy' },
     worms:      { e: '🪱', n: 'Wiggly worms',  hunger: 28, fun: 6, hint: 'galaxy', msg: 'Slurp!' },
@@ -89,7 +90,7 @@
     cloudlet: 'sky', lanternmoth: 'night', pebblepup: 'crystal', penguin: 'snow', hummingbird: 'garden', guineapig: 'hutch',
     snowfox: 'snow', snowyowl: 'snow', reindeer: 'snow', snowpal: 'snow', lovebird: 'garden', heartbun: 'burrow',
     ladybug: 'garden', cloversprite: 'forest', lamb: 'backyard', chick: 'hutch', bumblebee: 'garden', butterfly: 'garden',
-    seaturtle: 'beach', axolotl: 'beach', nessie: 'beach', sasquatch: 'woods' };
+    seaturtle: 'beach', axolotl: 'beach', nessie: 'beach', sasquatch: 'woods', phoenix: 'sky' };
   const spInfo = (sp) => (atlas && atlas.species[sp]) || {};
   const habitatFor = (sp) => (HABITATS[spInfo(sp).habitat] && spInfo(sp).habitat) || HABITAT_FOR[sp] || 'cozy';
   const speciesActs = (sp) => (spInfo(sp).acts || SPECIES_ACTS[sp] || []).filter((a) => ACTS[a]);
@@ -176,9 +177,9 @@
     guineapig: ['popcorn', 'wheek'], snowfox: ['snowdive', 'tailchase'], snowyowl: ['hoot', 'nap'],
     reindeer: ['prance', 'jingle'], snowpal: ['snowball', 'wave'], lovebird: ['sing', 'preen'], heartbun: ['binky', 'kisses'],
     ladybug: ['crawl', 'wish'], cloversprite: ['fairydust', 'wish'], lamb: ['binky', 'nibble'], chick: ['peck', 'flap'],
-    bumblebee: ['buzz', 'sip'], butterfly: ['flutter', 'sip'], seaturtle: ['paddle', 'nap'], axolotl: ['grin', 'paddle'], nessie: ['splash', 'paddle'], sasquatch: ['sneak', 'stomp'],
+    bumblebee: ['buzz', 'sip'], butterfly: ['flutter', 'sip'], seaturtle: ['paddle', 'nap'], axolotl: ['grin', 'paddle'], nessie: ['splash', 'paddle'], phoenix: ['firebreath', 'flutter'], sasquatch: ['sneak', 'stomp'],
   };
-  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird']);
+  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix']);
 
   // little pixel effects drawn on top of an activity (t: 0..1 through the activity, x/y: sprite's top-left)
   function drawFx(c, kind, t, x, y, now) {
@@ -988,6 +989,134 @@
 
   function doVisit(f) { startVisit(f, { mode: 'hang' }); }
 
+  // ---------- phone extras (App Store / Google Play builds only) ----------
+  // Reminders (local notifications, no server), the Home Screen widget, and on Android the wandering pet.
+  const NP = () => (NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.PufflingNative) || null;
+  const LN = () => (NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+  let nativeInfo = null;
+  // When will this pet next be hungry or bored if nobody visits? A side-effect-free copy of simulate().
+  function predict(p) {
+    if (!p || p.stage === 'egg' || p.away) return { hungryAt: 0, boredAt: 0 };
+    const s = Object.assign({}, p.stats), pr = persona(p).rate, step = 10 * MIN;
+    let asleep = p.asleep, t = Date.now(), hungryAt = s.hunger < 30 ? t : 0, boredAt = s.fun < 30 && !asleep ? t : 0;
+    for (let i = 0; i < 6 * 48 && !(hungryAt && boredAt); i++) {
+      const r = asleep ? RATES.asleep : RATES.awake;
+      for (const k in r) s[k] = clamp(s[k] + r[k] * (r[k] < 0 ? (pr[k] || 1) : 1) * step / HOUR);
+      if (asleep && s.energy >= 100) asleep = false;
+      if (!asleep && s.energy <= 0) asleep = true;
+      t += step;
+      if (!hungryAt && s.hunger < 30) hungryAt = t;
+      if (!boredAt && !asleep && s.fun < 30) boredAt = t;
+    }
+    return { hungryAt, boredAt };
+  }
+  function petLine(p) {
+    if (p.stage === 'egg') return 'Keep me warm! 🥚';
+    if (p.away) return 'Visiting Grandma 💌';
+    const m = mood(p);
+    return { sleep: 'Zzz… 💤', hungry: "I'm hungry! 🍎", dirty: 'I need a bath! 🛁', sad: 'I miss you! 💛', playful: "Let's play! 🎾" }[m] || "I'm happy! 💛";
+  }
+  function spritePng(p, anim, n) {
+    const file = petFile(p), img = sheet(file);
+    if (!img) return '';
+    const a = atlas.animations[resolveAnim(file, anim)];
+    if (!a) return '';
+    const c = document.createElement('canvas'); c.width = FW * n; c.height = FH;
+    const x = c.getContext('2d');
+    for (let i = 0; i < n; i++) x.drawImage(img, (i % a.frames) * FW, a.row * FH, FW, FH, i * FW, 0, FW, FH);
+    return c.toDataURL('image/png').split(',')[1];
+  }
+  let lastNativeSync = 0, lastNativeKey = '';
+  function syncNative(force) {
+    if (!NP() && !LN()) return;
+    const now = Date.now();
+    if (!force && now - lastNativeSync < 20000) return;
+    lastNativeSync = now;
+    const p = state.pet, np = NP();
+    if (np && p) {
+      const pr = predict(p), key = `${p.id}|${coatOf(p)}|${p.stage}`;
+      const data = { name: p.stage === 'egg' ? eggLabel(p) : p.name, line: petLine(p), hungryAt: pr.hungryAt, boredAt: pr.boredAt };
+      if (key !== lastNativeKey) {
+        data.idle = spritePng(p, p.stage === 'egg' ? 'egg_idle' : `${p.stage}_idle`, 1);
+        data.walk = p.stage === 'egg' ? data.idle : spritePng(p, `${p.stage}_walk`, 4);
+        if (data.idle) lastNativeKey = key;
+      }
+      Promise.resolve(np.setPet(data)).catch(() => {});
+    }
+    scheduleReminders();
+  }
+  const REMIND_IDS = [4101, 4102, 4103];
+  function daytime(t) {                 // never between 8 pm and 8:30 am
+    const d = new Date(t);
+    if (d.getHours() >= 20) { d.setDate(d.getDate() + 1); d.setHours(8, 30, 0, 0); } else if (d.getHours() < 8 || (d.getHours() === 8 && d.getMinutes() < 30)) d.setHours(8, 30, 0, 0);
+    return +d;
+  }
+  async function scheduleReminders() {
+    const ln = LN();
+    if (!ln) return;
+    try { await ln.cancel({ notifications: REMIND_IDS.map((id) => ({ id })) }); } catch (e) { /* nothing scheduled */ }
+    if (!state.remind || classroomOn()) return;
+    const list = [];
+    state.pets.slice(0, REMIND_IDS.length).forEach((p, i) => {
+      const pr = predict(p);
+      const opts = [];
+      if (pr.hungryAt) opts.push({ t: pr.hungryAt, body: `${p.name} is getting hungry! 🍎 Come feed them.` });
+      if (pr.boredAt) opts.push({ t: pr.boredAt, body: `${p.name} misses you! 🎾 Come play.` });
+      opts.sort((a, b) => a.t - b.t);
+      if (!opts.length) return;
+      list.push({ id: REMIND_IDS[i], title: 'Puffling', body: opts[0].body, schedule: { at: new Date(daytime(Math.max(opts[0].t, Date.now() + 15 * MIN))), allowWhileIdle: true } });
+    });
+    if (list.length) { try { await ln.schedule({ notifications: list }); } catch (e) { /* notifications off */ } }
+  }
+  function phoneSettings() {
+    if (!NATIVE) return '';
+    const ios = nativeInfo && nativeInfo.platform === 'ios';
+    const wander = nativeInfo && nativeInfo.wander;
+    const mins = state.wanderMin || 60;
+    return `<h3>On this phone</h3>
+      <div class="row"><div class="grow"><strong>🔔 Pet reminders</strong><div class="sub">A gentle note when a pet gets hungry or bored. Never at night (8 pm to 8:30 am).</div></div>
+        <button class="btn ${state.remind ? 'on' : ''}" id="remindBtn">${state.remind ? 'On' : 'Off'}</button></div>
+      ${wander ? `<div class="row"><div class="grow"><strong>🚶 Wandering pet</strong><div class="sub">Every so often your pet strolls across the screen to say hi, from 8 am to 8 pm. Tap it to visit.</div></div>
+        <button class="btn ${state.wander ? 'on' : ''}" id="wanderBtn">${state.wander ? 'On' : 'Off'}</button></div>
+        ${state.wander ? `<div class="seg">${[30, 60, 120].map((m) => `<button class="btn ${mins === m ? 'on' : ''}" data-wmin="${m}">Every ${m < 60 ? `${m} min` : m === 60 ? 'hour' : '2 hours'}</button>`).join('')}</div>
+        <button class="btn" id="wanderNow">👀 Show me now</button>` : ''}` : ''}
+      <p class="small">📱 <strong>Home Screen widget:</strong> long-press an empty spot on your Home Screen, tap ${ios ? '<strong>+</strong> (or Edit → Add Widget)' : '<strong>Widgets</strong>'}, and choose Puffling.</p>`;
+  }
+  function bindPhoneSettings(b) {
+    const rb = b.querySelector('#remindBtn');
+    if (rb) rb.onclick = () => {
+      if (state.remind) { state.remind = false; save(); scheduleReminders(); return openSettings(); }
+      gate(async () => {
+        try {
+          const perm = await LN().requestPermissions();
+          if (perm.display !== 'granted') { toast('Notifications are turned off for Puffling in the phone settings.', 4000); return openSettings(); }
+          state.remind = true; save(); await scheduleReminders(); toast('🔔 Reminders on!');
+        } catch (e) { toast("Couldn't turn on reminders on this phone."); }
+        openSettings();
+      });
+    };
+    const wb = b.querySelector('#wanderBtn');
+    if (wb) wb.onclick = () => {
+      if (state.wander) { state.wander = false; save(); Promise.resolve(NP().setWander({ on: false })).catch(() => {}); return openSettings(); }
+      gate(async () => {
+        const inf = await NP().info();
+        if (!inf.overlayAllowed) {
+          return openSheet('Wandering pet', `<p class="small">To let your pet walk across the screen, Android needs a grown-up to allow <strong>Display over other apps</strong> for Puffling.</p>
+            <ol class="small"><li>Tap the button below.</li><li>Find Puffling and switch it on.</li><li>Come back and turn on the wandering pet again.</li></ol>
+            <button class="btn primary" id="ovGo">Open phone settings</button>`, (bb) => { bb.querySelector('#ovGo').onclick = () => { NP().openOverlaySettings(); closeSheet(); }; });
+        }
+        state.wander = true; state.wanderMin = state.wanderMin || 60; save(); syncNative(true);
+        await NP().setWander({ on: true, minutes: state.wanderMin, now: true });
+        closeSheet(); toast(`🚶 ${state.pet ? state.pet.name : 'Your pet'} will wander by now and then!`, 3500);
+      });
+    };
+    b.querySelectorAll('[data-wmin]').forEach((el) => { el.onclick = () => {
+      state.wanderMin = +el.dataset.wmin; save(); Promise.resolve(NP().setWander({ on: true, minutes: state.wanderMin })).catch(() => {}); openSettings();
+    }; });
+    const wn = b.querySelector('#wanderNow');
+    if (wn) wn.onclick = () => { syncNative(true); Promise.resolve(NP().setWander({ on: true, minutes: state.wanderMin || 60, now: true })).catch(() => {}); closeSheet(); };
+  }
+
   // ---------- computer job ----------
   // The pet does a little job at a laptop and earns coins. If a grown-up has allowed reward videos (and an ad
   // provider is installed, which only the app store builds can have), a short kid-safe video at the end pays more.
@@ -1080,6 +1209,8 @@
   }
   function openEggPicker(first) {
     const cats = atlas.categories || { all: 'Pets' };
+    if (!state.seenSeasons) state.seenSeasons = {};
+    activeSeasons().forEach((x) => { if (!state.seenSeasons[x.key]) state.seenSeasons[x.key] = Date.now(); });   // they're seeing the eggs right here
     const seasonal = activeSeasons().map((s) => {
       const open = seasonOpen(s), freeUsed = state.seasonFree[s.key];
       const cells = s.eggs.map((k) => {
@@ -1332,6 +1463,7 @@
     openSheet('Settings', `
       <button class="btn" id="toMembers">👪 Memberships, packs and codes</button>
       ${classroomSettings()}
+      ${phoneSettings()}
       ${adProvider() ? `<h3>Reward videos</h3><p class="small">Optional short videos after the computer job, for extra coins. Currently <strong>${state.adsOk ? 'allowed' : 'off'}</strong>.${isMember() ? ' Members never see them.' : ''}</p>
       <button class="btn" id="adsToggle">${state.adsOk ? 'Turn videos off' : 'Allow videos'}</button>` : ''}
       <h3>Backup</h3>
@@ -1345,6 +1477,7 @@
       <h3>Start over</h3>
       <button class="btn danger" id="reset">Empty the house and start over</button>`, (b) => {
       b.querySelector('#toMembers').onclick = () => gate(openMemberships);
+      bindPhoneSettings(b);
       const at = b.querySelector('#adsToggle');
       if (at) at.onclick = () => (state.adsOk ? (state.adsOk = false, save(), toast('Reward videos are off'), openSettings()) : askAds(() => { toast('Reward videos allowed'); }));
       bindClassroom(b);
@@ -1845,7 +1978,7 @@
     deferredInstall = null; syncUI();
   };
   addEventListener('hashchange', () => { readFriendLink(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { tick(); save(); } else { tick(); syncUI(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { tick(); save(); syncNative(true); } else { tick(); syncUI(); } });
 
   // Friend codes travel in links and QR codes as #friend=<code>. Returns { f, t } or null.
   function parseFriend(text) {
@@ -2198,6 +2331,8 @@
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
     let lastSave = performance.now(), lastBars = 0, lastSeason = performance.now();
     setTimeout(checkNewSeason, 1500);
+    if (NP()) Promise.resolve(NP().info()).then((i) => { nativeInfo = i; }).catch(() => {});
+    setTimeout(() => syncNative(true), 3000);
     const loop = (now) => {
       tick();
       visitTick(now);
@@ -2205,7 +2340,7 @@
       render(now);
       updateStatus(now);
       if (now - lastBars > 250) { updateBars(); lastBars = now; }
-      if (now - lastSave > 5000) { save(); lastSave = now; }
+      if (now - lastSave > 5000) { save(); lastSave = now; syncNative(); }
       if (now - lastSeason > 60000) { checkNewSeason(); lastSeason = now; }
       requestAnimationFrame(loop);
     };

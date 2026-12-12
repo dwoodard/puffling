@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you deploy changes so phones pick them up.
-const VERSION = 'puffling-play-v11';
+const VERSION = 'puffling-play-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -170,6 +170,13 @@ const ASSETS = [
   './pets/penguin_strawberry.png',
   './pets/penguin_tuxedo.png',
   './pets/pets.json',
+  './pets/phoenix_blueberry.png',
+  './pets/phoenix_bluefire.png',
+  './pets/phoenix_ember.png',
+  './pets/phoenix_lemon.png',
+  './pets/phoenix_starfire.png',
+  './pets/phoenix_strawberry.png',
+  './pets/phoenix_sunfire.png',
   './pets/puffling_blueberry.png',
   './pets/puffling_coral.png',
   './pets/puffling_lavender.png',

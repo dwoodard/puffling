@@ -1,0 +1,30 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/puffling_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="8dp"
+    android:background="@drawable/puffling_widget_bg">
+    <ImageView
+        android:id="@+id/puffling_widget_pet"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/puffling_widget_label" />
+    <TextView
+        android:id="@+id/puffling_widget_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#42263A"
+        android:textStyle="bold"
+        android:textSize="14sp" />
+    <TextView
+        android:id="@+id/puffling_widget_line"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#8A7280"
+        android:gravity="center"
+        android:maxLines="2"
+        android:textSize="12sp" />
+</LinearLayout>

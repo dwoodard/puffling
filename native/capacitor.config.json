@@ -3,6 +3,17 @@
   "appName": "Puffling",
   "webDir": "../play",
   "backgroundColor": "#fff4ec",
-  "ios": { "contentInset": "never", "backgroundColor": "#fff4ec" },
-  "android": { "backgroundColor": "#fff4ec" }
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#fff4ec"
+  },
+  "android": {
+    "backgroundColor": "#fff4ec"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_puffling",
+      "iconColor": "#FF8F6B"
+    }
+  }
 }

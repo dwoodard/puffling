@@ -256,6 +256,12 @@ SPECIES.update({
 })
 
 SPECIES.update({
+    # Spring, year 1 (third pet)
+    "phoenix": dict(name="Phoenix", ears="feather", tail="dragon", wings="dragon", nose="beak", egg=(250, 140, 60), special="fireberry",
+                    coats={"ember": ("Ember", mkpal((240, 96, 56), belly=(255, 214, 110), wing=(250, 160, 60)), "ember"),
+                           "sunfire": ("Sunfire", mkpal((252, 190, 60), belly=(255, 240, 170), wing=(250, 120, 50)), "ember"),
+                           "bluefire": ("Blue Flame", mkpal((80, 150, 240), belly=(200, 236, 255), wing=(140, 210, 255)), "ember")},
+                    signature=("starfire", "Starfire", mkpal((120, 60, 160), belly=(255, 210, 120), wing=(255, 150, 80)), "stars")),
     # Summer, year 1 (third pet)
     "nessie": dict(name="Nessie", ears="nubs", tail="dragon", wings="flipper", crest=True, nose=None, scale=(1.1, 0.95), egg=(110, 180, 170), special="minnows",
                    coats={"loch": ("Loch", mkpal((92, 170, 160), belly=(214, 236, 214), wing=(70, 140, 130), spot=(150, 214, 196)), "spots"),
@@ -1178,7 +1184,7 @@ def sheet(anims, scale=1):
 GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'guineapig': 'classic', 'dragon': 'magical',
           'snowfox': 'seasonal', 'snowyowl': 'seasonal', 'reindeer': 'seasonal', 'snowpal': 'seasonal',
           'lovebird': 'seasonal', 'heartbun': 'seasonal',
-          'nessie': 'seasonal', 'sasquatch': 'seasonal',
+          'phoenix': 'seasonal', 'nessie': 'seasonal', 'sasquatch': 'seasonal',
           'ladybug': 'seasonal', 'cloversprite': 'seasonal', 'lamb': 'seasonal', 'chick': 'seasonal',
           'bumblebee': 'seasonal', 'butterfly': 'seasonal', 'seaturtle': 'seasonal', 'axolotl': 'seasonal',
           'panda': 'wild', 'penguin': 'wild', 'hummingbird': 'wild', 'fairy': 'magical', 'cloudlet': 'magical', 'lanternmoth': 'magical', 'pebblepup': 'magical'}

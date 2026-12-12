@@ -12,7 +12,7 @@ The schedule lives in `play/seasons.json`. A pet only appears once its art exist
 | Jan 2027 | ⛄ Snow Days (year 1) | **Franky** (snowman), Snowy Owl | ✅ both drawn |
 | Feb 2027 | 💝 Valentine's | Lovebird, Heart Bunny | ✅ both drawn |
 | Mar 1–19, 2027 | 🍀 Lucky Days | Lucky Ladybug, Clover Sprite | ✅ both drawn |
-| Mar 20 – Apr 2027 | 🌷 Spring | Lamb, Chick | ✅ both drawn |
+| Mar 20 – Apr 2027 | 🌷 Spring | Lamb, Chick, **Phoenix** | ✅ all drawn |
 | May – mid-Jun 2027 | 🌼 Garden | Bumblebee, Butterfly | ✅ both drawn |
 | mid-Jun – Aug 2027 | 🌊 Summer | Sea Turtle, Axolotl, **Nessie** | ✅ all drawn |
 | Sep 2027 | 🍎 Back to School | Bookworm, Hedgehog | draw by mid-August |

@@ -1,0 +1,9 @@
+{
+  "name": "puffling-native",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Puffling's own native bits: Home Screen widget data (iOS + Android) and the Android wandering pet.",
+  "main": "index.js",
+  "capacitor": { "ios": { "src": "ios" }, "android": { "src": "android" } },
+  "peerDependencies": { "@capacitor/core": "^8.0.0" }
+}

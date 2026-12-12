@@ -692,6 +692,52 @@
     }
    }
   },
+  "phoenix": {
+   "name": "Phoenix",
+   "group": "seasonal",
+   "special": "fireberry",
+   "coats": {
+    "ember": {
+     "name": "Ember",
+     "kind": "normal",
+     "file": "phoenix_ember.png"
+    },
+    "sunfire": {
+     "name": "Sunfire",
+     "kind": "normal",
+     "file": "phoenix_sunfire.png"
+    },
+    "bluefire": {
+     "name": "Blue Flame",
+     "kind": "normal",
+     "file": "phoenix_bluefire.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "phoenix_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "phoenix_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "phoenix_lemon.png",
+     "food": "lemon"
+    },
+    "starfire": {
+     "name": "Starfire",
+     "kind": "signature",
+     "file": "phoenix_starfire.png",
+     "food": "fireberry"
+    }
+   }
+  },
   "nessie": {
    "name": "Nessie",
    "group": "seasonal",

@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The wandering pet: only works after a grown-up turns on "Display over other apps" for Puffling. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <application>
+        <receiver android:name="com.zibblezabble.puffling.nativebits.PetWidgetProvider" android:exported="true" android:label="@string/puffling_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/puffling_widget_info" />
+        </receiver>
+        <receiver android:name="com.zibblezabble.puffling.nativebits.WanderReceiver" android:exported="false" />
+        <receiver android:name="com.zibblezabble.puffling.nativebits.BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
