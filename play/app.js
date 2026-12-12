@@ -70,6 +70,15 @@
     peanuts:    { e: '🥜', n: 'Peanuts',       hunger: 28, fun: 6, hint: 'acorn gold' },
     icecubes:   { e: '🧊', n: 'Ice cubes',     hunger: 14, fun: 8, hint: 'aurora', msg: 'Crunch! ❄️' },
     cupcake:    { e: '🧁', n: 'Cupcake',       hunger: 22, fun: 9, hint: 'candy cane' },
+    dumpling:   { e: '🥟', n: 'Dumpling',      hunger: 30, fun: 6, hint: 'golden fluff' },
+    mango:      { e: '🥭', n: 'Mango',         hunger: 26, fun: 7, hint: 'tropical' },
+    ricecracker:{ e: '🍘', n: 'Rice cracker',  hunger: 22, fun: 6, hint: 'koi prince' },
+    grapes:     { e: '🍇', n: 'Grapes',        hunger: 24, fun: 7, hint: 'ember tail' },
+    eucalyptus: { e: '🪴', n: 'Eucalyptus',    hunger: 26, fun: 5, hint: 'silver mist' },
+    oyster:     { e: '🦪', n: 'Oyster',        hunger: 26, fun: 7, hint: 'river gem' },
+    banana:     { e: '🍌', n: 'Banana',        hunger: 30, fun: 5, hint: 'mossy' },
+    drumstick:  { e: '🍗', n: 'Drumstick',     hunger: 34, fun: 6, hint: 'golden sun' },
+    oden:       { e: '🍢', n: 'Oden skewer',   hunger: 28, fun: 7, hint: 'spirit flame' },
     pear:       { e: '🍐', n: 'Pear',          hunger: 28, fun: 5, hint: 'northern lights' },
     frosttea:   { e: '🍵', n: 'Frosty tea',    hunger: 14, fun: 8, hint: 'diamond dust' },
     waffle:     { e: '🧇', n: 'Waffle',        hunger: 30, fun: 7, hint: 'sweetheart honey' },
@@ -123,7 +132,8 @@
     seaturtle: 'beach', axolotl: 'beach', nessie: 'beach', sasquatch: 'woods', phoenix: 'sky',
     bookworm: 'sunroom', hedgehog: 'woods', batling: 'night', pumpkit: 'night', turkeychick: 'backyard', redsquirrel: 'woods',
     polarbear: 'snow', gingerpup: 'cozy', unicorn: 'sky',
-    arctichare: 'snow', frostsprite: 'snow', honeybear: 'woods', lovebug: 'garden', luckycat: 'cozy', cloversnail: 'garden',
+    hamster: 'hutch', parrot: 'garden', goldfish: 'beach', fox: 'woods', koala: 'woods', otter: 'beach', sloth: 'woods',
+    griffin: 'sky', kitsune: 'night', arctichare: 'snow', frostsprite: 'snow', honeybear: 'woods', lovebug: 'garden', luckycat: 'cozy', cloversnail: 'garden',
     duckling: 'beach', fawn: 'woods', dragonfly: 'garden', frog: 'garden', dolphin: 'beach', crab: 'beach', raccoon: 'woods',
     chipmunk: 'woods', ghostpup: 'night', cornlet: 'backyard', harvestmouse: 'hutch', moosecalf: 'woods' };
   const spInfo = (sp) => (atlas && atlas.species[sp]) || {};
@@ -221,13 +231,15 @@
     bumblebee: ['buzz', 'sip'], butterfly: ['flutter', 'sip'], seaturtle: ['paddle', 'nap'], axolotl: ['grin', 'paddle'], nessie: ['splash', 'paddle'], phoenix: ['firebreath', 'flutter'],
     bookworm: ['read', 'crawl'], hedgehog: ['curl', 'sniff'], batling: ['flutter', 'nap'], pumpkit: ['pounce', 'glow'],
     unicorn: ['prance', 'fairydust'],
+    hamster: ['popcorn', 'nibble'], parrot: ['sing', 'flutter'], goldfish: ['drift', 'splash'], fox: ['pounce', 'tailchase'],
+    koala: ['nap', 'nibble'], otter: ['splash', 'roll'], sloth: ['nap', 'hide'], griffin: ['flutter', 'stomp'], kitsune: ['glow', 'twirl'],
     arctichare: ['binky', 'snowdive'], frostsprite: ['fairydust', 'twirl'], honeybear: ['nibble', 'roll'], lovebug: ['kisses', 'crawl'],
     luckycat: ['wish', 'pounce'], cloversnail: ['crawl', 'wish'], duckling: ['waddle', 'splash'], fawn: ['prance', 'nibble'],
     dragonfly: ['hover', 'flutter'], frog: ['hop', 'splash'], dolphin: ['splash', 'twirl'], crab: ['scuttle', 'dig'],
     raccoon: ['sneak', 'dig'], chipmunk: ['nibble', 'dig'], ghostpup: ['hide', 'glow'], cornlet: ['twirl', 'popcorn'],
     harvestmouse: ['nibble', 'sniff'], moosecalf: ['stomp', 'sniff'], turkeychick: ['gobble', 'peck'], redsquirrel: ['nibble', 'dig'], polarbear: ['snowdive', 'roll'], gingerpup: ['tailchase', 'jingle'], sasquatch: ['sneak', 'stomp'],
   };
-  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling', 'frostsprite', 'dragonfly']);
+  const FLYERS = new Set(['hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling', 'frostsprite', 'dragonfly', 'parrot', 'goldfish', 'griffin']);
 
   // little pixel effects drawn on top of an activity (t: 0..1 through the activity, x/y: sprite's top-left)
   function drawFx(c, kind, t, x, y, now) {
