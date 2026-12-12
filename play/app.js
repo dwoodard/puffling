@@ -579,10 +579,16 @@
   };
 
   let action = null;      // { anim, start, until, msg, path, friend, onEnd }
+  // touch play state (see "touch play" below)
+  const HOME_X = 32, FLOOR = SH - 4;
+  const petPos = { x: HOME_X, tx: HOME_X, flip: false, run: false, moving: false, moveT0: 0, onArrive: null };
+  const toy = { x: 82, y: FLOOR, vx: 0, vy: 0, mode: 'rest', thrown: false };   // rest, held, fly, carry
+  let ptr = null, hold = null, offered = null, lastFrame = 0;
   const hatching = new Set();   // ids of eggs mid-hatch
   let wiggleUntil = 0;
 
   function play(anim, ms, extra = {}) {
+    if (extra.path && !extra.keepPos) { petPos.x = petPos.tx = HOME_X; petPos.moving = false; petPos.onArrive = null; if (toy.mode === 'carry') { toy.mode = 'rest'; toy.y = FLOOR; } }
     action = { anim, start: performance.now(), until: performance.now() + ms, ...extra };
   }
 
@@ -864,9 +870,10 @@
       if (done.onEnd) done.onEnd();
     }
     if (visit) { renderVisit(now, p, file, y); return; }
+    updateTouch(now);
     if (action) {
       const t = Math.min(1, (now - action.start) / (action.until - action.start));
-      let x = 32, yo = 0, flip = false, hide = false;
+      let x = Math.round(petPos.x), yo = 0, flip = false, hide = false;
       if (action.path) ({ x = 32, y: yo = 0, flip = false, hide = false } = action.path(t));
       else if (action.at) ({ x, y: yo } = action.at);
       const py = y + Math.round(yo);
@@ -881,8 +888,9 @@
       const spot = sleepSpot(p) || { x: 32, y: 0 };    // curls up on a beanbag, in a nest, on the hoard…
       drawSprite(file, `${prefix}_sleep`, 0, now, spot.x, y + spot.y, false);
     } else {
-      drawSprite(file, `${prefix}_${mood()}`, 0, now, 32, y, false);
+      drawPetNow(now, file, prefix, y);
     }
+    if (p.stage !== 'egg' && !p.away) drawToy();
     if (p.asleep && !action) { ctx.fillStyle = 'rgba(25, 20, 70, 0.45)'; ctx.fillRect(0, 0, SW, SH); }
   }
 
@@ -1396,7 +1404,7 @@
   function switchTo(i) {
     if (i === state.active || !state.pets[i]) return;
     endVisit(true);
-    tick(); state.active = i; action = null; wiggleUntil = 0; roomKey = '';
+    tick(); state.active = i; action = null; wiggleUntil = 0; roomKey = ''; resetTouch();
     save(); syncUI(); closeSheet();
     const p = state.pet;
     say(p.stage === 'egg' ? `${eggLabel(p)}'s room` : `${p.name}'s room`, 1800);
@@ -1499,7 +1507,7 @@
         ${growing && k !== 'apple' ? `<span class="sub">${log ? `Fed on ${log.d.length} of ${day + 1} days` : 'Not tried yet'}${today ? ' · ✓ today' : ''}</span>` : ''}</span></button>`;
     }).join('');
     openSheet('Feed', `${growing ? `<p class="small">Growing-up day ${day + 1}. Some foods change the color your pet grows into… if you feed them almost every day until they're grown.</p>` : ''}${rows}`, (b) => {
-      b.querySelectorAll('[data-food]').forEach((el) => { el.onclick = () => doFeed(el.dataset.food); });
+      b.querySelectorAll('[data-food]').forEach((el) => { el.onclick = () => offerFood(el.dataset.food); });
     });
   }
 
@@ -1755,10 +1763,11 @@
   }
   function maybeBored(now) {
     const p = state.pet;
-    if (!p || p.stage === 'egg' || p.asleep || p.away || action || visit || !sheetWrap.hidden || !$('scanner').hidden || document.hidden) return;
+    if (!p || p.stage === 'egg' || p.asleep || p.away || action || visit || touchBusy() || !sheetWrap.hidden || !$('scanner').hidden || document.hidden) return;
     if (!['idle', 'playful'].includes(mood())) return;
     if (now - lastTouch < nextBored) return;
     lastTouch = now; nextBored = 7000 + Math.random() * 8000;
+    if (touchTip(p)) return;
     const a = pickActivity(p);
     if (!a) return;
     play(`${p.stage}_${a.anim}`, a.ms, { msg: a.t(p.name), path: a.path, at: a.at, fx: a.fx, front: a.front, frame: a.frame, bored: true });
@@ -1771,6 +1780,9 @@
     hang:   { msg: (a, b) => `${a} and ${b} are hanging out`, bump: { fun: 2 } },
     play:   { msg: (a, b) => `${a} and ${b} are playing together!`, bump: { fun: 5, energy: -2, hygiene: -1 } },
     tricks: { msg: (a, b) => `${a} and ${b} are doing tricks together! ✨`, bump: { fun: 4, energy: -2 } },
+    dance:  { msg: () => (visit && visit.game && visit.game.text) || '💃 Dance party!', bump: { fun: 5, energy: -2 } },
+    hide:   { msg: () => (visit && visit.game && visit.game.text) || '🙈 Hide and seek!', bump: { fun: 5, energy: -1 } },
+    cheer:  { msg: () => (visit && visit.game && visit.game.text) || 'Great job!', bump: { fun: 2 } },
   };
   function startVisit(friend, opts = {}) {
     const p = state.pet;
@@ -1778,9 +1790,10 @@
     if (!p || p.stage === 'egg' || p.away) return;
     if (p.asleep) { if (opts.playdate) p.asleep = false; else return say(`Shh… ${p.name} is sleeping.`); }
     if (p.stats.energy < 6 && !opts.playdate) return say(`${p.name} is too tired for a visit. Try a nap first.`);
-    action = null;
+    action = null; resetTouch();
     const now = performance.now();
-    visit = { friend, mate: opts.mate || null, playdate: !!opts.playdate, go: opts.go || 0, mode: opts.mode || 'hang', start: now, modeStart: now, lastBump: now, onEnd: opts.onEnd };
+    visit = { friend, mate: opts.mate || null, playdate: !!opts.playdate, go: opts.go || 0, mode: opts.mode || 'hang', start: now, modeStart: now, lastBump: now, onEnd: opts.onEnd,
+      game: opts.game && opts.go && GAMES[opts.game] ? newGame(opts.game, opts.go) : null };
     bump({ fun: 10 + (persona(p).visit || 0) });
     if (visit.mate) visit.mate.stats.fun = clamp(visit.mate.stats.fun + 10);
     save(); syncUI();
@@ -1790,7 +1803,12 @@
     const c = ms % 9200;
     return c < 2600 ? 'roll' : c < 4600 ? null : c < 7200 ? 'dead' : null;
   }
-  function setVisitMode(mode) { if (!visit) return; visit.mode = mode; visit.modeStart = performance.now(); lastTouch = performance.now(); syncUI(); }
+  function setVisitMode(mode) {
+    if (!visit || visit.go) return;
+    visit.mode = mode; visit.modeStart = performance.now(); lastTouch = performance.now();
+    visit.game = GAMES[mode] ? newGame(mode, Date.now()) : null;
+    syncUI();
+  }
   function endVisit(quiet) {
     if (!visit) return;
     const v = visit; visit = null;
@@ -1800,8 +1818,15 @@
   }
   // A QR playdate runs on the wall clock from the agreed start time, so both phones match:
   // 20 seconds each of play, hanging out and tricks, then both say goodbye at the same moment.
+  // With a game picked, the game comes first, then a cheer, then the usual play, hang out and tricks.
   const SYNC_MODES = ['play', 'hang', 'tricks'];
-  const syncMode = (v) => SYNC_MODES[Math.floor(Math.max(0, Date.now() - v.go) / 20000) % SYNC_MODES.length];
+  const gameOffset = (v) => (v.game ? v.game.len + CHEER_MS : 0);
+  function syncMode(v) {
+    const e = Math.max(0, Date.now() - v.go);
+    if (v.game && e < v.game.len) return v.game.kind;
+    if (v.game && e < v.game.len + CHEER_MS) return 'cheer';
+    return SYNC_MODES[Math.floor((e - gameOffset(v)) / 20000) % SYNC_MODES.length];
+  }
   function visitTick(now) {
     if (!visit) return;
     const p = state.pet;
@@ -1809,7 +1834,10 @@
     if (visit.go) {
       if (Date.now() > visit.go + PLAYDATE_LEN) return endVisit();
       const m = syncMode(visit);
-      if (m !== visit.mode) { visit.mode = m; syncUI(); }
+      if (m !== visit.mode) { if (GAMES[visit.mode] && !GAMES[m]) finishGame(); visit.mode = m; syncUI(); }
+    } else if (visit.game) {
+      if (GAMES[visit.mode] && Date.now() - visit.game.base > visit.game.len) { finishGame(); visit.mode = 'cheer'; visit.modeStart = now; syncUI(); }
+      else if (visit.mode === 'cheer' && now - visit.modeStart > CHEER_MS) { visit.game = null; setVisitMode('hang'); }
     }
     if (now - visit.lastBump > 5000) {
       visit.lastBump = now;
@@ -1821,6 +1849,7 @@
   function renderVisit(now, p, file, y) {
     if (visit.go) return renderSyncedVisit(now, p, file, y);
     const f = visit.friend, ffile = coatFile(f.sp, f.c), k = now - visit.modeStart, mine = p.stage;
+    if (visit.game && gameMode(visit.mode)) return renderGame(now, { file, s: mine, sp: p.species, n: p.name, mine: true }, { file: ffile, s: f.s, sp: f.sp, n: f.n }, y, visit.mode);
     let a1 = `${mine}_idle`, a2 = `${f.s}_idle`, fx1 = null, fx2 = null, hearts = visit.playdate;
     if (visit.mode === 'hang') {
       // bored together: they take turns doing their own species' thing, then doze off side by side
@@ -1844,11 +1873,18 @@
   }
   // Same picture on both phones: the pet with the smaller id always stands on the left and goes first.
   function renderSyncedVisit(now, p, file, y) {
-    const f = visit.friend, me = { sp: p.species, s: p.stage, file, id: p.id || '' };
-    const them = { sp: f.sp, s: f.s, file: coatFile(f.sp, f.c), id: f.i || '~' };
+    const f = visit.friend, me = { sp: p.species, s: p.stage, file, id: p.id || '', n: p.name, mine: true };
+    const them = { sp: f.sp, s: f.s, file: coatFile(f.sp, f.c), id: f.i || '~', n: f.n };
     const [L, R] = me.id <= them.id ? [me, them] : [them, me];
-    const wall = Date.now(), k = Math.max(0, wall - visit.go) % 20000, mode = syncMode(visit);
-    const t0 = now - (Math.max(0, wall - visit.go) % 20000);          // same frame timing on both phones
+    const wall = Date.now(), mode = syncMode(visit), left = Math.max(0, Math.ceil((visit.go + PLAYDATE_LEN - wall) / 1000));
+    const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    if (gameMode(mode)) {
+      renderGame(now, L, R, y, mode);
+      if (now - lastStatusSet > 900) { lastStatusSet = now; say(`${visit.game.text} · ${clock}`, 1200); }
+      return;
+    }
+    const el = Math.max(0, wall - visit.go - gameOffset(visit)), k = el % 20000;
+    const t0 = now - k;          // same frame timing on both phones
     let aL = `${L.s}_idle`, aR = `${R.s}_idle`, fxL = null, fxR = null, hearts = true;
     if (mode === 'hang') {
       const phase = Math.floor(k / 5000) % 4;
@@ -1868,8 +1904,7 @@
     if (fxL) drawFx(ctx, fxL, (k % 5000) / 5000, 12, y, now);
     if (fxR) drawFx(ctx, fxR, (k % 5000) / 5000, 52, y, now);
     if (hearts) for (let i = 0; i < 3; i++) { const t = (wall / 1000 * 0.7 + i / 3) % 1; drawHeart(Math.round(45 + Math.sin((t + i) * 6) * 4), Math.round(42 - t * 34)); }
-    const left = Math.max(0, Math.ceil((visit.go + PLAYDATE_LEN - wall) / 1000));
-    if (now - lastStatusSet > 900) { lastStatusSet = now; say(`${VISIT_MODES[mode].msg(L === me ? p.name : f.n, R === me ? p.name : f.n)} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, 1200); }
+    if (now - lastStatusSet > 900) { lastStatusSet = now; say(`${VISIT_MODES[mode].msg(L.n, R.n)} · ${clock}`, 1200); }
   }
   let lastStatusSet = 0;
   document.querySelectorAll('[data-vmode]').forEach((b) => { b.onclick = () => setVisitMode(b.dataset.vmode); });
@@ -2202,14 +2237,455 @@
     };
   }
 
-  // ---------- input ----------
-  document.querySelectorAll('.actions button').forEach((b) => { b.onclick = () => doAction(b.dataset.act); });
-  canvas.addEventListener('click', () => {
+  // ---------- touch play: walk, jump, cuddle, belly rubs, fetch and hand-feeding ----------
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  const canTouchPlay = () => { const p = state.pet; return !!(p && p.stage !== 'egg' && !p.asleep && !p.away && !visit && !hatching.has(p.id)); };
+  const canFetch = () => canTouchPlay() && state.pet.stats.energy >= 10;
+  const toScene = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * SW, y: (e.clientY - r.top) / r.height * SH }; };
+  const onPet = (pt, pad = 0) => pt.x >= petPos.x + 5 - pad && pt.x <= petPos.x + 27 + pad && pt.y >= SH - 30 - pad;
+  const goldToy = () => !!state.pet && (spInfo(state.pet.species).swap || {}).ball === 'goldpile';
+  const toyName = () => (goldToy() ? 'gold coin' : 'ball');
+  function tried(kind) { if (!state.tried) state.tried = {}; if (!state.tried[kind]) { state.tried[kind] = 1; save(); } }
+  function walkTo(x, run, onArrive) {
+    petPos.tx = clampN(Math.round(x), -6, SW - FW + 6);
+    petPos.run = !!run; petPos.onArrive = onArrive || null;
+  }
+  function stopWalking() { petPos.tx = petPos.x = Math.round(petPos.x); petPos.moving = false; petPos.onArrive = null; }
+  function touchBusy() { return !!(ptr || hold || petPos.moving || toy.mode === 'fly' || toy.mode === 'carry' || toy.mode === 'held' || offered); }
+  function resetTouch() {
+    if (ptr) clearTimeout(ptr.holdTimer);
+    ptr = null; hold = null; stopWalking();
+    petPos.x = petPos.tx = HOME_X; petPos.flip = false;
+    if (toy.mode !== 'rest') { toy.mode = 'rest'; toy.y = FLOOR; toy.vx = toy.vy = 0; toy.thrown = false; }
+    clearOffer();
+  }
+
+  function updateTouch(now) {
+    const dt = Math.min(0.05, lastFrame ? (now - lastFrame) / 1000 : 0); lastFrame = now;
+    const p = state.pet;
+    if (toy.mode === 'fly') {
+      toy.vy += 320 * dt; toy.x += toy.vx * dt; toy.y += toy.vy * dt;
+      if (toy.x < 2) { toy.x = 2; toy.vx = Math.abs(toy.vx) * 0.6; }
+      if (toy.x > SW - 3) { toy.x = SW - 3; toy.vx = -Math.abs(toy.vx) * 0.6; }
+      if (toy.y < 3) { toy.y = 3; toy.vy = Math.abs(toy.vy) * 0.5; }
+      if (toy.y >= FLOOR) {
+        toy.y = FLOOR; toy.vy = Math.abs(toy.vy) > 40 ? -Math.abs(toy.vy) * 0.45 : 0;
+        toy.vx *= Math.max(0, 1 - 3 * dt);
+        if (!toy.vy && Math.abs(toy.vx) < 5) { toy.vx = 0; toy.mode = 'rest'; }
+      }
+      if (toy.thrown && canFetch()) walkTo(toy.x - 16, true);
+      if (toy.mode === 'rest' && toy.thrown) {
+        toy.thrown = false;
+        if (canFetch()) walkTo(toy.x - 16, true, pickUpToy);
+        else if (p && p.stage !== 'egg' && !p.asleep && !p.away) say(`${p.name} is too tired to chase it.`);
+      }
+    }
+    if (p && p.stage !== 'egg' && !p.asleep && !p.away && !(action && !action.bored)) {
+      const d = petPos.tx - petPos.x;
+      if (Math.abs(d) > 0.5) {
+        if (!petPos.moving) { petPos.moving = true; petPos.moveT0 = now; if (action) action = null; }
+        petPos.flip = d < 0;
+        petPos.x += Math.sign(d) * Math.min(Math.abs(d), (petPos.run ? 66 : 28) * dt);
+      } else {
+        petPos.x = petPos.tx; petPos.moving = false;
+        if (petPos.onArrive) { const f = petPos.onArrive; petPos.onArrive = null; f(); }
+      }
+      // after a while on their own, they wander back to the middle of the room
+      if (!ptr && !hold && !petPos.moving && toy.mode === 'rest' && !offered && !action && petPos.x !== HOME_X && now - lastTouch > 9000) walkTo(HOME_X, false, () => { petPos.flip = false; });
+    }
+    if (toy.mode === 'carry') { toy.x = petPos.x + 16 + (petPos.flip ? -8 : 8); toy.y = FLOOR - 5; }
+    if (hold && hold.kind === 'cuddle' && !hold.sleepy && p && p.stats.energy < 30 && now - hold.start > 3000) { hold.sleepy = true; say(`${p.name} is getting sleepy…`, 2000); }
+    if (offered) {
+      placeOffer();
+      if (!offered.walking && !petPos.moving && !action && now - offered.t > 12000 && canTouchPlay()) {
+        offered.walking = true;
+        walkTo(offered.x - 16, false, () => eatOffer());
+      }
+    }
+  }
+
+  function drawPetNow(now, file, st, y) {
+    let anim = `${st}_${mood()}`, t0 = 0, flip = false, fx = null;
+    if (petPos.moving) { anim = `${st}_walk`; flip = petPos.flip; t0 = petPos.run ? 2 * petPos.moveT0 - now : petPos.moveT0; }
+    else if (hold && hold.kind === 'cuddle') { anim = hold.sleepy ? `${st}_sleep` : `${st}_happy`; t0 = hold.start; }
+    else if (hold && hold.kind === 'rub') { anim = `${st}_happy`; t0 = hold.start; fx = 'sparkles'; }
+    const x = Math.round(petPos.x);
+    drawFrame(ctx, file, anim, t0, now, x, y, flip);
+    if (fx) drawFx(ctx, fx, ((now - hold.start) % 1500) / 1500, x, y, now);
+    if (hold && hold.kind === 'cuddle') {
+      const n = Math.min(6, 1 + Math.floor((now - hold.start) / 500));
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + now / 900; drawHeart(Math.round(x + 13 + Math.cos(a) * 15), Math.round(y + 12 + Math.sin(a) * 9)); }
+    }
+  }
+  function drawToy() {
+    const x = Math.round(toy.x), y = Math.round(toy.y), P = (c, a, b, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); };
+    P('#42263a', x - 1, y - 2, 3, 5); P('#42263a', x - 2, y - 1, 5, 3);
+    if (goldToy()) { P('#f2c94c', x - 1, y - 1, 3, 3); P('#d9a520', x, y, 1, 1); P('#fff1a8', x - 1, y - 1, 1, 1); }
+    else { P('#f0566e', x - 1, y - 1, 3, 3); P('#ffd24a', x - 1, y, 3, 1); P('#ffffff', x - 1, y - 1, 1, 1); }
+  }
+
+  function tap() {
     const p = state.pet;
     if (!p) { openEggPicker(true); return; }
     if (p.stage === 'egg') { wiggleUntil = performance.now() + 900; say('It wiggled!', 1200); return; }
     doAction('pet');
+  }
+  function jump() {
+    const p = state.pet;
+    if (!canTouchPlay()) return;
+    if (p.stats.energy < 4) return say(`${p.name} is too tired to jump.`);
+    const fly = FLYERS.has(p.species), x0 = Math.round(petPos.x), h = fly ? 24 : 12;
+    stopWalking(); tried('jump');
+    bump({ fun: 2, energy: -1 });
+    play(`${p.stage}_${fly ? 'playful' : 'happy'}`, fly ? 1500 : 750, {
+      msg: fly ? `${p.name} flies up high!` : `Boing! ${p.name} jumps!`, keepPos: true,
+      path: (t) => ({ x: x0, y: fly ? -h * Math.sqrt(Math.sin(Math.PI * t)) - Math.sin(t * 24) : -Math.sin(Math.PI * t) * h }),
+    });
+    save();
+  }
+  const RUB_LIMIT = { cuddly: 99, silly: 12, shy: 3 };
+  function startHold(kind) {
+    const p = state.pet;
+    if (!canTouchPlay()) return;
+    stopWalking(); if (action && action.bored) action = null;
+    if (ptr) ptr.kind = kind;
+    tried(kind);
+    hold = { kind, start: performance.now(), rubs: 0, sleepy: false };
+    if (kind === 'cuddle') say(persona(p).pet ? `${p.name} snuggles right in 🤗` : `Aww, a cuddle for ${p.name}`, 1800);
+    else say(p.personality === 'cuddly' ? `${p.name} loves belly rubs! 🥰` : p.personality === 'silly' ? `${p.name} giggles and wiggles! 🤪` : 'Hee hee, that tickles!', 1800);
+  }
+  function rubOnce() {
+    const p = state.pet;
+    hold.rubs++;
+    if (hold.rubs > (RUB_LIMIT[p.personality] || 6)) {
+      hold = null; if (ptr) ptr.kind = 'done';
+      bump({ fun: -2 });
+      play(`${p.stage}_sad`, 1300, { msg: `${p.name} has had enough tickles! 😤` });
+      save(); syncUI();
+    }
+  }
+  function endHold() {
+    const p = state.pet, h = hold; hold = null;
+    if (!h || !p) return;
+    const secs = (performance.now() - h.start) / 1000;
+    if (h.kind === 'cuddle') {
+      bump({ fun: Math.min(10, 2 + Math.floor(secs * 1.5)) + Math.round((persona(p).pet || 0) / 2) });
+      if (h.sleepy) { p.asleep = true; action = null; say(`${p.name} fell asleep in your arms 💤`, 3000); }
+      else play(`${p.stage}_happy`, 900, { msg: `${p.name} feels so loved ❤️` });
+    } else {
+      bump({ fun: Math.min(p.personality === 'cuddly' ? 12 : 8, Math.max(1, h.rubs)) });
+      play(`${p.stage}_happy`, 900, { msg: `${p.name} is all giggly!` });
+    }
+    save(); syncUI();
+  }
+  function throwToy(hist) {
+    const b = hist[hist.length - 1], recent = hist.filter((h) => b[0] - h[0] <= 100), a = recent[0];
+    const dt = Math.max(16, b[0] - a[0]) / 1000;
+    let vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt;
+    const s = Math.hypot(vx, vy);
+    if (s > 260) { vx *= 260 / s; vy *= 260 / s; }
+    toy.vx = recent.length > 1 ? vx : 0; toy.vy = recent.length > 1 ? vy : 0; toy.mode = 'fly';
+    toy.thrown = recent.length > 1 && s > 30;
+    if (toy.thrown) { tried('fetch'); if (canFetch()) say(`Go get it, ${state.pet.name}!`, 1500); }
+  }
+  function pickUpToy() {
+    const p = state.pet;
+    if (!canTouchPlay() || toy.mode !== 'rest') return;
+    toy.mode = 'carry';
+    say(`${p.name} got the ${toyName()}!`, 1400);
+    walkTo(HOME_X, false, dropToy);
+  }
+  function dropToy() {
+    const p = state.pet;
+    if (toy.mode !== 'carry') return;
+    toy.mode = 'rest'; toy.y = FLOOR; toy.x = clampN(petPos.x + 28, 4, SW - 4); petPos.flip = false;
+    if (!p) return;
+    bump({ fun: 8, energy: -3, hunger: -1, hygiene: -1 }); earn(1);
+    play(`${p.stage}_happy`, 1200, { msg: `${p.name} brought the ${toyName()} back! Throw it again!` });
+    save(); syncUI();
+  }
+
+  // Food from the Feed menu lands in the room: drag it to your pet, or tap it.
+  function offerFood(food) {
+    const p = state.pet, n = p.name, F = FOODS[food];
+    closeSheet();
+    if (p.asleep) return say(`Shh… ${n} is sleeping.`);
+    if (p.stats.hunger >= 95) return say(`${n} is too full!`);
+    clearOffer();
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'hand-food'; el.textContent = F.e;
+    el.setAttribute('aria-label', `Give the ${F.n.toLowerCase()} to ${n}`);
+    canvas.parentElement.appendChild(el);
+    offered = { food, el, x: petPos.x > 40 ? 12 : 82, y: FLOOR - 10, t: performance.now(), walking: false, pos: '' };
+    placeOffer();
+    say(`Drag the ${F.n.toLowerCase()} to ${n}, or just tap it!`, 3500);
+    let drag = null;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); lastTouch = performance.now();
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      try { el.setPointerCapture(e.pointerId); } catch {}
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id || !offered) return;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) drag.moved = true;
+      const pt = toScene(e);
+      offered.x = clampN(pt.x, 4, SW - 4); offered.y = clampN(pt.y, 6, FLOOR); offered.t = performance.now();
+      if (offered.walking) { offered.walking = false; stopWalking(); }
+      placeOffer();
+    });
+    el.addEventListener('pointerup', (e) => {
+      if (!drag || e.pointerId !== drag.id || !offered) return;
+      const d = drag; drag = null;
+      if (!d.moved || onPet(offered, 8)) { if (d.moved) tried('feed'); eatOffer(); }
+    });
+    el.addEventListener('pointercancel', () => { drag = null; });
+    el.addEventListener('click', (e) => { if (e.detail === 0) eatOffer(); });   // keyboard and switch access
+  }
+  function placeOffer() {
+    if (!offered) return;
+    const left = canvas.offsetLeft + offered.x / SW * canvas.clientWidth, top = canvas.offsetTop + offered.y / SH * canvas.clientHeight;
+    const pos = `${left.toFixed(1)},${top.toFixed(1)}`;
+    if (pos === offered.pos) return;
+    offered.pos = pos; offered.el.style.left = `${left}px`; offered.el.style.top = `${top}px`;
+  }
+  function clearOffer() { if (offered) { offered.el.remove(); offered = null; } }
+  function eatOffer() {
+    if (!offered) return;
+    const food = offered.food;
+    clearOffer(); stopWalking(); petPos.flip = false;
+    doFeed(food);
+  }
+
+  // Little tips for ways to play that haven't been tried yet
+  const TOUCH_TIPS = {
+    walk: (n) => `Tip: drag left or right and ${n} will follow your finger`,
+    jump: (n) => `Tip: swipe up to make ${n} jump`,
+    cuddle: (n) => `Tip: press and hold on ${n} for a cuddle`,
+    rub: (n) => `Tip: rub back and forth on ${n} for a belly rub`,
+    fetch: (n) => `Tip: flick the ${toyName()} and ${n} will fetch it`,
+    feed: (n) => `Tip: in Feed, drag the food right to ${n}`,
+  };
+  function touchTip(p) {
+    const left = Object.keys(TOUCH_TIPS).filter((k) => !(state.tried || {})[k]);
+    if (!left.length || Math.random() > 0.35) return false;
+    say(TOUCH_TIPS[pick(left)](p.name), 4500);
+    return true;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (ptr) return;
+    const pt = toScene(e), now = performance.now();
+    lastTouch = now;
+    if (visit) { gameTap(pt); return; }
+    ptr = { id: e.pointerId, x0: pt.x, y0: pt.y, x: pt.x, y: pt.y, t0: now, kind: 'pending', onPet: false, dir: 0, ext: pt.x, rev: 0, hist: [[now, pt.x, pt.y]], holdTimer: 0 };
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    if (!canTouchPlay()) return;          // taps on eggs and sleeping pets still work when the finger lifts
+    if (toy.mode !== 'carry' && Math.hypot(pt.x - toy.x, pt.y - toy.y) <= 7) {
+      ptr.kind = 'ball'; toy.mode = 'held'; toy.thrown = false; if (action && action.bored) action = null;
+      return;
+    }
+    ptr.onPet = onPet(pt, 2);
+    if (ptr.onPet) ptr.holdTimer = setTimeout(() => {
+      if (ptr && ptr.kind === 'pending' && Math.hypot(ptr.x - ptr.x0, ptr.y - ptr.y0) < 4) startHold('cuddle');
+    }, 450);
   });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    const pt = toScene(e), now = performance.now();
+    ptr.x = pt.x; ptr.y = pt.y; ptr.hist.push([now, pt.x, pt.y]); if (ptr.hist.length > 10) ptr.hist.shift();
+    if (ptr.kind === 'ball') { toy.x = clampN(pt.x, 2, SW - 3); toy.y = clampN(pt.y, 3, FLOOR); return; }
+    if (!canTouchPlay() || ptr.kind === 'done') return;
+    const dx = pt.x - ptr.x0, dy = pt.y - ptr.y0;
+    if (ptr.kind === 'pending' && dy < -12 && -dy > Math.abs(dx) * 1.2 && now - ptr.t0 < 400) { ptr.kind = 'done'; clearTimeout(ptr.holdTimer); jump(); return; }
+    // count back-and-forth strokes
+    if (!ptr.dir) { if (Math.abs(pt.x - ptr.ext) >= 2) { ptr.dir = Math.sign(pt.x - ptr.ext); ptr.ext = pt.x; } }
+    else if ((pt.x - ptr.ext) * ptr.dir > 0) ptr.ext = pt.x;
+    else if (Math.abs(pt.x - ptr.ext) >= 2) { ptr.dir = -ptr.dir; ptr.ext = pt.x; ptr.rev++; if (hold && hold.kind === 'rub') rubOnce(); }
+    if ((ptr.kind === 'pending' || ptr.kind === 'cuddle') && ptr.onPet && ptr.rev >= 2 && onPet(pt, 6)) {
+      clearTimeout(ptr.holdTimer); hold = null; startHold('rub'); return;
+    }
+    if (ptr.kind === 'pending' && Math.abs(dx) >= (ptr.onPet ? 14 : 4) && Math.abs(dx) > Math.abs(dy)) {
+      clearTimeout(ptr.holdTimer);
+      if (state.pet.stats.energy < 5) { ptr.kind = 'done'; say(`${state.pet.name} is too tired to walk around.`); return; }
+      ptr.kind = 'walk'; tried('walk'); if (action && action.bored) action = null;
+    }
+    if (ptr.kind === 'walk') {
+      const old = ptr.hist[0], speed = Math.abs(pt.x - old[1]) / Math.max(16, now - old[0]) * 1000;
+      walkTo(pt.x - 16, speed > 70);
+    }
+  });
+  function endPointer(e, cancel) {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    const P0 = ptr; ptr = null; clearTimeout(P0.holdTimer);
+    const now = performance.now(), dt = now - P0.t0, dx = P0.x - P0.x0, dy = P0.y - P0.y0, moved = Math.hypot(dx, dy), p = state.pet;
+    if (P0.kind === 'ball') { if (toy.mode === 'held') throwToy(P0.hist); return; }
+    if (P0.kind === 'walk') {
+      stopWalking();
+      if (canTouchPlay()) { petPos.flip = false; bump({ fun: 1 }); play(`${p.stage}_happy`, 700, { msg: `${p.name} looks up at you` }); save(); }
+      return;
+    }
+    if (hold) { endHold(); return; }
+    if (P0.kind === 'done' || cancel) return;
+    if (dt < 450 && dy < -8 && -dy > Math.abs(dx) * 1.2 && canTouchPlay()) { jump(); return; }
+    if (moved < 5 && dt < 600) tap();
+  }
+  canvas.addEventListener('pointerup', (e) => endPointer(e, false));
+  canvas.addEventListener('pointercancel', (e) => endPointer(e, true));
+  addEventListener('resize', () => { if (offered) offered.pos = ''; });
+
+  // ---------- playdate games: dance party and hide and seek ----------
+  // Everything in a game is worked out from its start time, so two phones that agreed on a start time
+  // see the same dance and the same hiding spots. Each kid taps on their own phone, and each phone keeps
+  // its own stars (sharing taps live between phones needs a connection; see notes.md).
+  const BEAT = 600, DANCE_BEATS = 64, LEAD = 2400, HIDE_ROUND = 15000, HIDE_ROUNDS = 3, CHEER_MS = 6000;
+  const GAMES = {
+    dance: { n: 'Dance party', e: '💃', len: DANCE_BEATS * BEAT },
+    hide:  { n: 'Hide and seek', e: '🙈', len: HIDE_ROUND * HIDE_ROUNDS },
+  };
+  const HIDE_SPOTS = [{ x: 4, n: 'box' }, { x: 40, n: 'bush' }, { x: 76, n: 'pillows' }];
+  function rng(seed, i) {
+    let h = ((Math.floor(seed / 1000) | 0) ^ Math.imul(i + 1, 2654435761)) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function newGame(kind, base) {
+    const g = { kind, base, len: GAMES[kind].len, points: 0, max: 0, done: false, flash: null, judged: {}, found: {}, tries: {}, shake: null, text: '' };
+    if (kind === 'dance') {
+      g.notes = []; let gap = 0;
+      for (let b = 4; b < DANCE_BEATS - 2; b++) { if (rng(base, b) < 0.62 || gap >= 2) { g.notes.push(b * BEAT); gap = 0; } else gap++; }
+      g.max = g.notes.length * 2;
+    } else {
+      g.spots = []; for (let r = 0; r < HIDE_ROUNDS; r++) g.spots.push(Math.floor(rng(base, 100 + r) * 3));
+      g.max = HIDE_ROUNDS;
+    }
+    return g;
+  }
+  const gameMode = (m) => !!GAMES[m] || m === 'cheer';
+  function finishGame() {
+    const g = visit && visit.game;
+    if (!g || g.done) return;
+    g.done = true;
+    const ratio = g.max ? g.points / g.max : 0;
+    g.stars = g.kind === 'dance' ? (ratio >= 0.7 ? 3 : ratio >= 0.4 ? 2 : 1) : Math.max(1, g.points);
+    bump({ fun: 6 + g.stars * 3, energy: -3 }); earn(2 + g.stars);
+    toast(`${GAMES[g.kind].e} ${GAMES[g.kind].n}: ${'⭐'.repeat(g.stars)}`, 3000);
+    save(); syncUI();
+  }
+  // where each pet is in hide and seek at time k of the round
+  function hideState(g, r, k) {
+    const spot = HIDE_SPOTS[g.spots[r]], tx = spot.x + 8 - 16, fk = g.found[r];
+    const pop = fk != null ? fk : 12000;
+    return { spot, tx, pop, hidden: k >= 2500 && k < pop, popped: k >= pop };
+  }
+  function gameTap(pt) {
+    const g = visit && visit.game;
+    if (!g || g.done || !GAMES[visit.mode]) return;
+    const e = Date.now() - g.base, now = performance.now();
+    if (g.kind === 'dance') {
+      let best = -1, bd = 1e9;
+      for (let i = 0; i < g.notes.length; i++) { if (g.judged[i]) continue; const d = Math.abs(g.notes[i] - e); if (d < bd) { bd = d; best = i; } }
+      if (best < 0 || bd > 300) return;
+      g.judged[best] = bd <= 150 ? 2 : 1; g.points += g.judged[best];
+      g.flash = { t: now, perfect: bd <= 150 };
+      say(bd <= 150 ? '✨ Perfect!' : '👍 Good!', 700); lastStatusSet = now;
+      return;
+    }
+    const r = Math.min(HIDE_ROUNDS - 1, Math.floor(e / HIDE_ROUND)), k = e - r * HIDE_ROUND;
+    if (k < 3000) { say('No peeking! 🙈', 900); lastStatusSet = now; return; }
+    const hs = hideState(g, r, k);
+    if (hs.popped || pt.y < SH - 30) return;
+    const i = HIDE_SPOTS.findIndex((s) => pt.x >= s.x - 4 && pt.x <= s.x + 20);
+    if (i < 0) return;
+    if (i === g.spots[r]) {
+      g.found[r] = k; if (!g.tries[r]) g.points++;
+      say(g.tries[r] ? 'Found them! 🎉' : 'Found them on the first try! 🎉', 1500); lastStatusSet = now;
+    } else {
+      g.tries[r] = (g.tries[r] || 0) + 1; g.shake = { i, t: now };
+      say(`Not behind the ${HIDE_SPOTS[i].n}!`, 1000); lastStatusSet = now;
+    }
+  }
+  function drawSpot(i, now, g, wiggle) {
+    const s = HIDE_SPOTS[i];
+    let x = s.x;
+    if (g.shake && g.shake.i === i && now - g.shake.t < 400) x += Math.round(Math.sin((now - g.shake.t) / 30) * 1.5);
+    else if (wiggle && Math.floor(now / 160) % 7 === 0) x += 1;
+    const P = (c, a, b, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); }, top = SH - 19;
+    if (s.n === 'box') {
+      P('#42263a', x, top, 16, 18); P('#d9a066', x + 1, top + 1, 14, 16); P('#b87d48', x + 1, top + 1, 14, 2); P('#c98f58', x + 7, top + 3, 2, 14);
+    } else if (s.n === 'bush') {
+      P('#42263a', x + 2, top, 12, 18); P('#42263a', x, top + 3, 16, 15);
+      P('#6dbb5a', x + 3, top + 1, 10, 16); P('#6dbb5a', x + 1, top + 4, 14, 13); P('#8fd46e', x + 4, top + 3, 3, 2); P('#8fd46e', x + 10, top + 7, 2, 2); P('#4f9a43', x + 6, top + 11, 4, 2);
+    } else {
+      P('#42263a', x, top + 5, 16, 13); P('#42263a', x + 2, top + 2, 12, 4);
+      P('#e8b4d8', x + 1, top + 6, 14, 11); P('#bfe0f6', x + 3, top + 3, 10, 4); P('#f6d4ea', x + 2, top + 8, 5, 3); P('#c98cbf', x + 8, top + 13, 6, 1);
+    }
+  }
+  function drawStar(x, y) {
+    ctx.fillStyle = '#42263a'; ctx.fillRect(x + 2, y - 1, 3, 9); ctx.fillRect(x - 1, y + 2, 9, 3);
+    ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 3, y, 1, 7); ctx.fillRect(x, y + 3, 7, 1); ctx.fillRect(x + 2, y + 2, 3, 3);
+  }
+  // L and R are { file, s, sp, n }; L stands on the left.
+  function renderGame(now, L, R, y, mode) {
+    const g = visit.game;
+    if (!g) return;
+    const e = Date.now() - g.base;
+    if (mode === 'cheer') {
+      drawSprite(L.file, `${L.s}_happy`, 0, now, 12, y, false); drawSprite(R.file, `${R.s}_happy`, 0, now, 52, y, true);
+      drawFx(ctx, 'sparkles', (now % 2000) / 2000, 12, y, now); drawFx(ctx, 'sparkles', (now % 2000) / 2000, 52, y, now);
+      const n = g.stars || 1; for (let i = 0; i < n; i++) drawStar(48 - n * 5 + i * 10, 6);
+      g.text = `${L.n} and ${R.n} had so much fun! ${'⭐'.repeat(n)}`;
+      return;
+    }
+    if (g.kind === 'dance') {
+      const beat = Math.floor(e / BEAT), ph = (e % BEAT) / BEAT;
+      const cols = ['rgba(255,90,160,0.2)', 'rgba(90,180,255,0.2)', 'rgba(255,220,90,0.2)'];
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = cols[(beat + i) % 3]; ctx.beginPath(); ctx.ellipse(16 + i * 32, 42, 14, 22, 0, 0, Math.PI * 2); ctx.fill(); }
+      const move = beat < 4 ? 'idle' : ['happy', 'playful', 'happy', 'trick_roll'][Math.floor(beat / 2) % 4];
+      const bob = beat < 4 ? 0 : -Math.round(Math.sin(ph * Math.PI) * 2), turn = Math.floor(beat / 4) % 2 === 1, t0 = now - (e % (BEAT * 2));
+      drawSprite(L.file, `${L.s}_${move}`, t0, now, 12, y + bob, turn);
+      drawSprite(R.file, `${R.s}_${move}`, t0, now, 52, y + bob, !turn);
+      // the note lane: notes slide left into the circle on the beat
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(0, 1, SW, 11);
+      const fl = g.flash && now - g.flash.t < 250;
+      ctx.fillStyle = '#42263a'; ctx.fillRect(7, 3, 7, 7);
+      ctx.fillStyle = fl ? (g.flash.perfect ? '#ffd24a' : '#ffffff') : '#fbe6d6'; ctx.fillRect(8, 4, 5, 5);
+      const NC = ['#f0566e', '#5a9cf0', '#7dbb5a', '#b065d8'];
+      for (let i = 0; i < g.notes.length; i++) {
+        const dt = g.notes[i] - e;
+        if (!g.judged[i] && dt < -300) g.judged[i] = -1;          // missed
+        if (g.judged[i] || dt > LEAD || dt < -300) continue;
+        const nx = Math.round(10 + dt / LEAD * 82);
+        ctx.fillStyle = NC[i % 4]; ctx.fillRect(nx, 3, 1, 5); ctx.fillRect(nx - 2, 6, 3, 2); ctx.fillRect(nx + 1, 3, 2, 1);
+      }
+      if (g.flash && now - g.flash.t < 500) drawFx(ctx, 'sparkles', (now - g.flash.t) / 500, L.mine ? 12 : 52, y, now);
+      g.text = beat < 4 ? `💃 Get ready… ${4 - beat}` : '💃 Tap when a note reaches the circle!';
+      return;
+    }
+    // hide and seek: the pets take turns hiding, and you find them
+    const r = Math.min(HIDE_ROUNDS - 1, Math.floor(e / HIDE_ROUND)), k = e - r * HIDE_ROUND;
+    const hiderL = r % 2 === 0, hider = hiderL ? L : R, seeker = hiderL ? R : L, hx = hiderL ? 12 : 52, sx = hiderL ? 52 : 12;
+    const hs = hideState(g, r, k);
+    drawSprite(seeker.file, k < 3000 ? `${seeker.s}_sleep` : hs.popped ? `${seeker.s}_happy` : `${seeker.s}_idle`, 0, now, sx, y, !hiderL);
+    for (let i = 0; i < 3; i++) drawSpot(i, now, g, !hs.popped && k > 7000 && i === g.spots[r]);
+    if (k < 2500) {
+      const t = clampN((k - 500) / 2000, 0, 1);
+      drawSprite(hider.file, `${hider.s}_walk`, 0, now, Math.round(hx + (hs.tx - hx) * t), y, hs.tx < hx);
+    } else if (hs.popped) {
+      const d = k - hs.pop;
+      if (d < 1500) {
+        const jy = -Math.round(Math.sin(Math.min(1, d / 500) * Math.PI) * 8);
+        drawSprite(hider.file, `${hider.s}_happy`, 0, now, hs.tx, y + jy, false);
+        drawFx(ctx, 'sparkles', d / 1500, hs.tx, y, now);
+      } else {
+        const t = clampN((d - 1500) / 1500, 0, 1);
+        drawSprite(hider.file, t < 1 ? `${hider.s}_walk` : `${hider.s}_happy`, 0, now, Math.round(hs.tx + (hx - hs.tx) * t), y, t < 1 && hx < hs.tx);
+      }
+    }
+    g.text = k < 3000 ? `🙈 ${seeker.n} is counting… ${3 - Math.floor(k / 1000)}` : hs.popped ? (g.found[r] != null ? `You found ${hider.n}! 🎉` : `There's ${hider.n}! Peekaboo!`) : `Where is ${hider.n} hiding? Tap a hiding spot!`;
+  }
+
+  // ---------- input ----------
+  document.querySelectorAll('.actions button').forEach((b) => { b.onclick = () => doAction(b.dataset.act); });
   $('dismissHint').onclick = () => { state.hintDismissed = true; save(); syncUI(); };
   $('installBtn').onclick = async () => {
     if (!deferredInstall) return;
@@ -2232,8 +2708,9 @@
       if (typeof f.i === 'string') out.i = f.i.slice(0, 12);
       if (typeof f.r === 'string' && /^\w{1,16}$/.test(f.r)) out.r = f.r;
       const g = typeof f.g === 'number' ? f.g : 0, w = typeof f.w === 'string' ? f.w.slice(0, 12) : '';
+      const a = typeof f.a === 'string' && GAMES[f.a] ? f.a : '';
       if (out.s === 'teen' && !SP()[out.sp].coats[out.c]) return null;
-      return { f: out, t: typeof f.t === 'number' ? f.t : 0, g, w };
+      return { f: out, t: typeof f.t === 'number' ? f.t : 0, g, w, a };
     } catch { return null; }
   }
   function addFriend(f) {
@@ -2290,12 +2767,21 @@
 
   async function openMyCode() {
     try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
-    const { size, paint } = qrFor(codeFor(state.pet, true));
+    const games = [['', '🎾', 'Play'], ['dance', GAMES.dance.e, GAMES.dance.n], ['hide', GAMES.hide.e, 'Hide & seek']];
+    if (!GAMES[state.playGame]) state.playGame = '';
+    const paintCode = (b) => {
+      const { size, paint } = qrFor(codeFor(state.pet, true, state.playGame ? { a: state.playGame } : null));
+      const c = b.querySelector('#qrc'); c.width = c.height = size; paint(c);
+      b.querySelectorAll('[data-game]').forEach((el) => el.classList.toggle('on', el.dataset.game === state.playGame));
+    };
     openSheet(`${state.pet.name}'s playdate code`, `
-      <div class="qr-wrap"><canvas id="qrc" width="${size}" height="${size}" aria-label="Playdate QR code"></canvas></div>
+      <h3>What should we play?</h3>
+      <div class="seg">${games.map(([k, e, n]) => `<button class="btn" data-game="${k}">${e} ${n}</button>`).join('')}</div>
+      <div class="qr-wrap"><canvas id="qrc" width="64" height="64" aria-label="Playdate QR code"></canvas></div>
       <p class="small center">On your friend's phone: open Puffling, tap 💌 Visit, then 📷 Scan code. This code works for 15 minutes.</p>
       <button class="btn primary" id="scanBack">📷 Now scan their code</button>`, (b) => {
-      paint(b.querySelector('#qrc'));
+      paintCode(b);
+      b.querySelectorAll('[data-game]').forEach((el) => { el.onclick = () => { state.playGame = el.dataset.game; save(); paintCode(b); }; });
       b.querySelector('#scanBack').onclick = openScanner;
     });
   }
@@ -2353,7 +2839,7 @@
   // QR playdates have no internet connection, so the two phones agree on a start time instead:
   // the first phone to scan shows a reply code holding that time, the second phone scans it, and both
   // play the same visit, driven by the clock, from that moment on.
-  function gotPlaydate({ f, t, g, w }) {
+  function gotPlaydate({ f, t, g, w, a }) {
     const p = state.pet;
     const friend = addFriend(f);
     if (!friend) return toast("That's your own code! Scan your friend's code instead.");
@@ -2369,15 +2855,15 @@
     friend.h = (friend.h || 0) + 1;
     earn(10);
     save();
-    countdownTo(friend, go, reply ? null : codeFor(p, true, { g: go, w: f.i || '' }));
+    countdownTo(friend, go, reply ? null : codeFor(p, true, a ? { g: go, w: f.i || '', a } : { g: go, w: f.i || '' }), a);
   }
   let countdownTimer = 0;
-  async function countdownTo(friend, go, replyCode) {
+  async function countdownTo(friend, go, replyCode, game) {
     clearInterval(countdownTimer);
     const begin = () => {
       clearInterval(countdownTimer); closeSheet();
       toast(`❤️ Playdate with ${friend.n}! Friendship hearts: ${friend.h}`, 3000);
-      startVisit(friend, { playdate: true, go });
+      startVisit(friend, { playdate: true, go, game });
     };
     if (Date.now() >= go) return begin();
     let qr = '';
@@ -2389,6 +2875,7 @@
       ${made ? `<p class="small center">Now hold your phone up so <strong>${esc(friend.n)}</strong>'s phone can scan this code too.</p>
       <div class="qr-wrap"><canvas id="qrc" width="${made.size}" height="${made.size}" aria-label="Reply code"></canvas></div>` :
       `<p class="small center">Starting together with <strong>${esc(friend.n)}</strong>'s phone…</p>`}
+      ${GAMES[game] ? `<p class="center"><strong>${GAMES[game].e} ${GAMES[game].n}</strong></p>` : ''}
       <p class="center countdown">Starting in <strong id="cd">${Math.ceil((go - Date.now()) / 1000)}</strong></p>
       <button class="btn" id="cdNow">Start now</button>`, (b) => {
       if (made) made.paint(b.querySelector('#qrc'));

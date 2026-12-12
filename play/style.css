@@ -35,10 +35,11 @@ h1, .title { font-size: 24px; margin: 0; line-height: 1.1; font-weight: 700; dis
   margin-bottom: 10px; line-height: 1.4;
 }
 .link-btn { border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; padding: 0 4px; cursor: pointer; }
-.scene-card { background: var(--card); border-radius: 22px; padding: 10px; border: 1px solid var(--line); }
+.scene-card { position: relative; background: var(--card); border-radius: 22px; padding: 10px; border: 1px solid var(--line); }
 #scene {
   width: 100%; aspect-ratio: 3 / 2; display: block; border-radius: 14px;
-  image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; touch-action: manipulation;
+  image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .status { text-align: center; margin: 8px 0 2px; font-weight: 600; min-height: 1.4em; }
 .egg-panel { text-align: center; color: var(--muted); font-size: 14px; padding: 8px 4px; }
@@ -135,7 +136,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 
 .coin-btn { border: 0; background: var(--card); color: var(--ink); height: 40px; border-radius: 99px; padding: 0 12px; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; box-shadow: 0 1px 0 var(--line); }
 .helper { margin: -4px 2px 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.visit-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.visit-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .visit-bar button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 16px; padding: 10px 4px 9px; font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .visit-bar button span { font-size: 22px; line-height: 1; }
 .visit-bar button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -197,3 +198,13 @@ body.preview { background: transparent; }
 body.preview .app { padding: 0; max-width: none; }
 body.preview .app > :not(.scene-card), body.preview #sheetWrap, body.preview #toast, body.preview #scanner { display: none !important; }
 body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
+
+/* food you drag to your pet */
+.hand-food {
+  position: absolute; transform: translate(-50%, -50%); z-index: 2; border: 0; background: none; padding: 4px;
+  font-size: 34px; line-height: 1; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; filter: drop-shadow(0 2px 0 rgba(66, 38, 58, .25)); animation: food-bob 1.2s ease-in-out infinite;
+}
+.hand-food:active { cursor: grabbing; animation: none; }
+@keyframes food-bob { 50% { margin-top: -4px; } }
+@media (prefers-reduced-motion: reduce) { .hand-food { animation: none; } }

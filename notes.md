@@ -132,6 +132,39 @@ Every season below has art and releases **automatically** at local midnight on i
 
 ---
 
+## 🤝 Live play between phones (next big feature)
+
+Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: both phones agree on a start time over the QR codes and play the same game from the clock. Each kid taps on their own phone, so **each phone keeps its own stars**, and one kid's taps don't show up on the other phone. Live play fixes that: tug-of-war, throwing the ball to your friend's pet, live waves and high-fives, and a shared dance score.
+
+**Option A: a small server (works for the web game and both apps)**
+- [ ] Laravel app on Forge/DigitalOcean with Laravel Reverb (WebSockets). One "room" per playdate, made from the code both phones already scan (the QR code carries a room id).
+- [ ] Messages are only game moves ("threw ball at 0.4 s", "tapped beat 12"). No accounts, names stay on the phones (send pet name and species only), rooms deleted when the playdate ends. Keeps COPPA simple; update the privacy policy and store privacy forms.
+- [ ] Fallback: if either phone is offline, play today's no-internet version.
+- [ ] Cost: fits on the smallest droplet you already run.
+
+**Option B: Bluetooth, phones next to each other (store apps only)**
+- [ ] The web/Home Screen version can't use Bluetooth: Safari on iPhone doesn't support Web Bluetooth. This is only possible in the App Store and Google Play apps.
+- [ ] iPhone ↔ iPhone: Apple's Multipeer Connectivity (Bluetooth + local Wi-Fi, no internet). Android ↔ Android: Google's Nearby Connections.
+- [ ] iPhone ↔ Android (needed for mixed families/classrooms): plain Bluetooth Low Energy. One phone advertises, the other connects. Needs a small custom Capacitor plugin (the community BLE plugin only does the "connect" side). The iPhone 7 supports it.
+- [ ] Permission popups: "Bluetooth" on iPhone, "Nearby devices" on Android 12+. Ask only when a playdate starts, behind the grown-up gate.
+- [ ] Nice bonus: no internet and no server, nothing ever leaves the two phones.
+- **Suggestion:** build Option A first (covers the web game, both apps and phones that aren't side by side), then add Bluetooth to the apps as a "no Wi-Fi needed" upgrade using the same game messages.
+
+## 👆 Touch play (added December 12, 2026)
+
+- [x] Drag left/right: pet follows your finger (runs when you drag fast), stops and looks up when you let go.
+- [x] Swipe up: jump (flying pets fly up and flutter down).
+- [x] Press and hold: cuddle with growing hearts; a tired pet falls asleep in your arms.
+- [x] Rub back and forth: belly rub. Cuddly pets love it, silly pets giggle, shy pets have enough after 3 rubs, others after 6.
+- [x] Flick the ball (John: gold coin): pet chases it and brings it back.
+- [x] Feed: the food lands in the room; drag it to your pet or tap it. Left alone, the pet walks over and eats it.
+- [x] Tips for untried gestures appear now and then in the status line.
+- [x] Playdate games picked on the QR code screen; also on the visit bar for friend visits and housemates.
+- [ ] Ideas for later: drag the pet into the bath or onto its bed; draw a circle to spin (and "teach" it over a few days); two kids on one tablet each dragging a pet; more playdate games (tag, picnic, high-five).
+- [ ] Test the gestures on the iPhone 7 and an Android phone (especially that swipes don't scroll the page and long-press doesn't pop up a menu).
+
+---
+
 ## 💡 Suggestions (from today's check)
 
 **High value**
