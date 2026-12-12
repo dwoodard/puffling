@@ -215,6 +215,7 @@
     hop:        { t: (n) => `${n} hops around`, anim: 'happy', ms: 3200, path: (t) => ({ x: Math.round(18 + 28 * t), y: -Math.abs(Math.sin(t * Math.PI * 4)) * 7 }) },
     scuttle:    { t: (n) => `${n} scuttles sideways`, anim: 'walk', ms: 4000, path: (t) => ({ x: Math.round(32 + 24 * Math.sin(t * Math.PI * 2)), y: 0 }) },
     goldpile:   { t: (n) => `${n} dives into a pile of gold! 💰`, anim: 'playful', ms: 3500, fx: 'coins' },
+    teleport:   { t: (n) => `${n} is blinking all around the room! ✨`, anim: 'bored', ms: 8000, path: telePath },
     read:       { t: (n) => `${n} reads a tiny book 📖`, anim: 'idle', ms: 4500, fx: 'thinkheart' },
     curl:       { t: (n) => `${n} curls into a spiky ball`, anim: 'trick_roll', ms: 2600 },
     gobble:     { t: (n) => `${n} says gobble gobble!`, anim: 'happy', ms: 2600, fx: 'notes' },
@@ -632,8 +633,24 @@
     action = { anim, start: performance.now(), until: performance.now() + ms, ...extra };
   }
 
-  function animFrame(name, t0, now, fixed) {
-    const a = atlas.animations[name];
+  // A pet can bring animations of its own (species.anims, extra rows at the bottom of its sheets), like Sam's teleport.
+  // Sam's teleport: each time the blink animation loops (4 frames at 2 fps), pop up somewhere new in the room.
+  const tele = { pts: [], last: 2 };
+  function telePath(t) {
+    if (t < tele.last) tele.pts = [];
+    tele.last = t;
+    const f = Math.floor(t * ACTS.teleport.ms / 500), cycle = Math.floor((f + 1) / 4);
+    while (tele.pts.length <= cycle) {
+      const prev = tele.pts[tele.pts.length - 1] || { x: 32, y: 0 };
+      let x = 32, y = 0;
+      for (let i = 0; i < 40; i++) { x = Math.round(Math.random() * 64); y = -Math.round(Math.random() * 20); if (Math.hypot(x - prev.x, y - prev.y) >= 21) break; }
+      tele.pts.push({ x, y, flip: Math.random() < 0.5 });
+    }
+    return tele.pts[cycle];
+  }
+  function animFrame(name, t0, now, fixed, file) {
+    const own = file && FILE_SP && FILE_SP[file] && spInfo(FILE_SP[file]).anims;
+    const a = (own && own[name]) || atlas.animations[name];
     if (!a) return null;
     if (fixed != null) return { row: a.row, f: Math.min(fixed, a.frames - 1) };
     let f = Math.floor(((now - t0) / 1000) * a.fps);
@@ -651,7 +668,7 @@
   }
   function drawFrame(c2d, file, name, t0, now, x, y, flip, fixed) {
     name = resolveAnim(file, name);
-    const fr = animFrame(name, t0, now, fixed), img = sheet(file);
+    const fr = animFrame(name, t0, now, fixed, file), img = sheet(file);
     if (!fr || !img) return false;
     c2d.save();
     if (flip) { c2d.translate(x + FW, y); c2d.scale(-1, 1); x = 0; y = 0; }

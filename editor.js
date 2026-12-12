@@ -60,12 +60,13 @@
     for (const [k, f] of Object.entries(pets.foods || {})) if (!FOODS.some((x) => x.k === k)) FOODS.push({ k, e: f.e, n: f.n });
     for (const [k, r] of Object.entries(pets.rooms || {})) if (!ROOMS.some((x) => x.k === k)) ROOMS.push({ k, n: r.n, custom: true });
   }
-  const blankSheet = () => { const c = document.createElement('canvas'); c.width = pets.columns * FW; c.height = pets.rows * FH; return c; };
+  // at least the standard size; taller if the pet has extra rows of its own (species.anims)
+  const blankSheet = (h) => { const c = document.createElement('canvas'); c.width = pets.columns * FW; c.height = Math.max(pets.rows * FH, h || 0); return c; };
   function loadSheet(file) {
     if (sheets[file]) return Promise.resolve(sheets[file]);
     return new Promise((res) => {
       const img = new Image();
-      img.onload = () => { const c = blankSheet(); c.getContext('2d').drawImage(img, 0, 0); sheets[file] = c; res(c); };
+      img.onload = () => { const c = blankSheet(img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); sheets[file] = c; res(c); };
       img.onerror = () => { sheets[file] = blankSheet(); res(sheets[file]); };
       img.src = `play/pets/${file}?t=${Date.now()}`;
     });
@@ -360,7 +361,7 @@
     const name = prompt('Name for the new coat?', `${C().name} 2`); if (!name) return;
     const key = uniq(slug(name), (k) => S().coats[k] || pets.species[sp].coats[k]);
     const file = uniq(`${sp}_${key}`, (f) => Object.values(pets.species).some((s) => Object.values(s.coats).some((c) => c.file === `${f}.png`))) + '.png';
-    const c = blankSheet(); c.getContext('2d').drawImage(curSheet(), 0, 0); sheets[file] = c;
+    const c = blankSheet(curSheet().height); c.getContext('2d').drawImage(curSheet(), 0, 0); sheets[file] = c;
     S().coats[key] = { name: name.trim(), kind: 'normal', file, edited: true };
     markFile(file); markJson(); await selectCoat(key);
     openRecolor();

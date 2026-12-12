@@ -2,7 +2,7 @@
 
 _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 
-**Where things stand:** the web game is live at https://dwoodard.github.io/puffling/ (game at `/play/`). It has 79 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 1 secret pet (John). Kids can also draw their own pets in the pet maker (`maker.html`). There's a pet editor, an admin page, QR playdates with games, touch play, hatch certificates, memberships through signed codes (family = 6 codes), and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
+**Where things stand:** the web game is live at https://dwoodard.github.io/puffling/ (game at `/play/`). It has 80 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 2 secret pets (John and Sam). Kids can also draw their own pets in the pet maker (`maker.html`). There's a pet editor, an admin page, QR playdates with games, touch play, hatch certificates, memberships through signed codes (family = 6 codes), and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
 
 ## ⏭️ Do these next (in order)
 
@@ -121,7 +121,7 @@ Every season below has art and releases **automatically** at local midnight on i
 - [ ] Codes are checked offline, so a leaked code works once **per device**. Revoke through the admin page → `play/revoked.json`.
 - [ ] Keep the owner pass private. Revoke and reissue if it's ever shared.
 - [ ] The pet editor commits with a GitHub fine-grained token (this repo only, Contents read/write). Use a token that expires, and remove it from shared computers.
-- [ ] Secret pets (John) aren't inside the store builds (`native/scripts/strip-secret.js` strips them). An egg code for John, or your owner pass, downloads him into the app on your family's phones. Keep those codes private: Apple can reject hidden code-unlocked content, and John resembles a Warner Bros character.
+- [ ] Secret pets (John, Sam) aren't inside the store builds (`native/scripts/strip-secret.js` strips them). An egg code for a secret pet, or your owner pass, downloads it into the app on your family's phones. Keep those codes private: Apple can reject hidden code-unlocked content, and John resembles a Warner Bros character.
 - [ ] Revoking a family code turns off all 6 of its family codes.
 
 ## ⚖️ Legal and privacy
@@ -207,6 +207,11 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 - [x] Made pets work in playdates and friend visits: the pet code rides along in the friend code, so the friend's phone can draw it.
 - [ ] Ideas: let kids draw a second pose (or the egg); share made pets as gift eggs; a members-only perk for more made pets.
 - [ ] Apple and Google look at user-made content in kids' apps. Made pets are drawn by the player on their own device and only travel inside codes they choose to share, with no chat or uploads. Mention this in the review notes if asked.
+
+## 🤫 Sam (added December 12, 2026)
+
+- [x] Sam is a secret pet from your sprite sheets (silver, frost and lilac coats). Teen uses his grown-up frames (like John). When bored, he blinks around the room: he fades out and pops up somewhere new each time the animation loops (from your `teleport.js` rules). His extra "bored" rows sit at the bottom of his sheets (`species.anims` in pets.json), and the pet editor now keeps those rows.
+- [ ] I picked Frosty tea as his favorite food and the Night garden as his home (so he dislikes bright rooms). Change them in the pet editor if you have something else in mind.
 
 ---
 

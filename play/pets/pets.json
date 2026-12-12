@@ -3629,6 +3629,64 @@
      "edited": true
     }
    }
+  },
+  "sam": {
+   "name": "Sam",
+   "group": "secret",
+   "custom": true,
+   "edited": true,
+   "special": "frosttea",
+   "habitat": "night",
+   "acts": [
+    "teleport"
+   ],
+   "defaultName": "Sam",
+   "anims": {
+    "baby_bored": {
+     "row": 54,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    },
+    "teen_bored": {
+     "row": 55,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    },
+    "adult_bored": {
+     "row": 56,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    },
+    "scruffy_bored": {
+     "row": 57,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    }
+   },
+   "coats": {
+    "silver": {
+     "name": "Silver",
+     "kind": "normal",
+     "file": "sam_silver.png",
+     "edited": true
+    },
+    "frost": {
+     "name": "Frost",
+     "kind": "normal",
+     "file": "sam_frost.png",
+     "edited": true
+    },
+    "lilac": {
+     "name": "Lilac",
+     "kind": "normal",
+     "file": "sam_lilac.png",
+     "edited": true
+    }
+   }
   }
  },
  "columns": 4,
