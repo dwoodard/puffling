@@ -31,11 +31,13 @@ Install it before the egg hatches. On iPhone, the Home Screen app keeps its own 
 
 - **Saving:** `localStorage`, key `puffling.save.v1`. Saved every 5 seconds and whenever the app is closed.
 - **Time away:** stats are calculated from the time passed since the last visit, capped at 48 hours.
-- **Growing up:** a baby grows up after 3 game days. If its average wellness (the mean of the four stats) was 50 or higher, it becomes an **Adult**. Otherwise it becomes a **Scruffy**.
-- **Rare coats:** feed the same food on every day of the baby stage and a well-cared-for adult gets that food's coat:
+- **Growing up:** egg (45 seconds) → baby → teen → adult. Baby and teen each last a random 7–10 game days. If the pet's average wellness (the mean of the four stats) while growing was 50 or higher, it becomes an **Adult**. Otherwise it becomes a **Scruffy**.
+- **Rare coats:** feed a coat food on at least 3 of every 4 growing-up days (baby + teen) and a well-cared-for adult gets that food's coat:
   - 🫐 Blueberries → Blueberry, 🍓 Strawberry → Rosy, 🍋 Lemon → Sunny (every species)
   - Each species' favorite food unlocks its super-rare signature coat: Puffling ⭐ Starry Night, Dog 🍪 Cookies & Cream, Cat 🐟 Calico, Bunny 🌸 Blossom, Dragon 🌶️ Ember, Panda 🎋 Jade, Fairy 🍯 Rainbow, Cloudlet 🍧 Aurora, Lanternmoth 🍈 Glowbug, Pebblepup 🍄 Geode
   - If more than one food qualifies, the one fed most often wins. The **Pet Book** shows every coat discovered on this device.
+- **House:** each pet gets its own room (up to `MAX_ROOMS`, 6). The 🏠 button shows the house, which grows a floor for every two rooms. All pets keep living while you're in another room. Awake housemates can play together. Each room has a wallpaper theme (Settings). `FREE_ROOMS` in `app.js` is where a paid room extension would plug in.
+- **Categories:** species are grouped in `pets/pets.json` (`categories` + each species' `group`), currently Classic pets and Magical pets. Add a category or a species in `tools/make_pets.py` and the egg picker, Pet Book and game pick it up with no other code changes.
 - **Friends:** a friend link carries just the pet's name, species, coat, stage and a random pet id in the URL (`#friend=...`). Opening it adds that pet to your friend list.
 - **QR playdates:** Visit → Show my code puts the same info in a QR code plus the time it was shown. A friend scans it with Visit → Scan code (in-app camera, works in the installed app). Codes newer than 15 minutes count as a playdate: big fun boost and a friendship heart. Older codes just add the friend. No server is involved.
 - **Backup:** Settings → Copy backup code / Restore from code.

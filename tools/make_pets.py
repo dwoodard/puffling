@@ -37,6 +37,7 @@ VARIANTS = {
 
 STAGES = {
     "baby":  dict(rx=7.0, ry=6.0, ground=28, ear_h=2.0, foot_rx=1.6, eye_dx=4, eye_h=3, tail=False),
+    "teen": dict(rx=8.5, ry=7.0, ground=29, ear_h=3.0, foot_rx=1.9, eye_dx=4, eye_h=3, tail=True),
     "adult": dict(rx=10.0, ry=8.0, ground=29, ear_h=4.0, foot_rx=2.2, eye_dx=5, eye_h=3, tail=True),
     # neglected-branch adult: droopy ears, messy tuft, tired eyes, faded fur
     "scruffy": dict(rx=10.0, ry=8.0, ground=29, ear_h=4.0, foot_rx=2.2, eye_dx=5, eye_h=3, tail=True, scruffy=True),
@@ -808,7 +809,7 @@ def build_anims(pal):
         fr(lambda f: egg(f, open_top=True, pal=pal)),
     ]))
 
-    for stage in ("baby", "adult", "scruffy"):
+    for stage in ("baby", "teen", "adult", "scruffy"):
         big = stage != "baby"
         hx = 23 if big else 21
         A.append((f"{stage}_idle", 4, True, [
@@ -929,6 +930,10 @@ def sheet(anims, scale=1):
     return im
 
 
+GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny': 'classic', 'dragon': 'magical', 'panda': 'classic', 'fairy': 'magical', 'cloudlet': 'magical', 'lanternmoth': 'magical', 'pebblepup': 'magical'}
+CATEGORIES = {"classic": "Classic pets", "magical": "Magical pets"}
+
+
 def coat_list(key, sp):
     """(coat_key, display_name, kind, food, palette, pattern) for every coat of a species."""
     out = [(k, n, "normal", None, p, None) for k, (n, p) in sp["coats"].items()]
@@ -950,7 +955,7 @@ if __name__ == "__main__":
             continue
         t0 = time.time()
         CUR["sp"] = sp
-        entry = {"name": sp["name"], "special": sp["special"], "coats": {}}
+        entry = {"name": sp["name"], "group": GROUPS[key], "special": sp["special"], "coats": {}}
         for ck, cn, kind, food, pal, pat in coat_list(key, sp):
             CUR["pattern"] = pat
             anims = build_anims({**BASE, **pal})
@@ -968,6 +973,7 @@ if __name__ == "__main__":
                 meta["animations"] = {a[0]: {"row": i, "frames": len(a[3]), "fps": a[1], "loop": a[2]} for i, a in enumerate(anims)}
         meta["species"][key] = entry
         print(key, f"{time.time() - t0:.1f}s", flush=True)
+    meta["categories"] = CATEGORIES
     if not only:
         with open("pets/pets.json", "w") as fh:
             json.dump(meta, fh, indent=1)

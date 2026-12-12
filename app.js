@@ -6,9 +6,12 @@
   const FW = 32, FH = 32, SW = 96, SH = 64;
   const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
   const EGG_MS = 45e3;            // game time until the egg hatches
-  const BABY_DAYS = 3;            // a baby grows up after this many game days
-  const BABY_MS = BABY_DAYS * DAY;
-  const GOOD_CARE = 50;           // average wellness (0-100) needed to grow into an Adult instead of a Scruffy
+  const STAGE_DAYS = [7, 10];      // baby and teen each last a random 7-10 game days
+  const GROWING = ['baby', 'teen'];
+  const RARE_SHARE = 0.75;         // a coat food must be fed on 3 of every 4 growing days
+  const GOOD_CARE = 50;            // average wellness (0-100) needed to grow into an Adult instead of a Scruffy
+  const MAX_ROOMS = 6;             // biggest the house gets
+  const FREE_ROOMS = 6;            // rooms anyone gets for free; lower this once a room-extension purchase exists
   const RATES = {                 // stat change per game hour
     awake:  { hunger: -9, energy: -6, hygiene: -5, fun: -7 },
     asleep: { hunger: -4, energy: 16, hygiene: -2, fun: 0 },
@@ -16,11 +19,11 @@
   const MAX_OFFLINE = 48 * HOUR;  // never simulate more than this much real time in one go
   const NAMES = ['Mochi', 'Pip', 'Biscuit', 'Nugget', 'Sprout', 'Pudding', 'Tofu', 'Waffles', 'Bean', 'Dumpling', 'Clover', 'Pepper'];
   const TRICKS = { roll: 'Roll over', dead: 'Play dead' };
-  const STAGE_LABEL = { egg: 'Egg', baby: 'Baby', adult: 'Adult', scruffy: 'Scruffy' };
+  const STAGE_LABEL = { egg: 'Egg', baby: 'Baby', teen: 'Teen', adult: 'Adult', scruffy: 'Scruffy' };
   const KEY = 'puffling.save.v1';
   const PLAYDATE_MS = 15 * MIN;    // a playdate code only works this long after it is shown
 
-  // Foods. Feeding the same rare food on every day of the baby stage reveals a rare coat.
+  // Foods. Feeding the same rare food on most days while growing up (baby + teen) reveals a rare coat.
   // Each species also has one favorite food that unlocks its own signature coat.
   const FOODS = {
     apple:      { e: '🍎', n: 'Apple',         hunger: 35, fun: 0 },
@@ -40,6 +43,16 @@
   };
   const MENU = ['apple', 'blueberry', 'strawberry', 'lemon'];
 
+  // Each pet has its own room; the house grows a room for every pet.
+  const THEMES = [
+    { n: 'Peach',    wall: '#fbe6d6', stripe: '#f6dccb', trim: '#e9c2a8', floor: '#d9b08a', line: '#cfa27c', rug: '#f4b2a8', edge: '#e98f8a' },
+    { n: 'Mint',     wall: '#ddf3e8', stripe: '#d0ecdf', trim: '#b3dbc8', floor: '#cfae86', line: '#bf9e76', rug: '#a8dcc6', edge: '#84c6aa' },
+    { n: 'Lavender', wall: '#ebe3fb', stripe: '#e1d7f7', trim: '#cbbcee', floor: '#bf9f88', line: '#ae8e78', rug: '#cdb8f2', edge: '#b19ae6' },
+    { n: 'Sky',      wall: '#dcecfb', stripe: '#d0e4f8', trim: '#b6d0ee', floor: '#d6b48e', line: '#c7a47e', rug: '#a9cdf2', edge: '#88b6e6' },
+    { n: 'Lemon',    wall: '#fbf3d2', stripe: '#f5eabd', trim: '#e9d698', floor: '#c9a17b', line: '#b9916b', rug: '#f5d679', edge: '#e8c058' },
+    { n: 'Berry',    wall: '#fbe1ea', stripe: '#f6d3e0', trim: '#eab6c8', floor: '#bc917a', line: '#ab816a', rug: '#f0a7c0', edge: '#e387a9' },
+  ];
+
   // ---------- storage (localStorage with in-memory fallback) ----------
   let memSave = null;
   const store = {
@@ -56,36 +69,57 @@
   const SP = () => atlas.species;
   const normalCoats = (sp) => Object.keys(SP()[sp].coats).filter((k) => SP()[sp].coats[k].kind === 'normal');
 
+  const stageLength = () => (STAGE_DAYS[0] + Math.random() * (STAGE_DAYS[1] - STAGE_DAYS[0])) * DAY;
+  const newId = () => Math.random().toString(36).slice(2, 10);
+  function freeTheme() {
+    const used = new Set(state.pets.map((p) => p.room));
+    const i = THEMES.findIndex((_, k) => !used.has(k));
+    return i >= 0 ? i : state.pets.length % THEMES.length;
+  }
   function newEgg(species) {
     return {
-      id: Math.random().toString(36).slice(2, 10), name: '', species, coat: pick(normalCoats(species)), adultCoat: null, stage: 'egg', age: 0,
+      id: newId(), name: '', species, coat: pick(normalCoats(species)), adultCoat: null, stage: 'egg', age: 0,
+      stageLen: 0, growAge: 0, room: freeTheme(),
       stats: { hunger: 80, energy: 80, hygiene: 85, fun: 75 },
       asleep: false, care: { sum: 0, time: 0 }, tricks: { roll: 0, dead: 0 }, foods: {},
       last: Date.now(), born: Date.now(),
     };
   }
   function freshState() {
-    return { v: 2, speed: 1, hintDismissed: false, pet: null, book: {},
+    return { v: 3, speed: 1, hintDismissed: false, pets: [], active: 0, book: {},
       friends: [{ n: 'Bean', sp: 'puffling', c: 'mint', s: 'adult' }] };
+  }
+  // `state.pet` is always the pet whose room you're in. It is not saved; `pets` + `active` are.
+  function wire(s) {
+    Object.defineProperty(s, 'pet', { configurable: true, enumerable: false, get() { return this.pets[this.active] || null; } });
+    return s;
   }
 
   let state;
   try { state = JSON.parse(store.get()) || freshState(); } catch { state = freshState(); }
   const save = () => store.set(JSON.stringify(state));
 
-  // Older saves (v1) only had Pufflings.
+  // Bring older saves up to date: v1 only had Pufflings, v2 had one pet and a 3-day baby stage.
   function migrate() {
+    const raw = Object.prototype.hasOwnProperty.call(state, 'pet') ? state.pet : null;
+    delete state.pet;
+    if (!Array.isArray(state.pets)) state.pets = raw ? [raw] : [];
+    state.active = Math.min(state.active || 0, Math.max(0, state.pets.length - 1));
+    wire(state);
     state.book = state.book || {};
-    if (state.pet && !state.pet.species) {
-      const p = state.pet;
-      p.species = 'puffling'; p.coat = p.variant || 'coral'; p.adultCoat = null; p.foods = {};
-      delete p.variant;
-      if (p.stage === 'baby') p.age = Math.min(p.age, BABY_MS - HOUR);  // babies now grow over days
-    }
+    state.pets.forEach((p, i) => {
+      if (!p.species) {
+        p.species = 'puffling'; p.coat = p.variant || 'coral'; p.adultCoat = null; p.foods = {};
+        delete p.variant;
+      }
+      if (!p.id) p.id = newId();
+      if (p.room == null) p.room = i % THEMES.length;
+      if (p.growAge == null) p.growAge = p.stage === 'baby' ? p.age : 0;
+      if (GROWING.includes(p.stage) && !p.stageLen) p.stageLen = Math.max(stageLength(), p.age + DAY);
+      note2book(p.species, p.coat);
+    });
     state.friends = (state.friends || []).map((f) => f.sp ? f : { n: f.n, sp: 'puffling', c: f.v || 'mint', s: f.s });
-    if (state.pet && !state.pet.id) state.pet.id = Math.random().toString(36).slice(2, 10);
-    if (state.pet) note2book(state.pet.species, state.pet.coat);
-    state.v = 2;
+    state.v = 3;
   }
   function note2book(sp, c) { state.book[`${sp}:${c}`] = 1; }
 
@@ -99,7 +133,8 @@
     return i.complete && i.naturalWidth ? i : null;
   }
   const coatFile = (sp, c) => (SP()[sp].coats[c] || SP()[sp].coats[normalCoats(sp)[0]]).file;
-  const petFile = (p) => coatFile(p.species, p.stage === 'adult' && p.adultCoat ? p.adultCoat : p.coat);
+  const coatOf = (p) => p.stage === 'adult' && p.adultCoat ? p.adultCoat : p.coat;
+  const petFile = (p) => coatFile(p.species, coatOf(p));
 
   // ---------- DOM ----------
   const $ = (id) => document.getElementById(id);
@@ -108,14 +143,13 @@
 
   // ---------- simulation ----------
   const wellness = (s) => (s.hunger + s.energy + s.hygiene + s.fun) / 4;
-  const babyDay = (p) => Math.min(BABY_DAYS - 1, Math.floor(p.age / DAY));
+  const growDay = (p) => Math.floor((p.growAge || 0) / DAY);
+  const isActive = (p) => p === state.pet;
 
-  function simulate(dt) {
-    const p = state.pet;
-    if (!p) return;
+  function simulate(p, dt) {
     if (p.stage === 'egg') {
       p.age += dt;
-      if (p.age >= EGG_MS && !hatching) startHatch();
+      if (p.age >= EGG_MS && !hatching.has(p.id)) startHatch(p);
       return;
     }
     // walk through long gaps in chunks so sleep/wake transitions happen at the right time
@@ -125,28 +159,29 @@
       const step = Math.min(chunk, left); left -= step;
       const r = p.asleep ? RATES.asleep : RATES.awake;
       for (const k in r) p.stats[k] = clamp(p.stats[k] + r[k] * step / HOUR);
-      if (p.asleep && p.stats.energy >= 100) { p.asleep = false; note(`${p.name} woke up refreshed!`); }
-      if (!p.asleep && p.stats.energy <= 0) { p.asleep = true; note(`${p.name} was so tired they fell asleep.`); }
+      if (p.asleep && p.stats.energy >= 100) { p.asleep = false; if (isActive(p)) note(`${p.name} woke up refreshed!`); }
+      if (!p.asleep && p.stats.energy <= 0) { p.asleep = true; if (isActive(p)) note(`${p.name} was so tired they fell asleep.`); }
       p.age += step;
-      if (p.stage === 'baby') {
+      if (GROWING.includes(p.stage)) {
         p.care.sum += wellness(p.stats) * step; p.care.time += step;
-        if (p.age >= BABY_MS) { grow(); break; }
+        p.growAge += step;
+        if (p.age >= p.stageLen) { advance(p); if (!GROWING.includes(p.stage)) break; }
       }
     }
   }
 
   function tick() {
-    const p = state.pet;
-    if (!p) return;
     const now = Date.now();
-    const real = Math.min(Math.max(0, now - p.last), MAX_OFFLINE);
-    p.last = now;
-    if (real > 0) simulate(real * state.speed);
+    for (const p of state.pets.slice()) {
+      const real = Math.min(Math.max(0, now - p.last), MAX_OFFLINE);
+      p.last = now;
+      if (real > 0) simulate(p, real * state.speed);
+    }
   }
 
   // ---------- moods & animation ----------
-  function mood() {
-    const p = state.pet, s = p.stats;
+  function mood(p = state.pet) {
+    const s = p.stats;
     if (p.stage === 'egg') return 'idle';
     if (p.asleep) return 'sleep';
     if (s.hygiene < 30) return 'dirty';
@@ -165,7 +200,7 @@
   };
 
   let action = null;      // { anim, start, until, msg, path, friend, onEnd }
-  let hatching = false;
+  const hatching = new Set();   // ids of eggs mid-hatch
   let wiggleUntil = 0;
 
   function play(anim, ms, extra = {}) {
@@ -194,23 +229,24 @@
   // ---------- room ----------
   const room = document.createElement('canvas'); room.width = SW; room.height = SH;
   let roomKey = '';
+  const themeOf = (p) => THEMES[(p && p.room) || 0] || THEMES[0];
   function skyFor(h) {
     if (h >= 7 && h < 17) return { sky: '#9fd6ff', stars: false };
     if ((h >= 17 && h < 20) || (h >= 5 && h < 7)) return { sky: '#ffb38a', stars: false };
     return { sky: '#2b2e5a', stars: true };
   }
   function drawRoom() {
-    const h = new Date().getHours(), key = String(skyFor(h).sky);
+    const h = new Date().getHours(), T = themeOf(state.pet), key = String(skyFor(h).sky) + T.n;
     if (key === roomKey) return;
     roomKey = key;
     const r = room.getContext('2d'), { sky, stars } = skyFor(h);
     const rect = (c, x, y, w, hh) => { r.fillStyle = c; r.fillRect(x, y, w, hh); };
-    rect('#fbe6d6', 0, 0, SW, 44);                // wall
-    for (let x = 2; x < SW; x += 6) rect('#f6dccb', x, 0, 2, 40); // wallpaper stripes
-    rect('#e9c2a8', 0, 40, SW, 4);                // trim
-    rect('#d9b08a', 0, 44, SW, 20);               // floor
-    rect('#cfa27c', 0, 50, SW, 1); rect('#cfa27c', 0, 57, SW, 1);
-    for (const [x, y] of [[14, 44], [40, 51], [70, 44], [22, 58], [60, 58], [86, 51]]) rect('#cfa27c', x, y, 1, 6);
+    rect(T.wall, 0, 0, SW, 44);                   // wall
+    for (let x = 2; x < SW; x += 6) rect(T.stripe, x, 0, 2, 40); // wallpaper stripes
+    rect(T.trim, 0, 40, SW, 4);                   // trim
+    rect(T.floor, 0, 44, SW, 20);                 // floor
+    rect(T.line, 0, 50, SW, 1); rect(T.line, 0, 57, SW, 1);
+    for (const [x, y] of [[14, 44], [40, 51], [70, 44], [22, 58], [60, 58], [86, 51]]) rect(T.line, x, y, 1, 6);
     // window
     rect('#8a6152', 7, 7, 24, 18); rect(sky, 9, 9, 20, 14);
     if (stars) for (const [x, y] of [[12, 11], [20, 13], [25, 10], [15, 17], [24, 19]]) rect('#fff6c2', x, y, 1, 1);
@@ -223,7 +259,7 @@
     // rug
     for (let y = 54; y < 63; y++) for (let x = 18; x < 78; x++) {
       const d = ((x + .5 - 48) / 30) ** 2 + ((y + .5 - 58.5) / 4.5) ** 2;
-      if (d <= 1) rect(d > .7 ? '#e98f8a' : '#f4b2a8', x, y, 1, 1);
+      if (d <= 1) rect(d > .7 ? T.edge : T.rug, x, y, 1, 1);
     }
   }
 
@@ -267,43 +303,62 @@
   }
 
   // ---------- life events ----------
-  function startHatch() {
-    hatching = true;
+  function hatchNow(p) {
+    p.stage = 'baby'; p.age = 0; p.growAge = 0; p.stageLen = stageLength(); p.last = Date.now();
+    p.name = p.name || pick(NAMES);
+    hatching.delete(p.id);
+    note2book(p.species, p.coat);
+    save(); syncUI();
+  }
+  function startHatch(p) {
+    hatching.add(p.id);
+    if (!isActive(p) || document.hidden) {           // hatched while you were in another room
+      hatchNow(p);
+      toast(`🐣 A ${SP()[p.species].name} hatched! Meet ${p.name} in the 🏠 house.`, 4000);
+      return;
+    }
     play('egg_hatch', 1900, {
       msg: 'Something is happening…',
       onEnd: () => {
-        const p = state.pet;
-        p.stage = 'baby'; p.age = 0; p.last = Date.now(); hatching = false;
-        p.name = p.name || pick(NAMES);
-        note2book(p.species, p.coat);
-        save(); syncUI();
+        hatchNow(p);
         play('baby_happy', 1500, { msg: 'It hatched!' });
         openName(true);
       },
     });
   }
 
-  // Which rare food (if any) was fed on every day of the baby stage? Most feedings wins a tie.
-  function rareFood(p, upToDay) {
-    const coats = SP()[p.species].coats;
+  // baby -> teen -> adult (or scruffy)
+  function advance(p) {
+    if (p.stage === 'baby') {
+      p.stage = 'teen'; p.age = 0; p.stageLen = stageLength();
+      const msg = `${p.name} is growing up! Say hi to teen ${p.name}.`;
+      if (isActive(p)) play('teen_happy', 2400, { msg });
+      toast(`🌱 ${msg}`, 3500);
+      save(); syncUI();
+      return;
+    }
+    grow(p);
+  }
+
+  // Which coat food (if any) was fed on enough of the growing days? The most-fed one wins a tie.
+  function rareFood(p, days) {
+    const coats = SP()[p.species].coats, need = Math.max(1, Math.ceil(days * RARE_SHARE));
     let best = null, bestCount = 0;
     for (const [food, log] of Object.entries(p.foods || {})) {
       if (!Object.values(coats).some((c) => c.food === food)) continue;
-      let every = true;
-      for (let d = 0; d <= upToDay; d++) if (!log.d || !log.d.includes(d)) { every = false; break; }
-      if (every && log.n > bestCount) { best = food; bestCount = log.n; }
+      if ((log.d || []).length >= need && log.n > bestCount) { best = food; bestCount = log.n; }
     }
     return best;
   }
 
-  function grow() {
-    const p = state.pet, sp = SP()[p.species];
+  function grow(p) {
+    const sp = SP()[p.species];
     const avg = p.care.time ? p.care.sum / p.care.time : 0;
     p.stage = avg >= GOOD_CARE ? 'adult' : 'scruffy';
     p.age = 0;
     let msg;
     if (p.stage === 'adult') {
-      const food = rareFood(p, BABY_DAYS - 1);
+      const food = rareFood(p, Math.max(1, growDay(p)));
       const coatKey = food && Object.keys(sp.coats).find((k) => sp.coats[k].food === food);
       if (coatKey) {
         p.adultCoat = coatKey; note2book(p.species, coatKey);
@@ -316,7 +371,7 @@
       msg = `${p.name} grew up a little Scruffy. Lots of love will help!`;
     }
     save();
-    play(`${p.stage}_happy`, 2800, { msg });
+    if (isActive(p)) play(`${p.stage}_happy`, 2800, { msg });
     toast(msg, 4500);
     syncUI();
   }
@@ -329,7 +384,7 @@
     tick();
     const p = state.pet;
     if (kind === 'book') return openBook();
-    if (!p || p.stage === 'egg' || hatching) return;
+    if (!p || p.stage === 'egg' || hatching.has(p.id)) return;
     const s = p.stats, st = p.stage, n = p.name;
     if (kind === 'sleep') {
       p.asleep = !p.asleep;
@@ -348,6 +403,8 @@
         play(`${st}_bath`, ACT_MS.bath, { msg: 'Squeaky clean!' }); break;
       case 'play':
         if (s.energy < 10) return tired();
+        if (playmates().length && !playFetch) return openPlay();
+        playFetch = false;
         bump({ fun: 25, energy: -8, hunger: -3, hygiene: -4 });
         play(`${st}_playful`, ACT_MS.play, { msg: 'Fetch! Again! Again!' }); break;
       case 'walk':
@@ -364,16 +421,41 @@
     save(); syncUI();
   }
 
+  // Other pets in the house who are awake and hatched can play together.
+  const playmates = () => state.pets.filter((q) => q !== state.pet && q.stage !== 'egg' && !q.asleep);
+  let playFetch = false;
+  function openPlay() {
+    const p = state.pet;
+    const rows = playmates().map((q) => `<div class="row"><canvas width="32" height="32" data-mate="${q.id}"></canvas>
+      <div class="grow"><strong>${esc(q.name)}</strong><div class="sub">${esc(STAGE_LABEL[q.stage])} ${esc(SP()[q.species].name)}</div></div>
+      <button class="btn primary" data-with="${q.id}">Play</button></div>`).join('');
+    openSheet('Play', `<button class="btn" id="fetch">🎾 Play fetch</button><h3>Play with a housemate</h3>${rows}`, (b) => {
+      b.querySelector('#fetch').onclick = () => { closeSheet(); playFetch = true; doAction('play'); };
+      b.querySelectorAll('[data-mate]').forEach((c) => { const q = state.pets.find((x) => x.id === c.dataset.mate); thumb(c, petFile(q), `${q.stage}_idle`); });
+      b.querySelectorAll('[data-with]').forEach((el) => { el.onclick = () => playTogether(el.dataset.with); });
+    });
+  }
+  function playTogether(id) {
+    const p = state.pet, q = state.pets.find((x) => x.id === id);
+    closeSheet();
+    if (!q) return;
+    if (p.stats.energy < 8) return say(`${p.name} is too tired to play.`);
+    for (const pet of [p, q]) for (const [k, v] of Object.entries({ fun: 22, energy: -6, hunger: -3, hygiene: -3 })) pet.stats[k] = clamp(pet.stats[k] + v);
+    const friend = { n: q.name, sp: q.species, c: coatOf(q), s: q.stage };
+    play('visit', 5000, { friend, playdate: true, msg: `${p.name} and ${q.name} are playing together!` });
+    save(); syncUI();
+  }
+
   function doFeed(food) {
     const p = state.pet, F = FOODS[food], n = p.name;
     closeSheet();
     if (p.asleep) return say(`Shh… ${n} is sleeping.`);
     if (p.stats.hunger >= 95) return say(`${n} is too full!`);
     bump({ hunger: F.hunger, fun: F.fun, hygiene: -3 });
-    if (p.stage === 'baby') {
+    if (GROWING.includes(p.stage)) {
       const log = p.foods[food] || (p.foods[food] = { n: 0, d: [] });
       log.n++;
-      const d = babyDay(p);
+      const d = growDay(p);
       if (!log.d.includes(d)) log.d.push(d);
     }
     const fav = food === SP()[p.species].special;
@@ -443,20 +525,107 @@
     if (!draw()) { const i = sheets[file]; if (i) i.addEventListener('load', draw, { once: true }); }
   }
 
+  // Pets are grouped into categories (pets.json "categories"), so new groups can be added over time.
   function openEggPicker(first) {
-    const keys = Object.keys(SP());
-    const rows = keys.map((k) => `<button class="egg-pick" data-sp="${k}"><canvas width="32" height="32" data-egg="${k}"></canvas><span>${esc(SP()[k].name)}</span></button>`).join('');
-    openSheet(first ? 'Choose your egg' : 'Choose a new egg', `
-      <p class="small">Each egg hatches into a different pet. Its color is a surprise!</p>
-      <div class="egg-grid">${rows}</div>`, (b) => {
+    const cats = atlas.categories || { all: 'Pets' };
+    const groups = Object.entries(cats).map(([g, label]) => {
+      const keys = Object.keys(SP()).filter((k) => (SP()[k].group || 'all') === g);
+      if (!keys.length) return '';
+      const cells = keys.map((k) => `<button class="egg-pick" data-sp="${k}"><canvas width="32" height="32" data-egg="${k}"></canvas><span>${esc(SP()[k].name)}</span></button>`).join('');
+      return `<h3>${esc(label)}</h3><div class="egg-grid">${cells}</div>`;
+    }).join('');
+    const adding = state.pets.length > 0;
+    openSheet(first ? 'Choose your egg' : adding ? 'A new room, a new egg' : 'Choose a new egg', `
+      <p class="small">${adding ? 'Your new pet gets its own room in the house. ' : ''}Each egg hatches into a different pet. Its color is a surprise!</p>${groups}`, (b) => {
       b.querySelectorAll('[data-egg]').forEach((c) => thumb(c, coatFile(c.dataset.egg, normalCoats(c.dataset.egg)[0]), 'egg_idle'));
       b.querySelectorAll('[data-sp]').forEach((el) => {
         el.onclick = () => {
-          state.pet = newEgg(el.dataset.sp); hatching = false; action = null;
+          state.pets.push(newEgg(el.dataset.sp)); state.active = state.pets.length - 1; action = null;
           save(); closeSheet(); syncUI(); say(`A ${SP()[el.dataset.sp].name} egg! Keep it warm.`, 3000);
         };
       });
     }, first);
+  }
+
+  const canAddRoom = () => state.pets.length < Math.min(MAX_ROOMS, FREE_ROOMS);
+  function needsCare(p) {
+    if (p.stage === 'egg') return false;
+    return ['hungry', 'dirty', 'sad'].includes(mood(p));
+  }
+  function switchTo(i) {
+    if (i === state.active || !state.pets[i]) return;
+    tick(); state.active = i; action = null; wiggleUntil = 0; roomKey = '';
+    save(); syncUI(); closeSheet();
+    const p = state.pet;
+    say(p.stage === 'egg' ? `${SP()[p.species].name} egg's room` : `${p.name}'s room`, 1800);
+  }
+
+  // A dollhouse: two rooms per floor, a new floor whenever it fills up.
+  const RW = 48, RH = 36, WALL = 2, ROOF = 24;
+  let houseLoop = 0;
+  function openHouse() {
+    const n = state.pets.length, slots = n + (canAddRoom() ? 1 : 0), floors = Math.max(1, Math.ceil(slots / 2));
+    const W = WALL * 3 + RW * 2 + 12, H = ROOF + floors * (RH + WALL) + WALL + 6;
+    openSheet('Your house', `
+      <p class="small">Every pet has its own room. Tap a room to go there.</p>
+      <canvas id="house" width="${W}" height="${H}" class="house" aria-label="Your house"></canvas>
+      ${canAddRoom() ? `<button class="btn primary" id="addRoom">➕ Add a room (${n} of ${MAX_ROOMS})</button>` : `<p class="small center">Your house is full: ${MAX_ROOMS} rooms!</p>`}`, (b) => {
+      const c = b.querySelector('#house'), x = c.getContext('2d');
+      x.imageSmoothingEnabled = false;
+      const cell = (i) => {
+        const floor = Math.floor(i / 2), col = i % 2;
+        return { x: 6 + WALL + col * (RW + WALL), y: H - 6 - (floor + 1) * (RH + WALL) };
+      };
+      const draw = (now) => {
+        if (sheetWrap.hidden || !document.body.contains(c)) { houseLoop = 0; return; }
+        x.clearRect(0, 0, W, H);
+        const top = H - 6 - floors * (RH + WALL) - WALL;
+        // roof + chimney
+        x.fillStyle = '#7a4e44'; x.fillRect(W - 30, top - ROOF + 4, 7, 14);
+        for (let r = 0; r < ROOF; r++) {
+          const inset = Math.round((ROOF - r) * ((W / 2 - 4) / ROOF));
+          x.fillStyle = r % 4 === 0 ? '#9c5f4f' : '#b8705c';
+          x.fillRect(inset, top - ROOF + r, W - inset * 2, 1);
+        }
+        // walls
+        x.fillStyle = '#c98b6b'; x.fillRect(6, top, W - 12, H - 6 - top);
+        x.fillStyle = '#8fbf6a'; x.fillRect(0, H - 6, W, 6);
+        for (let i = 0; i < floors * 2; i++) {
+          const { x: cx, y: cy } = cell(i), p = state.pets[i];
+          if (p) {
+            const T = themeOf(p);
+            x.fillStyle = T.wall; x.fillRect(cx, cy, RW, RH);
+            x.fillStyle = T.stripe; for (let k = 2; k < RW; k += 5) x.fillRect(cx + k, cy, 2, RH - 9);
+            x.fillStyle = T.floor; x.fillRect(cx, cy + RH - 7, RW, 7);
+            x.fillStyle = T.rug; x.fillRect(cx + 10, cy + RH - 4, RW - 20, 2);
+            const anim = p.stage === 'egg' ? 'egg_idle' : p.asleep ? `${p.stage}_sleep` : `${p.stage}_${mood(p)}`;
+            drawFrame(x, petFile(p), anim, i * 300, now, cx + 8, cy + RH - FH - 1, false);
+            if (p.asleep) { x.fillStyle = 'rgba(25,20,70,.4)'; x.fillRect(cx, cy, RW, RH); }
+            if (needsCare(p)) { x.fillStyle = '#ff5a5a'; x.fillRect(cx + RW - 6, cy + 2, 4, 4); }
+            if (i === state.active) { x.strokeStyle = '#ffd24a'; x.lineWidth = 1; x.strokeRect(cx + 0.5, cy + 0.5, RW - 1, RH - 1); }
+          } else if (i === n && canAddRoom()) {
+            x.fillStyle = '#e8c3ab'; x.fillRect(cx, cy, RW, RH);
+            x.fillStyle = '#fff6ee';
+            x.fillRect(cx + RW / 2 - 1, cy + RH / 2 - 7, 3, 14); x.fillRect(cx + RW / 2 - 7, cy + RH / 2 - 1, 14, 3);
+          } else {
+            x.fillStyle = '#b9785b'; x.fillRect(cx, cy, RW, RH);
+          }
+        }
+        houseLoop = requestAnimationFrame(draw);
+      };
+      if (!houseLoop) houseLoop = requestAnimationFrame(draw);
+      c.onclick = (e) => {
+        const r = c.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width), py = (e.clientY - r.top) * (H / r.height);
+        for (let i = 0; i < slots; i++) {
+          const { x: cx, y: cy } = cell(i);
+          if (px >= cx && px < cx + RW && py >= cy && py < cy + RH) {
+            if (i < n) switchTo(i); else openEggPicker(false);
+            return;
+          }
+        }
+      };
+      const add = b.querySelector('#addRoom'); if (add) add.onclick = () => openEggPicker(false);
+    });
   }
 
   function openName(first) {
@@ -478,13 +647,13 @@
   function openFood() {
     const p = state.pet, special = SP()[p.species].special;
     const list = [...MENU, special];
-    const baby = p.stage === 'baby', day = baby ? babyDay(p) : 0;
+    const growing = GROWING.includes(p.stage), day = growing ? growDay(p) : 0;
     const rows = list.map((k) => {
-      const F = FOODS[k], log = (p.foods || {})[k], today = baby && log && log.d.includes(day);
+      const F = FOODS[k], log = (p.foods || {})[k], today = growing && log && log.d.includes(day);
       return `<button class="food" data-food="${k}"><span class="fe">${F.e}</span><span class="grow"><strong>${F.n}</strong>${k === special ? ` <span class="tag">favorite</span>` : ''}
-        ${baby && k !== 'apple' ? `<span class="sub">${log ? `Fed on ${log.d.length} of ${BABY_DAYS} days` : 'Not tried yet'}${today ? ' · ✓ today' : ''}</span>` : ''}</span></button>`;
+        ${growing && k !== 'apple' ? `<span class="sub">${log ? `Fed on ${log.d.length} of ${day + 1} days` : 'Not tried yet'}${today ? ' · ✓ today' : ''}</span>` : ''}</span></button>`;
     }).join('');
-    openSheet('Feed', `${baby ? `<p class="small">Day ${day + 1} of ${BABY_DAYS} as a baby. Some foods change the color your pet grows into… if you feed them every day.</p>` : ''}${rows}`, (b) => {
+    openSheet('Feed', `${growing ? `<p class="small">Growing-up day ${day + 1}. Some foods change the color your pet grows into… if you feed them almost every day until they're grown.</p>` : ''}${rows}`, (b) => {
       b.querySelectorAll('[data-food]').forEach((el) => { el.onclick = () => doFeed(el.dataset.food); });
     });
   }
@@ -513,7 +682,7 @@
       return `<h3>${esc(sp.name)}</h3><div class="coats">${cells}</div>`;
     }).join('');
     const total = Object.values(SP()).reduce((a, sp) => a + Object.keys(sp.coats).length, 0);
-    openSheet('Pet book', `<p class="small">${Object.keys(state.book).length} of ${total} coats discovered. The emoji under a mystery coat is a clue: feed that food every day while your pet is a baby.</p>${html}`, (b) => {
+    openSheet('Pet book', `<p class="small">${Object.keys(state.book).length} of ${total} coats discovered. The emoji under a mystery coat is a clue: feed that food almost every day while your pet is growing up.</p>${html}`, (b) => {
       b.querySelectorAll('[data-file]').forEach((c) => thumb(c, c.dataset.file, 'adult_idle', c.dataset.got !== '1'));
     });
   }
@@ -550,19 +719,22 @@
 
   function openSettings() {
     const p = state.pet;
-    const speeds = [1, 60, 600];
+    const speeds = [1, 60, 600, 3600];
     openSheet('Settings', `
       ${p && p.stage !== 'egg' ? `<button class="btn" id="rename">✏️ Rename ${esc(p.name)}</button>` : ''}
       <h3>Backup</h3>
-      <p class="small">Your pet lives only on this device. Copy a backup code now and then, so you can restore it if you switch phones or clear your browser.</p>
+      <p class="small">Your pets live only on this device. Copy a backup code now and then, so you can restore it if you switch phones or clear your browser.</p>
       <button class="btn" id="copyBackup">📋 Copy backup code</button>
       <textarea class="field" id="restoreIn" placeholder="Paste a backup code to restore" style="margin-top:10px"></textarea>
       <button class="btn" id="restore">Restore from code</button>
       <h3>Test speed</h3>
       <p class="small">Speeds up time so you can watch hunger, sleep and growing up happen fast. Use 1× for real play.</p>
       <div class="seg">${speeds.map((s) => `<button class="btn ${state.speed === s ? 'on' : ''}" data-speed="${s}">${s}×</button>`).join('')}</div>
+      ${p ? `<h3>${esc(p.name || 'This egg')}'s room</h3>
+      <div class="themes">${THEMES.map((T, i) => `<button class="theme ${p.room === i ? 'on' : ''}" data-theme="${i}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${T.n}</button>`).join('')}</div>` : ''}
       <h3>Start over</h3>
-      <button class="btn danger" id="reset">Get a new egg</button>`, (b) => {
+      <button class="btn danger" id="reset">Empty the house and start over</button>`, (b) => {
+      b.querySelectorAll('[data-theme]').forEach((el) => { el.onclick = () => { p.room = +el.dataset.theme; roomKey = ''; save(); openSettings(); }; });
       const r = b.querySelector('#rename'); if (r) r.onclick = () => openName(false);
       b.querySelector('#copyBackup').onclick = async () => {
         tick(); save();
@@ -573,8 +745,9 @@
       b.querySelector('#restore').onclick = () => {
         try {
           const s = dec(b.querySelector('#restoreIn').value);
-          if (!s || !s.pet || !s.pet.stats) throw new Error('bad');
-          s.pet.last = Date.now(); state = s; migrate(); save(); closeSheet(); syncUI(); toast(`Welcome back, ${state.pet.name || 'egg'}!`);
+          if (!s || !((s.pet && s.pet.stats) || Array.isArray(s.pets))) throw new Error('bad');
+          (s.pets || [s.pet]).forEach((q) => { q.last = Date.now(); });
+          state = s; migrate(); save(); closeSheet(); syncUI(); toast(`Welcome back, ${(state.pet && state.pet.name) || 'egg'}!`);
         } catch { toast("That code didn't work."); }
       };
       b.querySelectorAll('[data-speed]').forEach((el) => {
@@ -583,13 +756,14 @@
       const reset = b.querySelector('#reset');
       reset.onclick = () => {
         if (reset.dataset.armed) {
-          state.pet = null; state.hintDismissed = true; hatching = false; action = null;
-          save(); syncUI(); openEggPicker(false);
+          state.pets = []; state.active = 0; state.hintDismissed = true; hatching.clear(); action = null;
+          save(); syncUI(); openEggPicker(true);
         } else { reset.dataset.armed = '1'; reset.textContent = 'Tap again to say goodbye'; }
       };
     });
   }
   $('openSettings').onclick = openSettings;
+  $('openHouse').onclick = () => { if (state.pets.length) openHouse(); else openEggPicker(true); };
 
   // ---------- UI sync ----------
   let msgUntil = 0, msgText = '';
@@ -621,6 +795,7 @@
     $('petStage').textContent = stage;
     $('eggPanel').hidden = !p || !egg;
     $('petPanel').hidden = egg;
+    renderChips();
     if (!p) return;
     $('sleepBtn').innerHTML = p.asleep ? '<span>☀️</span>Wake' : '<span>🌙</span>Sleep';
     document.querySelectorAll('.actions button').forEach((b) => b.classList.toggle('dim', p.asleep && !['sleep', 'book'].includes(b.dataset.act)));
@@ -634,12 +809,25 @@
   }
 
   function growthLine(p) {
-    if (p.stage !== 'baby') return `Tricks learned: ${Object.values(p.tricks).filter((v) => v >= 3).length} of ${Object.keys(TRICKS).length}`;
-    let t = `Grows up in ${fmtLeft(Math.max(0, BABY_MS - p.age) / state.speed)}${state.speed > 1 ? ` (at ${state.speed}× speed)` : ''}`;
-    const day = babyDay(p);
-    const streak = day >= 1 ? rareFood(p, day - 1) : null;   // fed every day so far
+    if (!GROWING.includes(p.stage)) return `Tricks learned: ${Object.values(p.tricks).filter((v) => v >= 3).length} of ${Object.keys(TRICKS).length}`;
+    const next = p.stage === 'baby' ? 'a teen' : 'an adult';
+    let t = `Grows into ${next} in ${fmtLeft(Math.max(0, p.stageLen - p.age) / state.speed)}${state.speed > 1 ? ` (at ${state.speed}× speed)` : ''}`;
+    const days = growDay(p);
+    const streak = days >= 2 ? rareFood(p, days) : null;   // on track so far
     if (streak) t += ` · ${p.name}'s coat has a ${FOODS[streak].hint} shimmer…`;
     return t;
+  }
+
+  // Quick switcher between pets' rooms (shown once there are two or more pets).
+  let chipsKey = '';
+  function renderChips() {
+    const el = $('petChips');
+    const key = state.pets.map((q, i) => `${q.id}${q.name}${q.stage}${needsCare(q) ? 1 : 0}${i === state.active ? '*' : ''}`).join('|');
+    if (key === chipsKey) return;
+    chipsKey = key;
+    el.hidden = state.pets.length < 2;
+    el.innerHTML = state.pets.map((q, i) => `<button class="chip ${i === state.active ? 'on' : ''}" data-chip="${i}">${q.stage === 'egg' ? '🥚 ' : ''}${esc(q.name || SP()[q.species].name)}${needsCare(q) ? '<i></i>' : ''}</button>`).join('');
+    el.querySelectorAll('[data-chip]').forEach((b) => { b.onclick = () => switchTo(+b.dataset.chip); });
   }
 
   function updateBars() {
@@ -655,6 +843,7 @@
       el.style.background = v < 25 ? 'var(--bad)' : v < 50 ? 'var(--warn)' : 'var(--good)';
     }
     $('growth').textContent = growthLine(p);
+    renderChips();
   }
 
   function updateStatus(now) {
@@ -694,14 +883,15 @@
     try {
       let f = dec(m[1]);
       if (f && !f.sp && f.v) f = { n: f.n, sp: 'puffling', c: f.v, s: f.s };   // links from v1
-      if (!(f && f.n && SP()[f.sp] && SP()[f.sp].coats[f.c] && ['baby', 'adult', 'scruffy'].includes(f.s))) return null;
+      if (!(f && f.n && SP()[f.sp] && SP()[f.sp].coats[f.c] && ['baby', 'teen', 'adult', 'scruffy'].includes(f.s))) return null;
       const out = { n: String(f.n).slice(0, 16), sp: f.sp, c: f.c, s: f.s };
       if (typeof f.i === 'string') out.i = f.i.slice(0, 12);
+      if (out.s === 'teen' && !SP()[out.sp].coats[out.c]) return null;
       return { f: out, t: typeof f.t === 'number' ? f.t : 0 };
     } catch { return null; }
   }
   function addFriend(f) {
-    if (state.pet && f.i && f.i === state.pet.id) return null;   // that's me
+    if (f.i && state.pets.some((q) => q.id === f.i)) return null;   // one of my own pets
     const i = state.friends.findIndex((x) => (f.i && x.i === f.i) || (x.n === f.n && x.sp === f.sp));
     if (i >= 0) { state.friends[i] = { ...state.friends[i], ...f }; save(); return state.friends[i]; }
     state.friends.push(f); save();
@@ -814,6 +1004,7 @@
   async function boot() {
     atlas = await (await fetch('pets/pets.json')).json();
     migrate();
+    state.pets.forEach((q) => sheet(petFile(q)));
     if (state.pet) sheet(petFile(state.pet));
     readFriendLink();
     tick(); save(); syncUI();
