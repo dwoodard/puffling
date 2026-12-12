@@ -218,6 +218,8 @@
     teleport:   { t: (n) => `${n} is blinking all around the room! ✨`, anim: 'bored', ms: 8000, path: telePath },
     shades:     { t: (n) => `${n} puts on his cool shades 😎`, anim: 'bored', ms: 5000 },
     moondance:  { t: (n) => `${n} dances on his hind legs in the moonlight 🕺`, anim: 'playful', ms: 4500, fx: 'notes' },
+    lockpick:   { t: (n) => `${n} is picking the lock on a little treasure box 🔓`, anim: 'bored', ms: 5000 },
+    camouflage: { t: (n) => `${n} is pretending to be a twig. Can you spot him? 🌿`, anim: 'playful', ms: 4500 },
     read:       { t: (n) => `${n} reads a tiny book 📖`, anim: 'idle', ms: 4500, fx: 'thinkheart' },
     curl:       { t: (n) => `${n} curls into a spiky ball`, anim: 'trick_roll', ms: 2600 },
     gobble:     { t: (n) => `${n} says gobble gobble!`, anim: 'happy', ms: 2600, fx: 'notes' },

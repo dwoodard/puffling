@@ -3627,6 +3627,30 @@
      "kind": "normal",
      "file": "john_plum.png",
      "edited": true
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "john_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "john_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "john_lemon.png",
+     "food": "lemon"
+    },
+    "goldrush": {
+     "name": "Gold Rush",
+     "kind": "signature",
+     "file": "john_goldrush.png",
+     "food": "gold"
     }
    }
   },
@@ -3685,6 +3709,30 @@
      "kind": "normal",
      "file": "sam_lilac.png",
      "edited": true
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "sam_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "sam_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "sam_lemon.png",
+     "food": "lemon"
+    },
+    "starry": {
+     "name": "Starry Wizard",
+     "kind": "signature",
+     "file": "sam_starry.png",
+     "food": "frosttea"
     }
    }
   },
@@ -3714,6 +3762,30 @@
      "kind": "normal",
      "file": "larry_orchid.png",
      "edited": true
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "larry_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "larry_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "larry_lemon.png",
+     "food": "lemon"
+    },
+    "disco": {
+     "name": "Disco Moon",
+     "kind": "signature",
+     "file": "larry_disco.png",
+     "food": "moonpie"
     }
    },
    "acts": [
@@ -3749,6 +3821,93 @@
    "play": {
     "label": "🕺 Dance with Larry",
     "msg": "Larry dances on his hind legs! 🎶"
+   }
+  },
+  "david": {
+   "name": "David",
+   "group": "secret",
+   "custom": true,
+   "edited": true,
+   "special": "worms",
+   "habitat": "woods",
+   "defaultName": "David",
+   "coats": {
+    "fern": {
+     "name": "Fern",
+     "kind": "normal",
+     "file": "david_fern.png",
+     "edited": true
+    },
+    "autumn": {
+     "name": "Autumn",
+     "kind": "normal",
+     "file": "david_autumn.png",
+     "edited": true
+    },
+    "willow": {
+     "name": "Willow",
+     "kind": "normal",
+     "file": "david_willow.png",
+     "edited": true
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "david_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "david_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "david_lemon.png",
+     "food": "lemon"
+    },
+    "blossom": {
+     "name": "Cherry Blossom",
+     "kind": "signature",
+     "file": "david_blossom.png",
+     "food": "worms"
+    }
+   },
+   "acts": [
+    "lockpick",
+    "camouflage"
+   ],
+   "anims": {
+    "baby_bored": {
+     "row": 54,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    },
+    "teen_bored": {
+     "row": 55,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    },
+    "adult_bored": {
+     "row": 56,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    },
+    "scruffy_bored": {
+     "row": 57,
+     "frames": 4,
+     "fps": 2,
+     "loop": true
+    }
+   },
+   "play": {
+    "label": "🌿 Twig hide and seek",
+    "msg": "Where did David go? He's pretending to be a twig! 🌿"
    }
   }
  },
