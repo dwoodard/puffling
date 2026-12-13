@@ -2122,6 +2122,8 @@
       ${hatched.length && !NATIVE ? `<h3>📱 App icon</h3>
       <p class="small">Pick a pet for the Pufflings icon. ${isStandalone() ? 'To see it on your Home Screen, add Pufflings to the Home Screen again (Share → Add to Home Screen) and delete the old icon.' : 'It is used when you add Pufflings to your Home Screen.'}</p>
       <div class="icon-picks"><button class="icon-pick ${!state.appIcon ? 'on' : ''}" data-icon=""><img src="icons/icon-192.png" alt=""><span>Classic</span></button>${hatched.map((q) => `<button class="icon-pick ${state.appIcon === q.id ? 'on' : ''}" data-icon="${q.id}"><canvas width="72" height="72" data-iconpet="${q.id}"></canvas><span>${esc(q.name)}</span></button>`).join('')}</div>` : ''}
+      ${classroomOn() ? '' : `<div class="row"><div class="grow"><strong>🔒 Parent PIN</strong><div class="sub">${state.parentPin ? 'On: asked before buying and grown-up screens.' : 'Off: a times-table question is asked instead.'}</div></div>
+        <button class="btn" id="pinBtn">${state.parentPin ? 'Change' : 'Set up'}</button></div>`}
       ${familyOn() && isPlan('family') && (viewAs() === 'familyParent' || (!viewAs() && ((state.plans.family && state.plans.family.code) || storeFamily()))) ? '<button class="btn" id="toFamily">👨‍👩‍👧‍👦 Family devices</button>' : ''}
       ${classroomSettings()}
       ${phoneSettings()}
@@ -2138,6 +2140,7 @@
       b.querySelectorAll('[data-iconpet]').forEach((c) => { const q = state.pets.find((x) => x.id === c.dataset.iconpet); if (q) iconArt(q, c); });
       b.querySelectorAll('[data-icon]').forEach((el) => { el.onclick = () => { state.appIcon = el.dataset.icon || null; save(); applyAppIcon(); openSettings(); toast(state.appIcon ? '📱 New app icon picked!' : '📱 Back to the classic icon'); }; });
       const tf = b.querySelector('#toFamily'); if (tf) tf.onclick = () => gate(openFamily);
+      const pb = b.querySelector('#pinBtn'); if (pb) pb.onclick = () => gate(() => newPin('parent'));
       bindPhoneSettings(b);
       b.querySelector('#soundBtn').onclick = () => { state.mute = !state.mute; save(); if (!state.mute) sfx('happy'); openSettings(); };
       const at = b.querySelector('#adsToggle');
@@ -2364,8 +2367,8 @@
       const fam = familyOn() && isPlan('family') && (viewAs() === 'familyParent' || viewAs() === 'familyMember' || (!viewAs() && ((state.plans.family && state.plans.family.code) || storeFamily())));
       html = [toolRow('members', '👑', 'Memberships, packs and codes'), fam ? toolRow('family', '👨‍👩‍👧‍👦', 'Family devices', 'Which phones and tablets share the membership') : '',
         p && p.stage !== 'egg' && !p.guest ? toolRow('grandma', '🧳', `Grandma's House for ${esc(p.name)}`, 'Going on a trip? Time stands still there') : '',
-        toolRow('shop', '🛍️', 'Furniture shop', `🪙 ${state.coins || 0} coins`), toolRow('settings', '⚙️', 'Settings', 'Reminders, sound, backup')].join('');
-      Object.assign(tools, { members: () => openSettings('packs'), family: () => gate(openFamily), grandma: openProfile, shop: openShop, settings: openSettings });
+        toolRow('shop', '🛍️', 'Furniture shop', `🪙 ${state.coins || 0} coins`), toolRow('pin', '🔒', 'Parent PIN', state.parentPin ? 'Change it or turn it off' : 'Use a PIN instead of the times-table question'), toolRow('settings', '⚙️', 'Settings', 'Reminders, sound, backup')].join('');
+      Object.assign(tools, { members: () => openSettings('packs'), family: () => gate(openFamily), grandma: openProfile, shop: openShop, pin: () => gate(() => newPin('parent')), settings: openSettings });
     }
     openSheet(k === 'teacher' ? '🧑‍🏫 Teacher tools' : '👪 Parent tools', `<div class="tool-list">${html}</div>`, (b) => {
       b.querySelectorAll('[data-tool]').forEach((el) => { el.onclick = () => tools[el.dataset.tool](); });
@@ -3102,22 +3105,51 @@
   }
 
   // ---------- parental gate ----------
+  // Grown-up check before buying and grown-up screens. Classrooms use the teacher PIN; a parent can set a
+  // parent PIN instead of the times-table question. A forgotten PIN is reset after a harder grown-up question.
+  const pinKind = () => (classroomOn() && state.classroom.pin ? 'teacher' : !classroomOn() && state.parentPin ? 'parent' : '');
+  const pinOf = (k) => (k === 'teacher' ? state.classroom.pin : state.parentPin);
+  const PIN_NAME = { teacher: 'Teacher PIN', parent: 'Parent PIN' };
   function gate(then) {
-    const C = state.classroom;
-    if (C && C.on && C.pin) {
-      return openSheet('Teacher PIN', `<input class="field" id="gpin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off">
-        <button class="btn primary" id="gok">Continue</button>`, (b) => {
-        const go = () => { if (b.querySelector('#gpin').value === C.pin) then(); else toast('That PIN is not right.'); };
+    const k = pinKind();
+    if (k) {
+      return openSheet(`🔒 ${PIN_NAME[k]}`, `<input class="field" id="gpin" type="password" inputmode="numeric" maxlength="6" placeholder="${PIN_NAME[k]}" autocomplete="off">
+        <button class="btn primary" id="gok">Continue</button><button class="linkbtn" id="gforgot">Forgot the PIN?</button>`, (b) => {
+        const go = () => { if (b.querySelector('#gpin').value === pinOf(k)) then(); else toast('That PIN is not right.'); };
         b.querySelector('#gok').onclick = go; b.querySelector('#gpin').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+        b.querySelector('#gforgot').onclick = () => forgotPin(k, then);
       });
     }
-    const a = 6 + Math.floor(Math.random() * 4), c = 6 + Math.floor(Math.random() * 4);
-    openSheet('Grown-ups only', `<p class="small">Please ask a grown-up to answer this.</p>
+    mathGate(then);
+  }
+  function mathGate(then, hard) {
+    const a = hard ? 12 + Math.floor(Math.random() * 28) : 6 + Math.floor(Math.random() * 4), c = hard ? 12 + Math.floor(Math.random() * 8) : 6 + Math.floor(Math.random() * 4);
+    openSheet('Grown-ups only', `<p class="small">${hard ? 'To make a new PIN, a grown-up needs to answer this.' : 'Please ask a grown-up to answer this.'}</p>
       <p class="center gate-q">${a} × ${c} = ?</p>
-      <input class="field" id="gans" inputmode="numeric" maxlength="3" autocomplete="off">
+      <input class="field" id="gans" inputmode="numeric" maxlength="4" autocomplete="off">
       <button class="btn primary" id="gok">Continue</button>`, (b) => {
       const go = () => { if (+b.querySelector('#gans').value === a * c) then(); else { closeSheet(); toast('Not quite. Ask a grown-up!'); } };
       b.querySelector('#gok').onclick = go; b.querySelector('#gans').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    });
+  }
+  function forgotPin(k, then) { mathGate(() => newPin(k, then), true); }
+  // Make or change a PIN (4 to 6 digits, typed twice). then: where to go afterwards.
+  function newPin(k, then) {
+    const had = !!pinOf(k);
+    openSheet(`🔒 ${had ? 'New' : 'Make a'} ${PIN_NAME[k].toLowerCase()}`, `<p class="small">${k === 'teacher' ? 'The teacher PIN protects Settings, the shop and Teacher tools.' : 'The parent PIN is asked before buying something and before grown-up screens, instead of the times-table question.'} Use 4 to 6 numbers, and keep it somewhere safe.</p>
+      <input class="field" id="np1" type="password" inputmode="numeric" maxlength="6" placeholder="New PIN" autocomplete="off">
+      <input class="field" id="np2" type="password" inputmode="numeric" maxlength="6" placeholder="Type it again" autocomplete="off">
+      <button class="btn primary" id="npSave">Save PIN</button>${k === 'parent' && had ? '<button class="btn" id="npOff">Turn off the parent PIN</button>' : ''}`, (b) => {
+      b.querySelector('#npSave').onclick = () => {
+        const v = b.querySelector('#np1').value.trim();
+        if (!/^\d{4,6}$/.test(v)) return toast('Use 4 to 6 numbers.');
+        if (v !== b.querySelector('#np2').value.trim()) return toast("The two PINs don't match.");
+        if (k === 'teacher') { state.classroom.pin = v; teacherOk = performance.now() + 10 * MIN; } else state.parentPin = v;
+        save(); toast(`🔒 ${PIN_NAME[k]} saved.`);
+        if (then) then(); else openSettings();
+      };
+      const off = b.querySelector('#npOff');
+      if (off) off.onclick = () => { delete state.parentPin; save(); toast('Parent PIN turned off.'); openSettings(); };
     });
   }
 
