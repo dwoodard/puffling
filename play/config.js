@@ -68,7 +68,8 @@ window.PUFFLING_CONFIG = {
   },
 
   // Furniture is bought with coins (work, homework, care, or a bag of coins). Member items are free for members and the Deluxe pack, school items free for classrooms. slot: L (left floor), R (right floor).
-  // colors: the item can be painted in any FURN_COLORS color, per room.
+  // slot: the side it's drawn for; any piece can go on either side (drawn mirrored) unless fixed: true (it has writing on it).
+  // colors: pick a color when buying; each color is its own piece.
   // Room styles: the favorite room of every pet you've had is unlocked; others cost roomPrice coins.
   roomPrice: 500,
   furniture: {
@@ -88,13 +89,13 @@ window.PUFFLING_CONFIG = {
     aquarium: { n: 'Fish tank', e: '🐠', price: 450, slot: 'R', desc: 'Cats and otters love to watch the fish' },
     canopy:   { n: 'Canopy bed', e: '👑', price: 800, slot: 'L', member: true, desc: 'A royal place to sleep' },
     castle:   { n: 'Castle playhouse', e: '🏰', price: 900, slot: 'R', member: true, desc: 'Pets play knights and dragons' },
-    throne:   { n: 'Royal throne', e: '🪑', price: 1500, slot: 'L', member: true, colors: true, desc: 'Velvet and gold, fit for a pet king or queen' },
+    throne:   { n: 'Royal throne', e: '🪑', price: 1500, slot: 'L', member: true, desc: 'Velvet and gold, fit for a pet king or queen' },
     fountain: { n: 'Wishing fountain', e: '⛲', price: 1800, slot: 'R', member: true, desc: 'Toss a coin and make a wish' },
     rocket:   { n: 'Rocket ship', e: '🚀', price: 2000, slot: 'R', member: true, desc: 'Ten, nine, eight… blast off!' },
     // school furniture: free with the Classroom membership, or buy with coins
     desk:       { n: 'School desk', e: '✏️', price: 400, slot: 'L', edu: true, desc: 'Homework time!' },
     bookshelf:  { n: 'Class library', e: '📚', price: 500, slot: 'L', edu: true, desc: 'Picture books for story time' },
-    chalkboard: { n: 'Chalkboard', e: '🖍️', price: 450, slot: 'R', edu: true, desc: 'Pets doodle and practice their ABCs' },
+    chalkboard: { n: 'Chalkboard', e: '🖍️', price: 450, slot: 'R', edu: true, fixed: true, desc: 'Pets doodle and practice their ABCs' },
     slide:      { n: 'Playground slide', e: '🎢', price: 600, slot: 'R', edu: true, desc: 'Recess! Up the ladder and wheee' },
   },
 };

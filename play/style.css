@@ -364,3 +364,7 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 .swatches { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
 .swatch.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--bg) inset; }
+
+.color-picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.color-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.color-pick canvas { width: 54px; height: 54px; image-rendering: pixelated; }

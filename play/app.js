@@ -435,14 +435,22 @@
     }
     return null;
   }
+  // A piece placed on the other side is drawn mirrored, so its activity is mirrored too.
+  function sideAct(a, k, side) {
+    if (!a || !mirrored(k, side)) return a;
+    const m = Object.assign({}, a, { mirror: true });
+    if (a.at) m.at = { x: SW - FW - a.at.x, y: a.at.y };
+    if (a.path) m.path = (t) => { const q = a.path(t); return Object.assign({}, q, { x: SW - FW - (q.x == null ? 32 : q.x), flip: !q.flip }); };
+    return m;
+  }
+  const furnSide = (p, k) => { const f = placed(p); return f.L === k ? 'L' : f.R === k ? 'R' : ''; };
   // Where a sleeping pet curls up if the room has a comfy spot.
   function sleepSpot(p) {
-    const f = placed(p);
-    if (f.L === 'canopy') return { x: 2, y: -6 };
-    if (f.L === 'beanbag') return { x: 4, y: -4 };
-    if (f.L === 'cushion') return { x: 3, y: -2 };
-    if (f.R === 'hoard' && p.species === 'dragon') return { x: 62, y: -4 };
-    if (f.R === 'tree' && FLYERS.has(p.species)) return { x: 58, y: -27 };
+    const f = placed(p), spot = (k, s) => { const sd = furnSide(p, k); return sd ? (mirrored(k, sd) ? { x: SW - FW - s.x, y: s.y } : s) : null; };
+    const bed = spot('canopy', { x: 2, y: -6 }) || spot('beanbag', { x: 4, y: -4 }) || spot('cushion', { x: 3, y: -2 });
+    if (bed) return bed;
+    if (p.species === 'dragon' && furnSide(p, 'hoard')) return spot('hoard', { x: 62, y: -4 });
+    if (FLYERS.has(p.species) && furnSide(p, 'tree')) return spot('tree', { x: 58, y: -27 });
     return null;
   }
   const FURN_COLORS = {
@@ -1180,7 +1188,12 @@
           break;
       }
     }
-    for (const side of ['L', 'R']) if (F[side]) drawFurniture(r, F[side], side, T, shared ? '' : furnColor(state.pet, side));
+    for (const side of ['L', 'R']) if (F[side]) {
+      const flipIt = mirrored(F[side], side);       // drawn for the other side: mirror the whole piece
+      if (flipIt) { r.save(); r.translate(SW, 0); r.scale(-1, 1); }
+      drawFurniture(r, F[side], side, T, shared ? '' : furnColor(state.pet, side));
+      if (flipIt) r.restore();
+    }
 
   }
 
@@ -1204,8 +1217,11 @@
       else if (action.at) ({ x, y: yo } = action.at);
       const py = y + Math.round(yo);
       if (!hide) drawFrame(ctx, file, action.anim, action.start, now, x, py, flip, action.frame);
-      if (action.fx) drawFx(ctx, action.fx, t, x, py, now);
-      if (action.front) drawFx(ctx, action.front, t, x, py, now);
+      for (const k of [action.fx, action.front]) {
+        if (!k) continue;
+        if (action.mirror) { ctx.save(); ctx.translate(SW, 0); ctx.scale(-1, 1); drawFx(ctx, k, t, SW - FW - x, py, now); ctx.restore(); }
+        else drawFx(ctx, k, t, x, py, now);
+      }
     } else if (p.away) {
       drawPostcard(ctx, 42, 50);
     } else if (p.stage === 'egg') {
@@ -2519,6 +2535,10 @@
   function startHomework(p) { if (p && p.stage !== 'egg' && !p.away) { p.asleep = false; p.homework = Date.now() + HW_MS; } }
   function endHomeworkByTouch() { const p = state.pet; if (p && p.homework) { p.homework = 0; save(); } }
   function homeworkAct(p) {
+    const a = homeworkAct0(p), k = a.fx === 'chalkmath' ? 'chalkboard' : a.front === 'desk' ? 'desk' : a.front === 'openbook' ? 'bookshelf' : '';
+    return k && furnSide(p, k) ? sideAct(a, k, furnSide(p, k)) : a;
+  }
+  function homeworkAct0(p) {
     const n = p.name, r = Math.random(), desk = hasFurn(p, 'desk');
     if (hasFurn(p, 'chalkboard') && r < 0.25) return { t: `${n} solves a problem on the chalkboard`, anim: 'playful', ms: 5500, at: { x: 50, y: 0 }, fx: 'chalkmath' };
     if (hasFurn(p, 'bookshelf') && r < 0.5) return { t: `📖 Reading time! ${n} opens a book`, anim: 'idle', ms: 7000, at: { x: desk ? 40 : 30, y: 0 }, front: 'openbook' };
@@ -2569,7 +2589,7 @@
     const swap = spInfo(p.species).swap || {};
     for (const a of persona(p).acts) opts.push(ACTS[swap[a] || a]);
     const f = placed(p);
-    for (const side of ['L', 'R']) if (f[side]) { const fa = furnAct(f[side], p); if (fa) opts.push(fa, fa, fa); }
+    for (const side of ['L', 'R']) if (f[side]) { const fa = sideAct(furnAct(f[side], p), f[side], side); if (fa) opts.push(fa, fa, fa); }
     return pick(opts.filter(Boolean));
   }
   function maybeBored(now) {
@@ -2926,16 +2946,40 @@
 
   // ---------- furniture shop ----------
   const included = (k) => !!(FURN[k] && ((FURN[k].member && hasDeluxe()) || (FURN[k].edu && isClassroom())));
-  const owned = (k) => (state.furn[k] || 0) + (included(k) ? 1 : 0);
+  // A colored piece is its own item in the inventory: "beanbag:pink". "classic" is the original look.
+  const COLOR_NAMES = { classic: 'Classic', blue: 'Blue', pink: 'Pink', green: 'Green', yellow: 'Yellow', purple: 'Purple', red: 'Red' };
+  const vkey = (k, c) => (FURN[k] && FURN[k].colors ? `${k}:${c || 'classic'}` : k);
+  const vsplit = (vk) => { const [k, c] = String(vk).split(':'); return { k, c: c && c !== 'classic' ? c : '' }; };
+  const pieceKey = (q, side) => { const k = placed(q)[side]; return k ? vkey(k, q.fcol && q.fcol[side]) : ''; };
+  const owned = (vk) => (state.furn[vk] || 0) + (!vk.includes(':') && included(vk) ? 1 : 0);
+  const ownedAll = (k) => Object.keys(state.furn).filter((x) => x === k || x.startsWith(`${k}:`)).reduce((n, x) => n + (state.furn[x] || 0), 0) + (included(k) ? 1 : 0);
+  const sideOk = (k, side) => !!FURN[k] && (!FURN[k].fixed || FURN[k].slot === side);
+  const mirrored = (k, side) => !!FURN[k] && FURN[k].slot !== side;
+  function migrateFurn() {         // older saves: uncolored beanbags etc. become "classic", and recolored pieces get their own color
+    for (const k of Object.keys(FURN)) if (FURN[k].colors && state.furn[k]) { state.furn[`${k}:classic`] = (state.furn[`${k}:classic`] || 0) + state.furn[k]; delete state.furn[k]; }
+    for (const q of state.pets) for (const side of ['L', 'R']) {
+      const c = q.fcol && q.fcol[side], k = placed(q)[side];
+      if (k && c && FURN[k] && FURN[k].colors && !state.furn[`${k}:${c}`] && state.furn[`${k}:classic`]) { state.furn[`${k}:classic`]--; state.furn[`${k}:${c}`] = 1; }
+    }
+  }
   const sellPrice = (k) => Math.round((FURN[k] ? FURN[k].price : 0) * 0.1);
   // the two furniture spots in a pet's room, as dropdowns (pet profile and the shop)
   function furnSlotsHtml(p) {
+    const other = (side) => pieceKey(p, side === 'L' ? 'R' : 'L');
     return `<div class="furn-slots">${['L', 'R'].map((side) => {
-      const opts = Object.keys(FURN).filter((k) => FURN[k].slot === side && (owned(k) - inUse(k, p) > 0 || placed(p)[side] === k));
-      return `<label>${side === 'L' ? 'Left side' : 'Right side'}<select data-slot="${side}"><option value="">Empty</option>${opts.map((k) => `<option value="${k}" ${placed(p)[side] === k ? 'selected' : ''}>${FURN[k].e} ${esc(FURN[k].n)}</option>`).join('')}</select></label>`;
+      const cur = pieceKey(p, side);
+      const opts = [...new Set([...Object.keys(state.furn), ...Object.keys(FURN).filter(included)])].filter((vk) => {
+        const { k } = vsplit(vk);
+        if (!sideOk(k, side)) return false;
+        const free = owned(vk) - inUse(vk, p) - (other(side) === vk ? 1 : 0);
+        return free > 0 || cur === vk;
+      });
+      const label = (vk) => { const { k, c } = vsplit(vk); return `${FURN[k].e} ${esc(FURN[k].n)}${FURN[k].colors ? ` (${COLOR_NAMES[c || 'classic']})` : ''}`; };
+      return `<label>${side === 'L' ? 'Left side' : 'Right side'}<select data-slot="${side}"><option value="">Empty</option>${opts.map((vk) => `<option value="${vk}" ${cur === vk ? 'selected' : ''}>${label(vk)}</option>`).join('')}</select></label>`;
     }).join('')}</div>`;
   }
-  function furnColorsHtml(p) {
+  function furnColorsHtml() { return ''; }   // colors are picked when buying now
+  function oldFurnColorsHtml(p) {
     return ['L', 'R'].map((side) => {
       const k = placed(p)[side];
       if (!k || !FURN[k] || !FURN[k].colors) return '';
@@ -2944,14 +2988,19 @@
     }).join('');
   }
   function bindFurnSlots(b, p, reopen) {
-    b.querySelectorAll('[data-slot]').forEach((sel) => { sel.onchange = () => { p.furn = p.furn || {}; p.furn[sel.dataset.slot] = sel.value || null; roomKey = ''; save(); reopen(); }; });
+    b.querySelectorAll('[data-slot]').forEach((sel) => { sel.onchange = () => {
+      const side = sel.dataset.slot, { k, c } = vsplit(sel.value);
+      p.furn = p.furn || {}; p.fcol = p.fcol || {};
+      p.furn[side] = sel.value ? k : null; p.fcol[side] = sel.value && c ? c : null;
+      roomKey = ''; save(); reopen();
+    }; });
     b.querySelectorAll('[data-fcol]').forEach((el) => { el.onclick = () => { const [side, c] = el.dataset.fcol.split(':'); p.fcol = p.fcol || {}; p.fcol[side] = c; roomKey = ''; save(); reopen(); }; });
   }
   // press and hold a piece of furniture in the room: sell it (10% back) or put it away
   function openFurnPiece(side) {
-    const p = state.pet, k = placed(p)[side], it = FURN[k];
+    const p = state.pet, k = placed(p)[side], it = FURN[k], vk = pieceKey(p, side);
     if (!it) return;
-    const bought = state.furn[k] || 0, back = sellPrice(k);
+    const bought = state.furn[vk] || 0, back = sellPrice(k);
     openSheet(`${it.e} ${it.n}`, `<p class="small">${esc(it.desc)}.</p>
       ${bought ? `<button class="btn primary" id="fSell">💰 Sell it for 🪙 ${back}</button>` : `<p class="small">${it.member ? '👑 Included with your membership, so it can be put away but not sold.' : '🍎 Included with the Classroom membership, so it can be put away but not sold.'}</p>`}
       <button class="btn" id="fAway">📦 Put it away (keep it for later)</button>
@@ -2959,17 +3008,17 @@
       const sell = b.querySelector('#fSell');
       if (sell) sell.onclick = () => {
         if (!sell.dataset.armed) { sell.dataset.armed = '1'; sell.textContent = `Tap again to sell for 🪙 ${back}`; return; }
-        p.furn[side] = null; state.furn[k] = Math.max(0, bought - 1); state.coins = (state.coins || 0) + back;
+        p.furn[side] = null; if (p.fcol) p.fcol[side] = null; state.furn[vk] = Math.max(0, bought - 1); state.coins = (state.coins || 0) + back;
         roomKey = ''; save(); bumpCoins(); closeSheet(); sfx('coins'); toast(`${it.e} Sold! +${back} coins`, 3000);
       };
-      b.querySelector('#fAway').onclick = () => { p.furn[side] = null; roomKey = ''; save(); closeSheet(); toast(`📦 The ${it.n} is put away. Place it again from the shop or ${p.name}'s profile.`, 3500); };
+      b.querySelector('#fAway').onclick = () => { p.furn[side] = null; if (p.fcol) p.fcol[side] = null; roomKey = ''; save(); closeSheet(); toast(`📦 The ${it.n} is put away. Place it again from the shop or ${p.name}'s profile.`, 3500); };
       b.querySelector('#fShop').onclick = openShop;
     });
   }
-  const inUse = (k, except) => state.pets.filter((q) => q !== except).reduce((n, q) => n + ['L', 'R'].filter((s) => placed(q)[s] === k).length, 0);
+  const inUse = (vk, except) => state.pets.filter((q) => q !== except).reduce((n, q) => n + ['L', 'R'].filter((s) => pieceKey(q, s) === vk).length, 0);
   function openShop() {
     const rows = Object.entries(FURN).map(([k, it]) => {
-      const have = owned(k), inc = included(k);
+      const have = ownedAll(k), inc = included(k);
       const btn = inc ? `<span class="sub">Included ✓</span>` : `<button class="btn ${state.coins >= it.price ? 'primary' : ''}" data-buy="${k}">🪙 ${it.price}</button>`;
       const mark = it.member ? ' <span class="tag pk" title="Included with memberships and the Deluxe pack">👑</span>' : it.edu ? ' <span class="tag pk" title="Included with the Classroom membership">🍎</span>' : '';
       return `<div class="row"><span class="fe">${it.e}</span><div class="grow"><strong>${esc(it.n)}</strong>${mark}${have ? ` <span class="tag">have ${have}</span>` : ''}
@@ -2986,11 +3035,28 @@
       <button class="btn" id="grownups">👪 Memberships, packs and codes</button>`, (b) => {
       const sw = b.querySelector('#shopWork'); if (sw) sw.onclick = hw ? doHomework : doWork;
       if (wp) bindFurnSlots(b, wp, openShop);
-      b.querySelectorAll('[data-buy]').forEach((el) => { el.onclick = () => {
-        const it = FURN[el.dataset.buy];
+      const buy = (k, c) => {
+        const it = FURN[k], vk = vkey(k, c);
         if ((state.coins || 0) < it.price) return toast(`You need ${it.price - (state.coins || 0)} more coins. Keep caring for your pets!`, 3000);
-        state.coins -= it.price; sfx('coins'); state.furn[el.dataset.buy] = (state.furn[el.dataset.buy] || 0) + 1;
-        save(); bumpCoins(); toast(`${it.e} You got a ${it.n}! Place it in a room at the top of the shop.`, 3500); openShop();
+        state.coins -= it.price; sfx('coins'); state.furn[vk] = (state.furn[vk] || 0) + 1;
+        save(); bumpCoins(); toast(`${it.e} You got a ${it.colors ? `${COLOR_NAMES[c || 'classic'].toLowerCase()} ` : ''}${it.n}! Place it in a room at the top of the shop.`, 3500); openShop();
+      };
+      b.querySelectorAll('[data-buy]').forEach((el) => { el.onclick = () => {
+        const k = el.dataset.buy, it = FURN[k];
+        if (!it.colors) return buy(k, '');
+        if ((state.coins || 0) < it.price) return toast(`You need ${it.price - (state.coins || 0)} more coins. Keep caring for your pets!`, 3000);
+        const sw = (c) => { const col = c === 'classic' ? null : FURN_COLORS[c]; return `<button class="color-pick" data-color="${c}"><canvas width="36" height="36" data-prev="${c}"></canvas><span>${COLOR_NAMES[c]}</span></button>`; };
+        openSheet(`${it.e} Pick a color`, `<p class="small">${esc(it.n)} · 🪙 ${it.price}. Want another color later? Buy another one, or sell this one.</p>
+          <div class="color-picks">${['classic', ...Object.keys(FURN_COLORS).filter((c) => c !== ({ beanbag: 'blue', cushion: 'purple', piano: 'red' })[k])].map(sw).join('')}</div>
+          <button class="btn" id="backShop">← Back to the shop</button>`, (b2) => {
+          b2.querySelectorAll('[data-prev]').forEach((cv) => {    // a little preview of the piece in that color
+            const x = cv.getContext('2d'), c = cv.dataset.prev === 'classic' ? '' : cv.dataset.prev, big = document.createElement('canvas'); big.width = SW; big.height = SH;
+            drawFurniture(big.getContext('2d'), k, it.slot, themeOf(state.pet), c);
+            const bx = it.slot === 'L' ? 0 : SW - 40; x.imageSmoothingEnabled = false; x.drawImage(big, bx, 24, 40, 40, -2, -2, 40, 40);
+          });
+          b2.querySelectorAll('[data-color]').forEach((x) => { x.onclick = () => buy(k, x.dataset.color === 'classic' ? '' : x.dataset.color); });
+          b2.querySelector('#backShop').onclick = openShop;
+        });
       }; });
       b.querySelector('#grownups').onclick = () => gate(openMemberships);
     });
@@ -5037,6 +5103,7 @@
     if (PREVIEW) return bootPreview();
     stashMissing();
     migrate();
+    migrateFurn();
     if (state.speed !== 1 && !isOwner()) state.speed = 1;   // fast-forward is for owners testing, not for play
     loadRevoked();
     setTimeout(refetchChars, 2500);
