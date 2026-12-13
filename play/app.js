@@ -1564,7 +1564,7 @@
   function askAds(then) {
     gate(() => openSheet('Reward videos', `
       <p class="small">When your child's pet works on the computer, Pufflings can show one short video (${ADS.maxSeconds} seconds or less) from a kid-safe ad network, then give ${ADS.reward} coins instead of ${ADS.noAdReward}.</p>
-      <ul class="small"><li>Always optional: kids can skip, and still get coins.</li><li>At most ${ADS.perDay} a day; after that, jobs pay without videos.</li><li>No personal information is collected or shared.</li><li>Members never see videos.</li></ul>
+      <ul class="small"><li>Always optional: kids can skip, and still get coins.</li><li>No personal information is collected or shared.</li><li>Members never see videos.</li></ul>
       <p class="small">You can change this any time in ⚙️ Settings.</p>
       <div class="seg"><button class="btn primary" id="adsYes">Allow videos</button><button class="btn" id="adsNo">No thanks</button></div>`, (b) => {
       b.querySelector('#adsYes').onclick = () => { state.adsOk = true; save(); closeSheet(); if (then) then(); };
@@ -1579,7 +1579,7 @@
     if (p.stats.energy < 8) return say(`${n} is too tired to work.`);
     const ads = !isMember() && adProvider();
     if (ads && state.adsOk == null) return askAds(doWork);   // a grown-up decides once
-    const video = !!ads && state.adsOk === true && state.workDay.n < ADS.perDay;   // reward videos stay limited per day
+    const video = !!ads && state.adsOk === true;
     state.workDay.n++;
     bump({ energy: -6 });
     const pay = (coins, msg) => {
@@ -2826,34 +2826,64 @@
   }
 
   // ---------- furniture shop ----------
-  const owned = (k) => (state.furn[k] || 0) + (FURN[k] && FURN[k].member && hasDeluxe() ? 1 : 0) + (FURN[k] && FURN[k].edu && isClassroom() ? 1 : 0);
+  const included = (k) => !!(FURN[k] && ((FURN[k].member && hasDeluxe()) || (FURN[k].edu && isClassroom())));
+  const owned = (k) => (state.furn[k] || 0) + (included(k) ? 1 : 0);
+  const sellPrice = (k) => Math.round((FURN[k] ? FURN[k].price : 0) * 0.1);
+  // the two furniture spots in a pet's room, as dropdowns (pet profile and the shop)
+  function furnSlotsHtml(p) {
+    return `<div class="furn-slots">${['L', 'R'].map((side) => {
+      const opts = Object.keys(FURN).filter((k) => FURN[k].slot === side && (owned(k) - inUse(k, p) > 0 || placed(p)[side] === k));
+      return `<label>${side === 'L' ? 'Left side' : 'Right side'}<select data-slot="${side}"><option value="">Empty</option>${opts.map((k) => `<option value="${k}" ${placed(p)[side] === k ? 'selected' : ''}>${FURN[k].e} ${esc(FURN[k].n)}</option>`).join('')}</select></label>`;
+    }).join('')}</div>`;
+  }
+  function bindFurnSlots(b, p, reopen) {
+    b.querySelectorAll('[data-slot]').forEach((sel) => { sel.onchange = () => { p.furn = p.furn || {}; p.furn[sel.dataset.slot] = sel.value || null; roomKey = ''; save(); reopen(); }; });
+  }
+  // press and hold a piece of furniture in the room: sell it (10% back) or put it away
+  function openFurnPiece(side) {
+    const p = state.pet, k = placed(p)[side], it = FURN[k];
+    if (!it) return;
+    const bought = state.furn[k] || 0, back = sellPrice(k);
+    openSheet(`${it.e} ${it.n}`, `<p class="small">${esc(it.desc)}.</p>
+      ${bought ? `<button class="btn primary" id="fSell">💰 Sell it for 🪙 ${back}</button>` : `<p class="small">${it.member ? '👑 Included with your membership, so it can be put away but not sold.' : '🍎 Included with the Classroom membership, so it can be put away but not sold.'}</p>`}
+      <button class="btn" id="fAway">📦 Put it away (keep it for later)</button>
+      <button class="btn" id="fShop">🛍️ Furniture shop</button>`, (b) => {
+      const sell = b.querySelector('#fSell');
+      if (sell) sell.onclick = () => {
+        if (!sell.dataset.armed) { sell.dataset.armed = '1'; sell.textContent = `Tap again to sell for 🪙 ${back}`; return; }
+        p.furn[side] = null; state.furn[k] = Math.max(0, bought - 1); state.coins = (state.coins || 0) + back;
+        roomKey = ''; save(); bumpCoins(); closeSheet(); sfx('coins'); toast(`${it.e} Sold! +${back} coins`, 3000);
+      };
+      b.querySelector('#fAway').onclick = () => { p.furn[side] = null; roomKey = ''; save(); closeSheet(); toast(`📦 The ${it.n} is put away. Place it again from the shop or ${p.name}'s profile.`, 3500); };
+      b.querySelector('#fShop').onclick = openShop;
+    });
+  }
   const inUse = (k, except) => state.pets.filter((q) => q !== except).reduce((n, q) => n + ['L', 'R'].filter((s) => placed(q)[s] === k).length, 0);
   function openShop() {
     const rows = Object.entries(FURN).map(([k, it]) => {
-      const have = owned(k), locked = it.member && !hasDeluxe(), eduLocked = it.edu && !isClassroom();
-      const btn = eduLocked ? `<button class="btn" data-edu="${k}">🍎 Classroom</button>`
-        : locked ? `<button class="btn" data-lock="${k}">👑 Members</button>`
-        : it.member || it.edu ? `<span class="sub">Yours ✓</span>`
-        : `<button class="btn ${state.coins >= it.price ? 'primary' : ''}" data-buy="${k}">🪙 ${it.price}</button>`;
-      return `<div class="row"><span class="fe">${it.e}</span><div class="grow"><strong>${esc(it.n)}</strong>${have ? ` <span class="tag">have ${have}</span>` : ''}
-        <div class="sub">${esc(it.desc)}</div></div>${btn}</div>`;
+      const have = owned(k), inc = included(k);
+      const btn = inc ? `<span class="sub">Included ✓</span>` : `<button class="btn ${state.coins >= it.price ? 'primary' : ''}" data-buy="${k}">🪙 ${it.price}</button>`;
+      const mark = it.member ? ' <span class="tag pk" title="Included with memberships and the Deluxe pack">👑</span>' : it.edu ? ' <span class="tag pk" title="Included with the Classroom membership">🍎</span>' : '';
+      return `<div class="row"><span class="fe">${it.e}</span><div class="grow"><strong>${esc(it.n)}</strong>${mark}${have ? ` <span class="tag">have ${have}</span>` : ''}
+        <div class="sub">${esc(it.desc)}${it.member && !inc ? ' · free with 👑 membership or Deluxe pack' : it.edu && !inc ? ' · free with the 🍎 Classroom membership' : ''}</div></div>${btn}</div>`;
     }).join('');
     const wp = state.pet, hw = classroomOn(), canWork = wp && wp.stage !== 'egg' && !wp.away && !wp.asleep && !onHomework(wp);
     const workBtn = `<button class="btn primary" id="shopWork" ${canWork ? '' : 'disabled'}>${hw ? '📚 Do homework' : '💻 Work on the computer'}${wp && wp.stage !== 'egg' ? ` with ${esc(wp.name)}` : ''} · +${isMember() ? ADS.reward : ADS.noAdReward} 🪙</button>`;
-    openSheet('Furniture shop', `<p class="small">You have <strong>🪙 ${state.coins || 0}</strong>. Earn coins by ${hw ? 'doing homework' : 'working on the computer'}, and a few more by caring for your pets (up to ${COIN_CAP} a day). Place furniture from a pet's profile (tap their name).</p>
+    openSheet('Furniture shop', `<p class="small">You have <strong>🪙 ${state.coins || 0}</strong>. Earn coins by ${hw ? 'doing homework' : 'working on the computer'}, and a few more by caring for your pets (up to ${COIN_CAP} a day).</p>
       ${workBtn}${wp && wp.asleep ? `<p class="small center">${esc(wp.name)} is sleeping. Wake them up to ${hw ? 'do homework' : 'work'}.</p>` : ''}
+      ${wp && wp.stage !== 'egg' && !wp.guest ? `<h3>🛋️ ${esc(wp.name)}'s room</h3>${furnSlotsHtml(wp)}<p class="small">Press and hold furniture in the room to sell it or put it away.</p>` : ''}
+      <h3>🛍️ Buy</h3>
       ${rows}
       <h3>For grown-ups</h3>
       <button class="btn" id="grownups">👪 Memberships, packs and codes</button>`, (b) => {
       const sw = b.querySelector('#shopWork'); if (sw) sw.onclick = hw ? doHomework : doWork;
+      if (wp) bindFurnSlots(b, wp, openShop);
       b.querySelectorAll('[data-buy]').forEach((el) => { el.onclick = () => {
         const it = FURN[el.dataset.buy];
         if ((state.coins || 0) < it.price) return toast(`You need ${it.price - (state.coins || 0)} more coins. Keep caring for your pets!`, 3000);
         state.coins -= it.price; sfx('coins'); state.furn[el.dataset.buy] = (state.furn[el.dataset.buy] || 0) + 1;
-        save(); bumpCoins(); toast(`${it.e} You got a ${it.n}! Place it from a pet's profile.`, 3500); openShop();
+        save(); bumpCoins(); toast(`${it.e} You got a ${it.n}! Place it in a room at the top of the shop.`, 3500); openShop();
       }; });
-      b.querySelectorAll('[data-lock]').forEach((el) => { el.onclick = () => toast('👑 This comes with the family membership or the Deluxe pack. Ask a grown-up!', 3500); });
-      b.querySelectorAll('[data-edu]').forEach((el) => { el.onclick = () => toast('🍎 School furniture comes with the Classroom membership. Ask your teacher!', 3500); });
       b.querySelector('#grownups').onclick = () => gate(openMemberships);
     });
   }
@@ -2902,6 +2932,9 @@
     try {
       const r = await RC().purchasePackage({ aPackage: pkg });
       const prod = IAP.products[pkg.product.identifier] || {};
+      if (prod.consumable && prod.item === 'coins') {
+        const n = prod.coins || 200; state.coins = (state.coins || 0) + n; save(); bumpCoins(); sfx('coins'); toast(`💰 +${n} coins!`, 3000);
+      }
       if (prod.consumable && prod.item === 'season') {
         const s = activeSeasons()[0];
         if (s) { state.packs[`season:${s.key}`] = 'store'; toast(`${s.e} Season pass on: every ${s.n} egg is yours!`, 4000); }
@@ -2924,7 +2957,7 @@
       <ul>${pl.perks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(planUntil(k)).toLocaleDateString()}</p>` : store ? `<div class="seg">${buyButtons(k)}</div>` : ''}</div>`).join('');
     const packs = Object.entries(CFG.packs).map(([k, pk]) => {
-      const have = k === 'season' ? activeSeasons().some((s) => hasPack(`season:${s.key}`)) : hasPack(k);
+      const have = pk.consumable && k !== 'season' ? false : k === 'season' ? activeSeasons().some((s) => hasPack(`season:${s.key}`)) : hasPack(k);
       const right = have ? '✓ Yours' : store ? buyButtons(k) : NATIVE ? '' : esc(pk.price);
       return `<div class="row"><span class="fe">${pk.e}</span><div class="grow"><strong>${esc(pk.n)}</strong><div class="sub">${esc(pk.desc)}</div></div><span class="sub">${right}</span></div>`;
     }).join('');
@@ -2942,7 +2975,7 @@
       <ul>${pl.perks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(planUntil(k)).toLocaleDateString()}</p>` : store ? `<div class="seg">${buyButtons(k)}</div>` : ''}</div>`).join('');
     const packs = Object.entries(CFG.packs).map(([k, pk]) => {
-      const have = k === 'season' ? activeSeasons().some((s) => hasPack(`season:${s.key}`)) : hasPack(k);
+      const have = pk.consumable && k !== 'season' ? false : k === 'season' ? activeSeasons().some((s) => hasPack(`season:${s.key}`)) : hasPack(k);
       const right = have ? '✓ Yours' : store ? buyButtons(k) : NATIVE ? '' : esc(pk.price);
       return `<div class="row"><span class="fe">${pk.e}</span><div class="grow"><strong>${esc(pk.n)}</strong><div class="sub">${esc(pk.desc)}</div></div><span class="sub">${right}</span></div>`;
     }).join('');
@@ -3643,6 +3676,10 @@
     if (visit) { gameTap(pt); return; }
     ptr = { id: e.pointerId, x0: pt.x, y0: pt.y, x: pt.x, y: pt.y, t0: now, kind: 'pending', onPet: false, dir: 0, ext: pt.x, rev: 0, hist: [[now, pt.x, pt.y]], holdTimer: 0 };
     try { canvas.setPointerCapture(e.pointerId); } catch {}
+    const fp = state.pet, fside = fp && fp.stage !== 'egg' && !fp.away && !onPet(pt, 2) && pt.y > 10 ? (pt.x < 36 && placed(fp).L ? 'L' : pt.x > 56 && placed(fp).R ? 'R' : '') : '';
+    if (fside) ptr.holdTimer = setTimeout(() => {      // press and hold furniture: sell it or put it away
+      if (ptr && ptr.kind === 'pending' && Math.hypot(ptr.x - ptr.x0, ptr.y - ptr.y0) < 4) { ptr.kind = 'done'; openFurnPiece(fside); }
+    }, 550);
     if (!canTouchPlay()) return;          // taps on eggs and sleeping pets still work when the finger lifts
     if (toy.mode !== 'carry' && Math.hypot(pt.x - toy.x, pt.y - toy.y) <= 7) {
       ptr.kind = 'ball'; toy.mode = 'held'; toy.thrown = false; if (action && (action.bored || action.hw)) action = null; endHomeworkByTouch();
