@@ -255,3 +255,5 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 .fam-n.on { background: var(--good, #7cc9a6); color: #fff; }
 .fam-act { display: flex; gap: 6px; }
 .fam-act .btn { padding: 8px 10px; }
+
+.live-tag { display: block; font-size: 10px; font-weight: 700; color: #2f9e6a; }

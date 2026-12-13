@@ -39,6 +39,7 @@ function db() {
   if ($db) return $db;
   $db = new PDO('sqlite:' . (getenv('PUFFLING_CLAIM_DB') ?: site_root() . '/puffling-claims.sqlite'));
   $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+  $db->exec('PRAGMA journal_mode = WAL'); $db->exec('PRAGMA busy_timeout = 3000');   // live playdates read and write a few times a second
   // seats: which device uses each family code. kind = "iPhone", "Android tablet"…; name = a label the parent gives it.
   $db->exec('CREATE TABLE IF NOT EXISTS seats (fid TEXT NOT NULL, seat INTEGER NOT NULL, device TEXT NOT NULL, kind TEXT, name TEXT, at INTEGER NOT NULL, seen INTEGER, PRIMARY KEY (fid, seat))');
   // families: owner = the parent's device (manages the family); user = RevenueCat app user id for store memberships.

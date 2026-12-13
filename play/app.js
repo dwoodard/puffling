@@ -1966,6 +1966,7 @@
     tricks: { msg: (a, b) => `${a} and ${b} are doing tricks together! ✨`, bump: { fun: 4, energy: -2 } },
     dance:  { msg: () => (visit && visit.game && visit.game.text) || '💃 Dance party!', bump: { fun: 5, energy: -2 } },
     hide:   { msg: () => (visit && visit.game && visit.game.text) || '🙈 Hide and seek!', bump: { fun: 5, energy: -1 } },
+    tug:    { msg: () => (visit && visit.game && visit.game.text) || '🪢 Tug-of-war!', bump: { fun: 5, energy: -2 } },
     cheer:  { msg: () => (visit && visit.game && visit.game.text) || 'Great job!', bump: { fun: 2 } },
   };
   function startVisit(friend, opts = {}) {
@@ -1977,7 +1978,8 @@
     action = null; resetTouch();
     const now = performance.now();
     visit = { friend, mate: opts.mate || null, playdate: !!opts.playdate, go: opts.go || 0, mode: opts.mode || 'hang', start: now, modeStart: now, lastBump: now, onEnd: opts.onEnd,
-      game: opts.game && opts.go && GAMES[opts.game] ? newGame(opts.game, opts.go) : null };
+      game: opts.game && opts.go && GAMES[opts.game] ? newGame(opts.game, opts.go) : null, fx: [] };
+    if (opts.room) liveStart(opts.room);
     bump({ fun: 10 + (persona(p).visit || 0) });
     if (visit.mate) visit.mate.stats.fun = clamp(visit.mate.stats.fun + 10);
     save(); syncUI();
@@ -1990,12 +1992,13 @@
   function setVisitMode(mode) {
     if (!visit || visit.go) return;
     visit.mode = mode; visit.modeStart = performance.now(); lastTouch = performance.now();
-    visit.game = GAMES[mode] ? newGame(mode, Date.now()) : null;
+    visit.game = GAMES[mode] ? newGame(mode, wallNow()) : null;
     syncUI();
   }
   function endVisit(quiet) {
     if (!visit) return;
     const v = visit; visit = null;
+    liveStop(); syncLiveBar();
     if (!quiet) { earn(3); toast(`👋 ${v.friend.n} waved goodbye. See you next time!`, 2600); }
     save(); syncUI();
     if (v.onEnd && !quiet) v.onEnd();
@@ -2006,7 +2009,7 @@
   const SYNC_MODES = ['play', 'hang', 'tricks'];
   const gameOffset = (v) => (v.game ? v.game.len + CHEER_MS : 0);
   function syncMode(v) {
-    const e = Math.max(0, Date.now() - v.go);
+    const e = Math.max(0, wallNow() - v.go);
     if (v.game && e < v.game.len) return v.game.kind;
     if (v.game && e < v.game.len + CHEER_MS) return 'cheer';
     return SYNC_MODES[Math.floor((e - gameOffset(v)) / 20000) % SYNC_MODES.length];
@@ -2016,11 +2019,12 @@
     const p = state.pet;
     if (!p) { visit = null; return; }
     if (visit.go) {
-      if (Date.now() > visit.go + PLAYDATE_LEN) return endVisit();
+      syncLiveBar();
+      if (wallNow() > visit.go + PLAYDATE_LEN) return endVisit();
       const m = syncMode(visit);
       if (m !== visit.mode) { if (GAMES[visit.mode] && !GAMES[m]) finishGame(); visit.mode = m; syncUI(); }
     } else if (visit.game) {
-      if (GAMES[visit.mode] && Date.now() - visit.game.base > visit.game.len) { finishGame(); visit.mode = 'cheer'; visit.modeStart = now; syncUI(); }
+      if (GAMES[visit.mode] && wallNow() - visit.game.base > visit.game.len) { finishGame(); visit.mode = 'cheer'; visit.modeStart = now; syncUI(); }
       else if (visit.mode === 'cheer' && now - visit.modeStart > CHEER_MS) { visit.game = null; setVisitMode('hang'); }
     }
     if (now - visit.lastBump > 5000) {
@@ -2060,10 +2064,11 @@
     const f = visit.friend, me = { sp: p.species, s: p.stage, file, id: p.id || '', n: p.name, mine: true };
     const them = { sp: f.sp, s: f.s, file: coatFile(f.sp, f.c), id: f.i || '~', n: f.n };
     const [L, R] = me.id <= them.id ? [me, them] : [them, me];
-    const wall = Date.now(), mode = syncMode(visit), left = Math.max(0, Math.ceil((visit.go + PLAYDATE_LEN - wall) / 1000));
+    const wall = wallNow(), mode = syncMode(visit), left = Math.max(0, Math.ceil((visit.go + PLAYDATE_LEN - wall) / 1000));
     const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     if (gameMode(mode)) {
       renderGame(now, L, R, y, mode);
+      drawLiveFx(now, y);
       if (now - lastStatusSet > 900) { lastStatusSet = now; say(`${visit.game.text} · ${clock}`, 1200); }
       return;
     }
@@ -2088,6 +2093,7 @@
     if (fxL) drawFx(ctx, fxL, (k % 5000) / 5000, 12, y, now);
     if (fxR) drawFx(ctx, fxR, (k % 5000) / 5000, 52, y, now);
     if (hearts) for (let i = 0; i < 3; i++) { const t = (wall / 1000 * 0.7 + i / 3) % 1; drawHeart(Math.round(45 + Math.sin((t + i) * 6) * 4), Math.round(42 - t * 34)); }
+    drawLiveFx(now, y);
     if (now - lastStatusSet > 900) { lastStatusSet = now; say(`${VISIT_MODES[mode].msg(L.n, R.n)} · ${clock}`, 1200); }
   }
   let lastStatusSet = 0;
@@ -2891,14 +2897,124 @@
   canvas.addEventListener('pointercancel', (e) => endPointer(e, true));
   addEventListener('resize', () => { if (offered) offered.pos = ''; });
 
-  // ---------- playdate games: dance party and hide and seek ----------
+  // ---------- live playdates (code server: server/live.php) ----------
+  // After the two QR scans, both phones join a short-lived room on the server and swap game moves a few times a
+  // second: a shared dance score, finding the hider together, tug-of-war, waves and throwing the ball across.
+  // Scanning each other's codes is still how a playdate starts, so only kids who are together can play.
+  // Without the server (or offline) playdates work as before, each phone on its own clock.
+  const liveUrl = () => serverUrl('live.php');
+  const live = { room: '', seq: 0, out: [], busy: false, timer: 0, ok: 0, rtt: 1e9 };
+  let liveOffset = 0;                                          // server clock minus this phone's clock
+  const wallNow = () => Date.now() + liveOffset;
+  const TUG_STOP = 1500;
+  const newRoomId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+  async function livePost(room, events) {
+    const t0 = Date.now();
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const kill = setTimeout(() => ctl && ctl.abort(), 4000);
+    try {
+      const r = await fetch(liveUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined,
+        body: JSON.stringify({ room, from: deviceId(), since: live.seq, events }) });
+      const j = await r.json(), t1 = Date.now();
+      if (j && j.now && t1 - t0 < live.rtt) { live.rtt = t1 - t0; liveOffset = j.now - (t0 + t1) / 2; }   // keep the quickest round trip
+      return j;
+    } finally { clearTimeout(kill); }
+  }
+  async function liveHello(room) {
+    if (!liveUrl() || !room) return false;
+    live.seq = 0; live.rtt = 1e9; liveOffset = 0;
+    try {
+      let j = await livePost(room, [{ k: 'hello', d: {}, t: Date.now() }]);
+      if (j && j.ok) { live.seq = 0; j = await livePost(room, []); }       // a second trip sharpens the clock match
+      return !!(j && j.ok);
+    } catch { liveOffset = 0; return false; }
+  }
+  function liveStart(room) {
+    live.room = room; live.out = []; live.ok = performance.now();
+    clearInterval(live.timer); live.timer = setInterval(livePump, 300);
+  }
+  async function livePump() {
+    if (!live.room || live.busy) return;
+    const g = visit && visit.game;
+    if (g && g.kind === 'tug' && g.dirty) { g.dirty = false; live.out.push({ k: 'tug', d: { n: g.taps }, t: wallNow() }); }
+    live.busy = true;
+    const events = live.out.splice(0, 20);
+    try {
+      const j = await livePost(live.room, events);
+      if (j && j.ok) { live.ok = performance.now(); live.seq = j.seq; for (const e of j.events || []) onLive(e); }
+      else live.out.unshift(...events);
+    } catch { live.out.unshift(...events.filter((e) => e.k !== 'tug')); }
+    finally { live.busy = false; }
+  }
+  function liveStop() {
+    if (live.room) livePost(live.room, [{ k: 'bye', d: {}, t: wallNow() }]).catch(() => {});
+    clearInterval(live.timer); live.room = ''; live.out = [];
+  }
+  const liveConnected = () => !!(live.room && visit && visit.go && performance.now() - live.ok < 3000);
+  function liveSend(k, d) { if (live.room) live.out.push({ k, d: d || {}, t: wallNow() }); }
+  // which side of the screen my pet is on during a QR playdate (same rule as renderSyncedVisit)
+  const mySide = () => { const p = state.pet, f = visit && visit.friend; return (p && p.id || '') <= ((f && f.i) || '~') ? 'L' : 'R'; };
+  const otherSide = (s) => (s === 'L' ? 'R' : 'L');
+  function onLive(e) {
+    if (!visit || !visit.go) return;
+    const g = visit.game, now = performance.now(), fs = otherSide(mySide());
+    if (e.k === 'wave') { visit.fx = (visit.fx || []).concat({ kind: 'wave', side: fs, start: now }); say(`👋 ${visit.friend.n} waves at you!`, 1500); lastStatusSet = now; }
+    else if (e.k === 'throw') { visit.fx = (visit.fx || []).concat({ kind: 'throw', side: fs, start: now }); }
+    else if (e.k === 'bye') { toast(`👋 ${visit.friend.n} said goodbye.`, 2500); }
+    else if (g && e.k === 'dance' && g.kind === 'dance') { g.friendPoints = (g.friendPoints || 0) + (+e.d.p || 0); g.friendFlash = { t: now, perfect: !!e.d.perfect }; }
+    else if (g && e.k === 'found' && g.kind === 'hide') {
+      const r = +e.d.r;
+      if (g.found[r] == null && r >= 0 && r < HIDE_ROUNDS) { g.found[r] = +e.d.k; g.friendFound = (g.friendFound || 0) + 1; say(`${visit.friend.n} found them! 🎉`, 1500); lastStatusSet = now; }
+    }
+    else if (g && e.k === 'tug' && g.kind === 'tug') g.friendTaps = Math.max(g.friendTaps || 0, +e.d.n || 0);
+  }
+  // live buttons in the visit bar
+  function liveAction(kind) {
+    if (!liveConnected()) return;
+    const now = performance.now(), me = mySide();
+    if (kind === 'wave') { visit.fx = (visit.fx || []).concat({ kind: 'wave', side: me, start: now }); liveSend('wave'); }
+    if (kind === 'throw') {
+      if ((visit.fx || []).some((f) => f.kind === 'throw' && now - f.start < 900)) return;
+      visit.fx = (visit.fx || []).concat({ kind: 'throw', side: me, start: now }); liveSend('throw');
+    }
+  }
+  document.querySelectorAll('[data-live]').forEach((b) => { b.onclick = () => liveAction(b.dataset.live); });
+  let liveShown = null;
+  function syncLiveBar() {
+    const on = liveConnected();
+    if (on === liveShown) return;
+    liveShown = on;
+    document.querySelectorAll('[data-live]').forEach((b) => { b.hidden = !on; });
+    const tag = $('liveTag'); if (tag) tag.hidden = !on;
+  }
+  // waves and balls flying between the two pets, on top of whatever they're doing
+  function drawLiveFx(now, y) {
+    if (!visit || !visit.fx || !visit.fx.length) return;
+    visit.fx = visit.fx.filter((f) => now - f.start < 1500);
+    for (const f of visit.fx) {
+      const t = (now - f.start) / 1500, x = f.side === 'L' ? 12 : 52;
+      if (f.kind === 'wave') {
+        for (let i = 0; i < 3; i++) drawHeart(x + 8 + i * 6, Math.round(y + 6 - t * 18 - i * 3));
+        drawFx(ctx, 'sparkles', t, x, y, now);
+      } else {
+        const k = Math.min(1, (now - f.start) / 800), from = f.side === 'L' ? 30 : 64, to = f.side === 'L' ? 64 : 30;
+        const bx = Math.round(from + (to - from) * k), by = Math.round(y + 18 - Math.sin(k * Math.PI) * 22);
+        ctx.fillStyle = '#42263a'; ctx.fillRect(bx - 1, by - 2, 3, 5); ctx.fillRect(bx - 2, by - 1, 5, 3);
+        ctx.fillStyle = '#f0566e'; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(bx - 1, by - 1, 1, 1);
+        if (k >= 1) drawFx(ctx, 'sparkles', (now - f.start - 800) / 700, f.side === 'L' ? 52 : 12, y, now);
+      }
+    }
+  }
+
+  // ---------- playdate games: dance party, hide and seek, tug-of-war ----------
   // Everything in a game is worked out from its start time, so two phones that agreed on a start time
-  // see the same dance and the same hiding spots. Each kid taps on their own phone, and each phone keeps
-  // its own stars (sharing taps live between phones needs a connection; see notes.md).
+  // see the same dance and the same hiding spots. Each kid taps on their own phone. With a live room (server)
+  // the phones also share their taps: one team dance score, a find on either phone counts for both, tug-of-war.
   const BEAT = 600, DANCE_BEATS = 64, LEAD = 2400, HIDE_ROUND = 15000, HIDE_ROUNDS = 3, CHEER_MS = 6000;
   const GAMES = {
     dance: { n: 'Dance party', e: '💃', len: DANCE_BEATS * BEAT },
     hide:  { n: 'Hide and seek', e: '🙈', len: HIDE_ROUND * HIDE_ROUNDS },
+    tug:   { n: 'Tug-of-war', e: '🪢', len: 20000, live: true },     // needs a live room
   };
   const HIDE_SPOTS = [{ x: 4, n: 'box' }, { x: 40, n: 'bush' }, { x: 76, n: 'pillows' }];
   function rng(seed, i) {
@@ -2912,6 +3028,8 @@
       g.notes = []; let gap = 0;
       for (let b = 4; b < DANCE_BEATS - 2; b++) { if (rng(base, b) < 0.62 || gap >= 2) { g.notes.push(b * BEAT); gap = 0; } else gap++; }
       g.max = g.notes.length * 2;
+    } else if (kind === 'tug') {
+      g.taps = 0; g.friendTaps = 0; g.max = 1;
     } else {
       g.spots = []; for (let r = 0; r < HIDE_ROUNDS; r++) g.spots.push(Math.floor(rng(base, 100 + r) * 3));
       g.max = HIDE_ROUNDS;
@@ -2923,10 +3041,17 @@
     const g = visit && visit.game;
     if (!g || g.done) return;
     g.done = true;
-    const ratio = g.max ? g.points / g.max : 0;
-    g.stars = g.kind === 'dance' ? (ratio >= 0.7 ? 3 : ratio >= 0.4 ? 2 : 1) : Math.max(1, g.points);
+    const team = !!live.room;          // live: both phones count the same things, so they get the same stars
+    const ratio = g.max ? (g.kind === 'dance' && team ? (g.points + (g.friendPoints || 0)) / (g.max * 2) : g.points / g.max) : 0;
+    let msg = '';
+    if (g.kind === 'tug') {
+      g.won = g.taps > (g.friendTaps || 0); g.tie = g.taps === (g.friendTaps || 0);
+      g.stars = g.won ? 3 : 2;
+      msg = g.tie ? "It's a tie! What a pull!" : g.won ? 'You won the tug-of-war!' : `${visit.friend.n} pulled harder this time!`;
+    } else if (g.kind === 'hide' && team) g.stars = Math.max(1, Object.keys(g.found).length);     // rounds anyone found the hider
+    else g.stars = g.kind === 'dance' ? (ratio >= 0.7 ? 3 : ratio >= 0.4 ? 2 : 1) : Math.max(1, g.points);
     bump({ fun: 6 + g.stars * 3, energy: -3 }); earn(2 + g.stars);
-    toast(`${GAMES[g.kind].e} ${GAMES[g.kind].n}: ${'⭐'.repeat(g.stars)}`, 3000);
+    toast(`${GAMES[g.kind].e} ${msg ? msg + ' ' : (team ? `Team ${GAMES[g.kind].n.toLowerCase()}` : GAMES[g.kind].n) + ': '}${'⭐'.repeat(g.stars)}`, 3000);
     save(); syncUI();
   }
   // where each pet is in hide and seek at time k of the round
@@ -2938,13 +3063,20 @@
   function gameTap(pt) {
     const g = visit && visit.game;
     if (!g || g.done || !GAMES[visit.mode]) return;
-    const e = Date.now() - g.base, now = performance.now();
+    const e = wallNow() - g.base, now = performance.now();
+    if (g.kind === 'tug') {
+      if (e < 3000) { say('Wait for it… 🪢', 700); lastStatusSet = now; return; }
+      if (e > g.len - TUG_STOP) return;      // the last moment is for both phones to catch up, so they agree on the winner
+      g.taps++; g.dirty = true; g.pull = now;
+      return;
+    }
     if (g.kind === 'dance') {
       let best = -1, bd = 1e9;
       for (let i = 0; i < g.notes.length; i++) { if (g.judged[i]) continue; const d = Math.abs(g.notes[i] - e); if (d < bd) { bd = d; best = i; } }
       if (best < 0 || bd > 300) return;
       g.judged[best] = bd <= 150 ? 2 : 1; g.points += g.judged[best];
       g.flash = { t: now, perfect: bd <= 150 };
+      liveSend('dance', { p: g.judged[best], perfect: bd <= 150 });
       say(bd <= 150 ? '✨ Perfect!' : '👍 Good!', 700); lastStatusSet = now;
       return;
     }
@@ -2956,6 +3088,7 @@
     if (i < 0) return;
     if (i === g.spots[r]) {
       g.found[r] = k; if (!g.tries[r]) g.points++;
+      liveSend('found', { r, k });
       say(g.tries[r] ? 'Found them! 🎉' : 'Found them on the first try! 🎉', 1500); lastStatusSet = now;
     } else {
       g.tries[r] = (g.tries[r] || 0) + 1; g.shake = { i, t: now };
@@ -2986,7 +3119,7 @@
   function renderGame(now, L, R, y, mode) {
     const g = visit.game;
     if (!g) return;
-    const e = Date.now() - g.base;
+    const e = wallNow() - g.base;
     if (mode === 'cheer') {
       drawSprite(L.file, `${L.s}_happy`, 0, now, 12, y, false); drawSprite(R.file, `${R.s}_happy`, 0, now, 52, y, true);
       drawFx(ctx, 'sparkles', (now % 2000) / 2000, 12, y, now); drawFx(ctx, 'sparkles', (now % 2000) / 2000, 52, y, now);
@@ -3016,7 +3149,23 @@
         ctx.fillStyle = NC[i % 4]; ctx.fillRect(nx, 3, 1, 5); ctx.fillRect(nx - 2, 6, 3, 2); ctx.fillRect(nx + 1, 3, 2, 1);
       }
       if (g.flash && now - g.flash.t < 500) drawFx(ctx, 'sparkles', (now - g.flash.t) / 500, L.mine ? 12 : 52, y, now);
-      g.text = beat < 4 ? `💃 Get ready… ${4 - beat}` : '💃 Tap when a note reaches the circle!';
+      if (g.friendFlash && now - g.friendFlash.t < 500) drawFx(ctx, 'sparkles', (now - g.friendFlash.t) / 500, L.mine ? 52 : 12, y, now);
+      g.text = beat < 4 ? `💃 Get ready… ${4 - beat}` : g.friendPoints != null ? `💃 Team score: ${g.points + g.friendPoints} ⭐` : '💃 Tap when a note reaches the circle!';
+      return;
+    }
+    if (g.kind === 'tug') {
+      // the rope: the flag moves toward whoever is tapping faster
+      const mineL = !!L.mine, tl = mineL ? g.taps : (g.friendTaps || 0), tr = mineL ? (g.friendTaps || 0) : g.taps;
+      const mx = Math.round(48 - clampN((tl - tr) * 1.2, -20, 20)), ry = y + 18;
+      ctx.fillStyle = '#8a5a3a'; ctx.fillRect(22, ry, 52, 2); ctx.fillStyle = '#c48a5a'; ctx.fillRect(22, ry, 52, 1);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(47, ry - 6, 2, 14);
+      const lean = e > 3000 && e < g.len ? Math.round(Math.sin(now / 120) * 1) : 0, done = e >= g.len;
+      const aL = done ? (tl >= tr ? 'happy' : 'sad') : 'playful', aR = done ? (tr >= tl ? 'happy' : 'sad') : 'playful';
+      drawSprite(L.file, `${L.s}_${aL}`, 0, now, 6 - lean, y, false);
+      drawSprite(R.file, `${R.s}_${aR}`, 0, now, 58 + lean, y, true);
+      ctx.fillStyle = '#42263a'; ctx.fillRect(mx - 1, ry - 8, 2, 10); ctx.fillStyle = '#f0566e'; ctx.fillRect(mx + 1, ry - 8, 6, 4);   // the flag, on top
+      if (g.pull && now - g.pull < 200) drawFx(ctx, 'sparkles', (now - g.pull) / 200, mineL ? 6 : 58, y, now);
+      g.text = e < 3000 ? `🪢 Get ready… ${3 - Math.floor(e / 1000)}` : e > g.len - TUG_STOP ? `🪢 Stop! You ${g.taps} · ${visit.friend.n} ${g.friendTaps || 0}` : `🪢 Tap tap tap! You ${g.taps} · ${visit.friend.n} ${g.friendTaps || 0}`;
       return;
     }
     // hide and seek: the pets take turns hiding, and you find them
@@ -3039,7 +3188,7 @@
         drawSprite(hider.file, t < 1 ? `${hider.s}_walk` : `${hider.s}_happy`, 0, now, Math.round(hs.tx + (hx - hs.tx) * t), y, t < 1 && hx < hs.tx);
       }
     }
-    g.text = k < 3000 ? `🙈 ${seeker.n} is counting… ${3 - Math.floor(k / 1000)}` : hs.popped ? (g.found[r] != null ? `You found ${hider.n}! 🎉` : `There's ${hider.n}! Peekaboo!`) : `Where is ${hider.n} hiding? Tap a hiding spot!`;
+    g.text = k < 3000 ? `🙈 ${seeker.n} is counting… ${3 - Math.floor(k / 1000)}` : hs.popped ? (g.found[r] != null ? `Found ${hider.n}! 🎉` : `There's ${hider.n}! Peekaboo!`) : `Where is ${hider.n} hiding? Tap a hiding spot!`;
   }
 
   // ---------- likes, dislikes and the hatch certificate ----------
@@ -3308,8 +3457,9 @@
       if (typeof f.r === 'string' && /^\w{1,16}$/.test(f.r)) out.r = f.r;
       const g = typeof f.g === 'number' ? f.g : 0, w = typeof f.w === 'string' ? f.w.slice(0, 12) : '';
       const a = typeof f.a === 'string' && GAMES[f.a] ? f.a : '';
+      const l = typeof f.l === 'string' && /^[a-z0-9]{12}$/.test(f.l) ? f.l : '';
       if (out.s === 'teen' && !SP()[out.sp].coats[out.c]) return null;
-      return { f: out, t: typeof f.t === 'number' ? f.t : 0, g, w, a };
+      return { f: out, t: typeof f.t === 'number' ? f.t : 0, g, w, a, l };
     } catch { return null; }
   }
   function addFriend(f) {
@@ -3373,7 +3523,7 @@
 
   async function openMyCode() {
     try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
-    const games = [['', '🎾', 'Play'], ['dance', GAMES.dance.e, GAMES.dance.n], ['hide', GAMES.hide.e, 'Hide & seek']];
+    const games = [['', '🎾', 'Play'], ['dance', GAMES.dance.e, GAMES.dance.n], ['hide', GAMES.hide.e, 'Hide & seek']].concat(liveUrl() ? [['tug', GAMES.tug.e, GAMES.tug.n]] : []);
     if (!GAMES[state.playGame]) state.playGame = '';
     const paintCode = (b) => {
       const { size, paint } = qrFor(codeFor(state.pet, true, state.playGame ? { a: state.playGame } : null));
@@ -3446,7 +3596,7 @@
   // QR playdates have no internet connection, so the two phones agree on a start time instead:
   // the first phone to scan shows a reply code holding that time, the second phone scans it, and both
   // play the same visit, driven by the clock, from that moment on.
-  function gotPlaydate({ f, t, g, w, a }) {
+  async function gotPlaydate({ f, t, g, w, a, l }) {
     const p = state.pet;
     const friend = addFriend(f);
     if (!friend) return toast("That's your own code! Scan your friend's code instead.");
@@ -3455,24 +3605,36 @@
     }
     if (!p || p.stage === 'egg' || p.away) return toast(`${f.n} is now your friend! Playdates need a hatched pet at home.`, 3500);
     const reply = g && (!w || w === p.id);
-    if (reply && Date.now() > g + PLAYDATE_LEN) return toast(`That playdate is over. Ask ${f.n} for a fresh code!`, 3500);
-    const go = reply ? g : Date.now() + HANDSHAKE_MS;
+    // live room: the first phone to scan opens one (if it can reach the server); the other joins it
+    let room = '', game = a;
+    if (liveUrl()) {
+      toast('Connecting…', 3000);
+      if (reply && l) room = (await liveHello(l)) ? l : '';
+      else if (!reply) { const r = newRoomId(); room = (await liveHello(r)) ? r : ''; }
+    }
+    if (!room) liveOffset = 0;
+    if (GAMES[game] && GAMES[game].live && !room && !reply) game = 'dance';      // tug-of-war needs the live room
+    if (reply && wallNow() > g + PLAYDATE_LEN) return toast(`That playdate is over. Ask ${f.n} for a fresh code!`, 3500);
+    const go = reply ? g : wallNow() + HANDSHAKE_MS;
     tick();
     bump({ fun: 25, energy: -5, hunger: -4 });
     friend.h = (friend.h || 0) + 1;
     earn(10);
     save();
-    countdownTo(friend, go, reply ? null : codeFor(p, true, a ? { g: go, w: f.i || '', a } : { g: go, w: f.i || '' }), a);
+    const extra = { g: go, w: f.i || '' };
+    if (game) extra.a = game;
+    if (room) extra.l = room;
+    countdownTo(friend, go, reply ? null : codeFor(p, true, extra), game, room);
   }
   let countdownTimer = 0;
-  async function countdownTo(friend, go, replyCode, game) {
+  async function countdownTo(friend, go, replyCode, game, room) {
     clearInterval(countdownTimer);
     const begin = () => {
       clearInterval(countdownTimer); closeSheet();
       toast(`❤️ Playdate with ${friend.n}! Friendship hearts: ${friend.h}`, 3000);
-      startVisit(friend, { playdate: true, go, game });
+      startVisit(friend, { playdate: true, go, game, room });
     };
-    if (Date.now() >= go) return begin();
+    if (wallNow() >= go) return begin();
     let qr = '';
     if (replyCode) {
       try { await loadScript('vendor/qrcode.min.js'); qr = replyCode; } catch { qr = ''; }
@@ -3483,13 +3645,14 @@
       <div class="qr-wrap"><canvas id="qrc" width="${made.size}" height="${made.size}" aria-label="Reply code"></canvas></div>` :
       `<p class="small center">Starting together with <strong>${esc(friend.n)}</strong>'s phone…</p>`}
       ${GAMES[game] ? `<p class="center"><strong>${GAMES[game].e} ${GAMES[game].n}</strong></p>` : ''}
-      <p class="center countdown">Starting in <strong id="cd">${Math.ceil((go - Date.now()) / 1000)}</strong></p>
+      ${room ? '<p class="small center">🟢 Live: your taps show up on both phones</p>' : ''}
+      <p class="center countdown">Starting in <strong id="cd">${Math.ceil((go - wallNow()) / 1000)}</strong></p>
       <button class="btn" id="cdNow">Start now</button>`, (b) => {
       if (made) made.paint(b.querySelector('#qrc'));
       b.querySelector('#cdNow').onclick = begin;
     }, true);
     countdownTimer = setInterval(() => {
-      const left = Math.ceil((go - Date.now()) / 1000), el = $('cd');
+      const left = Math.ceil((go - wallNow()) / 1000), el = $('cd');
       if (left <= 0) return begin();
       if (el) el.textContent = left;
     }, 250);

@@ -56,7 +56,7 @@ Install it before the egg hatches. On iPhone, the Home Screen app keeps its own 
 - **Choosing eggs:** players always choose the species for a new room, or pick a 🎲 Mystery egg.
 - **Categories:** species are grouped in `pets/pets.json` (`categories` + each species' `group`), currently Classic pets, Wild friends and Magical pets. Add a category or a species in `tools/make_pets.py` and the egg picker, Pet Book and game pick it up with no other code changes.
 - **Friends:** a friend link carries just the pet's name, species, coat, stage and a random pet id in the URL (`#friend=...`). Opening it adds that pet to your friend list.
-- **QR playdates:** Visit → Show my code puts the same info in a QR code plus the time it was shown. A friend scans it with Visit → Scan code (in-app camera, works in the installed app). Codes newer than 15 minutes count as a playdate: big fun boost and a friendship heart. Older codes just add the friend. No server is involved.
+- **QR playdates:** Visit → Show my code puts the same info in a QR code plus the time it was shown. A friend scans it with Visit → Scan code (in-app camera, works in the installed app). Codes newer than 15 minutes count as a playdate: big fun boost and a friendship heart. Older codes just add the friend. Without internet no server is involved; when both phones are online the playdate goes live (see below).
 - **Backup:** Settings → Copy backup code / Restore from code.
 - **Hatch certificate:** shows when an egg hatches; open it again from the pet's profile or the Pet Book. Each pet has likes and dislikes (snacks, rooms); disliked rooms make fun drop faster.
 - **Secret pets in the store apps:** an egg code for a secret pet (or the owner pass) downloads it from the website and keeps it on the phone (`importChars` in `app.js`).
@@ -65,6 +65,7 @@ Install it before the egg hatches. On iPhone, the Home Screen app keeps its own 
 - **Family codes:** a family code has 6 seats (`.s1`–`.s6`); the code server (`server/`, `codeServer` in `play/config.js`) makes each seat work on one device and makes family codes for store purchases (checked with RevenueCat).
 - **Touch play:** drag left/right to walk, swipe up to jump, hold for a cuddle, rub for a belly rub, flick the ball to play fetch, and drag food to your pet.
 - **Playdate games:** pick 💃 Dance party or 🙈 Hide and seek on the QR code screen (or on the visit bar). Both phones play the same game from the shared start time.
+- **Live playdates:** when both phones can reach the server (`server/live.php`), taps show up on both phones: a shared dance score, team hide and seek, 🪢 Tug-of-war (live only), and 👋 Wave / 🎾 Throw the ball buttons. If not, the no-internet version runs.
 - **Test speed (owner pass only):** Settings → 60× or 600× to fast-forward time while testing.
 
 Tuning numbers (decay rates, hatch time, growing-up time) are at the top of `app.js`.
@@ -76,7 +77,7 @@ Change `VERSION` in `play/sw.js` (for example `puffling-play-v9`) whenever you d
 ## Not possible without a server
 
 - **Push notifications** ("Mochi is hungry!") need a small backend to send them.
-- **Live friend visits:** right now a visit uses your friend's pet as it was when they shared the link.
+- **Live friend visits from far away:** live play needs a QR scan today; a visit from a saved friend still uses their pet as it was when they shared the link.
 
 ## Personalities, boredom and visits
 

@@ -2,7 +2,7 @@
 
 _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 
-**Where things stand:** the web game is live at https://pufflings.on-forge.com/ (game at `/play/`), deployed from Forge: push to `main`, GitHub checks it and moves `production`, and Forge deploys. The old GitHub Pages copy (https://dwoodard.github.io/puffling/) still runs. It has 83 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 5 secret pets (John, Sam, Larry, David and Darryl). Kids can also draw their own pets in the pet maker (`maker.html`). There's a pet editor, an admin page, QR playdates with games, touch play, hatch certificates, memberships through signed codes (family = 6 codes), and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
+**Where things stand:** the web game is live at https://pufflings.on-forge.com/ (game at `/play/`), deployed from Forge: push to `main`, GitHub checks it and moves `production`, and Forge deploys. The old GitHub Pages copy (https://dwoodard.github.io/puffling/) still runs. It has 83 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 5 secret pets (John, Sam, Larry, David and Darryl). Kids can also draw their own pets in the pet maker (`maker.html`). There's a pet editor, an admin page, QR playdates with games (live over the server when both phones are online), touch play, hatch certificates, memberships through signed codes (family = 6 codes), and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
 
 ## ⏭️ Do these next (in order)
 
@@ -150,23 +150,18 @@ Every season below has art and releases **automatically** at local midnight on i
 
 ---
 
-## 🤝 Live play between phones (next big feature)
+## 🤝 Live play between phones (added December 13, 2026)
 
-Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: both phones agree on a start time over the QR codes and play the same game from the clock. Each kid taps on their own phone, so **each phone keeps its own stars**, and one kid's taps don't show up on the other phone. Live play fixes that: tug-of-war, throwing the ball to your friend's pet, live waves and high-fives, and a shared dance score.
+Playdates now go live over the Forge server when both phones are online (`server/live.php`, plain PHP + SQLite, no Laravel or WebSockets needed). The first phone to scan opens a random room and puts its id in the reply QR code; the other phone joins. Each phone checks for new moves about 3 times a second and lines up its clock with the server's, so both phones start together even when their clocks disagree.
+- [x] 🪢 **Tug-of-war** (new game, live only): tap as fast as you can; the flag moves toward whoever is faster. Taps stop 1.5 s before the end so both phones agree on the winner (3 stars, the other pet gets 2).
+- [x] 💃 Dance party: one shared team score on both phones. 🙈 Hide and seek: a find on either phone counts for both.
+- [x] 👋 Wave and 🎾 Throw the ball buttons during any live playdate; the friend's phone shows it. A small 🟢 live tag on the Goodbye button.
+- [x] Fallback: if either phone can't reach the server, the old no-internet playdate runs (tug-of-war turns into the dance party).
+- [x] Privacy: rooms hold only moves, the random device id and the time, deleted after 15 minutes. Privacy page updated.
+- [ ] Add "live playdates" to the store privacy forms (App Store privacy labels, Google Play data safety): device id + gameplay, not linked to identity, deleted quickly.
+- [ ] Later: more live games (catch, follow the leader), and high-fives.
 
-**Option A: a small server (works for the web game and both apps)**
-- [ ] Laravel app on Forge/DigitalOcean with Laravel Reverb (WebSockets). One "room" per playdate, made from the code both phones already scan (the QR code carries a room id).
-- [ ] Messages are only game moves ("threw ball at 0.4 s", "tapped beat 12"). No accounts, names stay on the phones (send pet name and species only), rooms deleted when the playdate ends. Keeps COPPA simple; update the privacy policy and store privacy forms.
-- [ ] Fallback: if either phone is offline, play today's no-internet version.
-- [ ] Cost: fits on the smallest droplet you already run.
-
-**Option B: Bluetooth, phones next to each other (store apps only)**
-- [ ] The web/Home Screen version can't use Bluetooth: Safari on iPhone doesn't support Web Bluetooth. This is only possible in the App Store and Google Play apps.
-- [ ] iPhone ↔ iPhone: Apple's Multipeer Connectivity (Bluetooth + local Wi-Fi, no internet). Android ↔ Android: Google's Nearby Connections.
-- [ ] iPhone ↔ Android (needed for mixed families/classrooms): plain Bluetooth Low Energy. One phone advertises, the other connects. Needs a small custom Capacitor plugin (the community BLE plugin only does the "connect" side). The iPhone 7 supports it.
-- [ ] Permission popups: "Bluetooth" on iPhone, "Nearby devices" on Android 12+. Ask only when a playdate starts, behind the grown-up gate.
-- [ ] Nice bonus: no internet and no server, nothing ever leaves the two phones.
-- **Suggestion:** build Option A first (covers the web game, both apps and phones that aren't side by side), then add Bluetooth to the apps as a "no Wi-Fi needed" upgrade using the same game messages.
+**Bluetooth (store apps only, later):** Safari on iPhone has no Web Bluetooth, so the web game can't use it. In the apps it would need Apple's Multipeer Connectivity (iPhone ↔ iPhone), Google's Nearby Connections (Android ↔ Android), or a custom Bluetooth Low Energy plugin for mixed phones. It could reuse the same game messages as a "no Wi-Fi needed" upgrade. Not planned until the apps are out.
 
 ## 👆 Touch play (added December 12, 2026)
 
