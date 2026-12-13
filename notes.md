@@ -2,11 +2,11 @@
 
 _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 
-**Where things stand:** the web game is live at https://dwoodard.github.io/puffling/ (game at `/play/`). It has 83 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 5 secret pets (John, Sam, Larry, David and Darryl). Kids can also draw their own pets in the pet maker (`maker.html`). There's a pet editor, an admin page, QR playdates with games, touch play, hatch certificates, memberships through signed codes (family = 6 codes), and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
+**Where things stand:** the web game is live at https://pufflings.on-forge.com/ (game at `/play/`), deployed from Forge: push to `main`, GitHub checks it and moves `production`, and Forge deploys. The old GitHub Pages copy (https://dwoodard.github.io/puffling/) still runs. It has 83 kinds of pets: 35 everyday pets, 43 seasonal pets drawn for every season through November 2028, and 5 secret pets (John, Sam, Larry, David and Darryl). Kids can also draw their own pets in the pet maker (`maker.html`). There's a pet editor, an admin page, QR playdates with games, touch play, hatch certificates, memberships through signed codes (family = 6 codes), and in-app purchase code waiting for store keys. The Android and iPhone projects exist in `/native`, and GitHub builds an Android test app on every push. Nothing has been submitted to a store yet.
 
 ## ⏭️ Do these next (in order)
 
-1. **Decide the web address and hosting** (🔴 below). Saves, the pet maker link, secret-pet downloads and family codes all depend on it.
+1. **Confirm the web address.** The game now points at `pufflings.on-forge.com` (Forge). If a custom domain is coming, switch before sharing widely (🔴 below).
 2. **Set up the support email** and put it in `privacy.html` and `supportEmail` in `play/config.js`.
 3. **Deploy the family code server** (`server/README.md`) with the private key and a RevenueCat secret key, then set `codeServer` in `play/config.js`.
 4. **D-U-N-S number for Zibble Zabble LLC**, then the Apple ($99/yr) and Google ($25) organization accounts.
@@ -19,10 +19,10 @@ _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 
 - [x] **First visit downloads about 16 MB.** Fixed December 12: the first visit now caches about 430 KB of core files. Each pet's sprite sheet is saved the first time it's shown (about 40 KB each), so pets a player has seen keep working offline.
 - [x] **"Test speed" was visible to every player.** Fixed December 12: it now shows only with the owner pass, and any player save that was sped up goes back to normal speed.
-- [ ] **Pick the final web address before sharing widely.** Web saves live in the browser *per address*. Moving from `dwoodard.github.io/puffling` to a new domain or server later would leave everyone's pets behind unless they copy a backup code first. Decide now: keep GitHub Pages, or move to a custom domain (e.g. `puffling.app`) on Forge/DigitalOcean.
+- [ ] **Pick the final web address before sharing widely.** Web saves live in the browser *per address*. Moving from `dwoodard.github.io/puffling` to a new domain or server later would leave everyone's pets behind unless they copy a backup code first. December 12: moved to `pufflings.on-forge.com` on Forge for now; a custom domain (e.g. `puffling.app`) would mean one more move.
 - [ ] **Private repo = no GitHub Pages on the free plan.** If the repo goes private, either pay for GitHub Pro/Team or move hosting (see above) first, or the site goes offline.
 - [ ] **Support/contact email.** The privacy page names Shalyce Woodard but no email. Both stores require a support email and URL. Set up something like `hello@` on a Zibble Zabble domain.
-- [ ] **Update GitHub Actions versions.** The Android build warns that `checkout`, `setup-node`, `setup-java` and `upload-artifact` @v4 run on deprecated Node 20. Bump to the current majors.
+- [x] **Update GitHub Actions versions.** (Done December 12.) The Android build warns that `checkout`, `setup-node`, `setup-java` and `upload-artifact` @v4 run on deprecated Node 20. Bump to the current majors.
 
 ---
 
@@ -107,7 +107,7 @@ Every season below has art and releases **automatically** at local midnight on i
 
 ## 🌐 Website and hosting
 
-- [ ] Decide the final address/hosting (see 🔴). If it changes, update `publicUrl` in `play/config.js` (the store apps use it for the pet maker link and secret-pet downloads).
+- [x] Hosting on Forge (`pufflings.on-forge.com`, `server/README.md`). If the address changes again, replace it in `play/config.js` (`publicUrl`, `privacyUrl`), `server/lib.php` (`REVOKED_URL`) and `index.html`.
 - [ ] Host the family code server (`server/`) on Forge with HTTPS; set `codeServer`.
 - [ ] When the apps are live: swap the "coming soon" store boxes on the landing page for real links (Apple's and Google's official badge rules apply).
 - [ ] Add real screenshots or a short gameplay GIF to the landing page.

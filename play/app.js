@@ -2299,8 +2299,8 @@
       return `<div class="row"><span class="fe">${pk.e}</span><div class="grow"><strong>${esc(pk.n)}</strong><div class="sub">${esc(pk.desc)}</div></div><span class="sub">${right}</span></div>`;
     }).join('');
     const legal = store ? `<p class="small">Memberships renew automatically until canceled at least 24 hours before the end of the period, in your ${ios ? 'Apple ID' : 'Google Play'} subscription settings. Payment is charged to your ${ios ? 'Apple ID' : 'Google Play'} account.
-      <a href="${esc(CFG0.privacyUrl || 'https://dwoodard.github.io/puffling/privacy.html')}" target="_blank" rel="noopener">Privacy</a> ·
-      <a href="${esc(ios ? 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' : (CFG0.termsUrl || 'https://dwoodard.github.io/puffling/privacy.html'))}" target="_blank" rel="noopener">Terms of use</a></p>
+      <a href="${esc(CFG0.privacyUrl || 'https://pufflings.on-forge.com/privacy.html')}" target="_blank" rel="noopener">Privacy</a> ·
+      <a href="${esc(ios ? 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' : (CFG0.termsUrl || 'https://pufflings.on-forge.com/privacy.html'))}" target="_blank" rel="noopener">Terms of use</a></p>
       <button class="btn" id="restore">↩️ Restore purchases</button>` : '';
     openSheet('Memberships and packs', `
       <p class="small">Puffling is free to play: every regular pet, coat, room and playdate, plus one free seasonal egg each season. These add extras and help us keep making new pets. There are no ads, except optional short reward videos that a grown-up can allow; members never see them.</p>

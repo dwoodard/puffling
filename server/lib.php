@@ -1,7 +1,7 @@
 <?php
 // Shared by claim.php and family.php. PHP 8 + OpenSSL + SQLite (standard on Laravel Forge).
 const PUBLIC_JWK = ['x' => 'JuKAlV95Di2xHlUc-QRaXMQ8QBO9vQd-5TzNbA3JUXg', 'y' => '8TSk65sdE_B3ysycgFKU18CdxPRoL5fwJAfzAF8Yw44'];
-const REVOKED_URL = 'https://dwoodard.github.io/puffling/play/revoked.json';
+const REVOKED_URL = 'https://pufflings.on-forge.com/play/revoked.json';
 const FAMILY_SEATS = 6;
 
 // The site folder. With Forge zero-downtime deployments this file is in <site>/releases/<id>/public,

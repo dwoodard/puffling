@@ -36,7 +36,7 @@ Change the game in `/play` as usual. Run `npx cap sync` before each app build.
 ## Checklist before submitting
 
 **Both stores**
-- [ ] Privacy policy URL: `https://dwoodard.github.io/puffling/privacy.html` (publisher: Zibble Zabble LLC; add a contact email before submitting)
+- [ ] Privacy policy URL: `https://pufflings.on-forge.com/privacy.html` (publisher: Zibble Zabble LLC; add a contact email before submitting)
 - [ ] Support URL: the website
 - [ ] Screenshots: 6.9" and 6.5" iPhone, plus Android phone. Take them from the simulator or a phone
 - [ ] Age rating questionnaire: no violence, no user-generated content shared online, no ads (until reward videos are added), camera used for QR only

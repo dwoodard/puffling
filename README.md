@@ -12,7 +12,7 @@ Tiny pixel pets you raise on your phone. Seasonal pets so far: Reindeer and Snow
 | `/docs` | `APP-STORES.md` (store checklist, purchases, reward videos) and `SEASONS.md` (the 24-month pet plan) |
 | `/tools` | `make_pets.py`, the pixel-art generator |
 
-Live: website `https://dwoodard.github.io/puffling/`, game `https://dwoodard.github.io/puffling/play/`. The game used to be at the top level. Old links, QR codes and Home Screen icons are sent on to `/play/`, and the old service worker (`/sw.js`) now only cleans itself up. Saves are kept, since they live in the same site's storage.
+Live: website `https://pufflings.on-forge.com/`, game `https://pufflings.on-forge.com/play/` (Forge; see `server/README.md`). The older GitHub Pages copy is at `https://dwoodard.github.io/puffling/`. The game used to be at the top level. Old links, QR codes and Home Screen icons are sent on to `/play/`, and the old service worker (`/sw.js`) now only cleans itself up. Saves are kept, since they live in the same site's storage.
 
 ## Put it on GitHub Pages
 

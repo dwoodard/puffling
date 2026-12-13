@@ -3,7 +3,7 @@
 window.PUFFLING_CONFIG = {
   admins: ['shalyce@gmail.com'],
   // Where the game lives on the web. Friend, gift-egg and redeem links made inside the app store builds point here.
-  publicUrl: 'https://dwoodard.github.io/puffling/play/',
+  publicUrl: 'https://pufflings.on-forge.com/play/',
 
   // The computer job. Kids earn `noAdReward` coins per job (members always get `reward`). If a grown-up allows reward
   // videos AND an ad provider is installed (only possible in the app store builds, see ads.js), a short kid-safe video
@@ -33,7 +33,7 @@ window.PUFFLING_CONFIG = {
       'puffling.seasonpass': { item: 'season', label: 'Buy', consumable: true },
     },
   },
-  privacyUrl: 'https://dwoodard.github.io/puffling/privacy.html',
+  privacyUrl: 'https://pufflings.on-forge.com/privacy.html',
   codeServer: '',                                    // the family code server (server/, e.g. 'https://codes.zibblezabble.com/'); empty = family codes aren't limited to one phone each and store buyers ask you for codes
   supportEmail: '',                                   // shown to Android families who want a family code; fill in once you have one
   // Public half of the admin signing key. Codes signed with the private half unlock plans, packs and gifts.
