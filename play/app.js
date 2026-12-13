@@ -422,6 +422,14 @@
       case 'desk': return { t: () => `${n} does homework at the desk ✏️`, anim: 'idle', ms: 5000, at: { x: 2, y: -10 }, front: 'desk' };
       case 'bookshelf': return { t: () => `${n} picks a picture book from the class library 📚`, anim: 'idle', ms: 4500, at: { x: 16, y: 0 }, fx: 'thinkheart' };
       case 'chalkboard': return { t: () => `${n} draws on the chalkboard`, anim: 'playful', ms: 4500, at: { x: 50, y: 0 }, fx: 'chalk' };
+      case 'cushion': return { t: () => `${n} lounges on the cushion`, anim: 'sleep', ms: 6000, at: { x: 3, y: -2 } };
+      case 'plant': return ['bunny', 'guineapig', 'panda', 'minipig', 'tortoise'].includes(sp) ? { t: () => `${n} nibbles a leaf 🌿`, anim: 'eat', ms: 3500, at: { x: 18, y: 0 } } : { t: () => `${n} sniffs the plant`, anim: 'idle', ms: 3000, at: { x: 18, y: 0 } };
+      case 'piano': return { t: () => `${n} plays a little song on the piano 🎶`, anim: 'happy', ms: 4500, at: { x: 2, y: -6 }, fx: 'notes' };
+      case 'easel': return { t: () => `${n} paints a picture 🎨`, anim: 'playful', ms: 4500, at: { x: 50, y: 0 }, fx: 'sparkles' };
+      case 'aquarium': return { t: () => `${n} watches the fish 🐠`, anim: sp === 'cat' || sp === 'otter' ? 'playful' : 'idle', ms: 4500, at: { x: 48, y: 0 }, fx: 'thinkheart' };
+      case 'throne': return { t: () => `${n} sits on the royal throne 👑`, anim: 'happy', ms: 5000, at: { x: 1, y: -14 }, fx: 'sparkles' };
+      case 'fountain': return { t: () => `${n} tosses a coin and makes a wish ✨`, anim: 'happy', ms: 4000, at: { x: 52, y: 0 }, fx: 'coins' };
+      case 'rocket': return { t: () => `${n} blasts off in the rocket! 🚀`, anim: 'happy', ms: 4200, path: (t) => (t < 0.25 ? { x: 56, y: 0 } : t < 0.75 ? { x: 56, y: -Math.round((t - 0.25) / 0.5 * 70), hide: t > 0.5 } : { x: 56, y: -Math.round((1 - t) / 0.25 * 70) }), fx: 'dust' };
       case 'slide': return { t: () => `Recess! ${n} goes down the slide. Wheee!`, anim: 'happy', ms: 4200,
         path: (t) => (t < 0.4 ? { x: 66, y: -Math.round(t / 0.4 * 30) } : t < 0.55 ? { x: 66, y: -30 } : { x: Math.round(66 - (t - 0.55) / 0.45 * 30), y: -Math.round(30 - (t - 0.55) / 0.45 * 30), flip: true }) };
     }
@@ -432,16 +440,46 @@
     const f = placed(p);
     if (f.L === 'canopy') return { x: 2, y: -6 };
     if (f.L === 'beanbag') return { x: 4, y: -4 };
+    if (f.L === 'cushion') return { x: 3, y: -2 };
     if (f.R === 'hoard' && p.species === 'dragon') return { x: 62, y: -4 };
     if (f.R === 'tree' && FLYERS.has(p.species)) return { x: 58, y: -27 };
     return null;
   }
-  function drawFurniture(r, key, side, T) {
+  const FURN_COLORS = {
+    blue: ['#7b8ce0', '#a6b2f0', '#6676cc'], pink: ['#f08bb0', '#f7b8cf', '#d96a93'], green: ['#7cc48a', '#a8deb2', '#5ea86d'],
+    yellow: ['#f2c94c', '#f7dd8a', '#d9ac2c'], purple: ['#a77be0', '#c6a6f0', '#8a5fcc'], red: ['#e8665e', '#f29a94', '#c94a43'],
+  };
+  const furnColor = (p, side) => ((p && p.fcol && FURN_COLORS[p.fcol[side]]) ? p.fcol[side] : '');
+  function drawFurniture(r, key, side, T, color) {
     const R = (c, x, y, w, h) => { r.fillStyle = c; r.fillRect(x, y, w, h); };
+    const C = FURN_COLORS[color] || null;   // [main, light, dark]
     const E = (c, cx, cy, rx, ry) => { for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) R(c, x, y, 1, 1); };
     const O = '#42263a';
     switch (key) {
-      case 'beanbag': E(O, 18, 55, 14, 7); E('#7b8ce0', 18, 55, 13, 6); E('#a6b2f0', 14, 52, 6, 2.5); E('#6676cc', 22, 58, 7, 2); break;
+      case 'beanbag': { const c = C || FURN_COLORS.blue; E(O, 18, 55, 14, 7); E(c[0], 18, 55, 13, 6); E(c[1], 14, 52, 6, 2.5); E(c[2], 22, 58, 7, 2); break; }
+      case 'cushion': { const c = C || FURN_COLORS.purple; E(O, 18, 58, 13, 4); E(c[0], 18, 58, 12, 3.2); E(c[1], 15, 57, 5, 1.2); for (const x of [5, 31]) R('#ffd24a', x, 58, 1, 2); break; }
+      case 'plant': R(O, 9, 50, 14, 11); R('#d9784f', 10, 51, 12, 9); R('#b85f3c', 10, 51, 12, 2);
+        for (const [x, y, rx, ry] of [[16, 40, 7, 6], [11, 44, 4, 4], [21, 43, 4, 4], [16, 33, 4, 4]]) { E(O, x, y, rx + 1, ry + 1); }
+        for (const [x, y, rx, ry, c] of [[16, 40, 7, 6, '#5fae46'], [11, 44, 4, 4, '#79c35c'], [21, 43, 4, 4, '#4c9438'], [16, 33, 4, 4, '#79c35c']]) E(c, x, y, rx, ry);
+        R('#3f7e30', 16, 36, 1, 14); break;
+      case 'piano': { const c = C || FURN_COLORS.red; R(O, 3, 41, 30, 20); R(c[0], 4, 42, 28, 18); R(c[1], 4, 42, 28, 2); R('#ffffff', 5, 45, 26, 5);
+        for (let x = 6; x < 31; x += 3) R('#c9c4d6', x, 45, 1, 5); for (const x of [7, 10, 16, 19, 22, 28]) R('#42263a', x, 45, 2, 3);
+        for (const x of [6, 28]) { R(O, x, 60, 3, 2); } break; }
+      case 'easel': R(O, 68, 24, 22, 18); R('#ffffff', 69, 25, 20, 16); E('#9fd6ff', 79, 30, 9, 4); R('#7dbb5a', 69, 35, 20, 6); E('#ffd24a', 84, 28, 2.5, 2.5); E('#e8455e', 74, 37, 2, 2);
+        for (const [x1, x2] of [[70, 66], [88, 92]]) for (let i = 0; i < 20; i++) R('#a8703f', Math.round(x1 + (x2 - x1) * i / 20), 41 + i, 2, 1);
+        R('#a8703f', 78, 41, 2, 20); R(O, 66, 41, 26, 2); break;
+      case 'aquarium': R(O, 62, 49, 32, 12); R('#a8703f', 63, 50, 30, 10); R(O, 62, 30, 32, 20); R('#7cc8f0', 63, 31, 30, 18); R('#a6dcf6', 63, 31, 30, 3);
+        R('#e8c87a', 63, 45, 30, 4); for (const x of [67, 85]) { R('#5fae46', x, 38, 1, 8); R('#5fae46', x + 1, 40, 1, 6); }
+        E('#ff8f3d', 73, 38, 2.5, 1.5); R('#ff8f3d', 70, 37, 1, 3); E('#ffd24a', 82, 42, 2, 1.2); R('#ffd24a', 84, 41, 1, 3); R('#ffffff', 77, 34, 1, 1); R('#ffffff', 78, 32, 1, 1); break;
+      case 'throne': { const c = C || FURN_COLORS.red; R(O, 5, 22, 24, 39); R('#e3b23c', 6, 23, 22, 37); R(c[0], 9, 26, 16, 20); R(c[1], 10, 27, 6, 3); R('#e3b23c', 6, 44, 22, 4); R(c[0], 8, 45, 18, 3);
+        for (const x of [6, 26]) R('#c4922c', x, 48, 2, 12); E('#ffd24a', 17, 21, 3, 3); E('#e0405a', 17, 21, 1.4, 1.4); R('#fff1a8', 8, 24, 2, 2); R('#fff1a8', 24, 24, 2, 2); break; }
+      case 'fountain': E(O, 80, 56, 15, 6); E('#c9c4d6', 80, 56, 14, 5.2); E('#7cc8f0', 80, 55, 11, 3.5); R(O, 77, 36, 6, 18); R('#d9d4e6', 78, 37, 4, 17);
+        E(O, 80, 37, 8, 3); E('#c9c4d6', 80, 37, 7, 2.2); E('#7cc8f0', 80, 36.5, 5, 1.3); R('#a6dcf6', 79, 30, 2, 6);
+        for (const [x, y] of [[74, 33], [86, 33], [72, 40], [88, 40]]) R('#a6dcf6', x, y, 1, 2); R('#f2c94c', 76, 55, 2, 1); R('#f2c94c', 84, 56, 2, 1); break;
+      case 'rocket': R(O, 73, 9, 16, 46); R('#eef0f6', 74, 12, 14, 42); for (let i = 0; i < 6; i++) R('#eef0f6', 76 + i, 9 + (i > 2 ? 5 - i : i), 1, 3);
+        R('#e8455e', 74, 12, 14, 4); E(O, 81, 27, 4.5, 4.5); E('#7cc8f0', 81, 27, 3.5, 3.5); R('#ffffff', 79, 25, 2, 1);
+        for (const [x, d] of [[69, 1], [88, 0]]) { R(O, x, 42, 5, 15); R('#e8455e', x + d, 43, 4, 13); }
+        R('#5a9cf0', 76, 54, 10, 3); R('#ffd24a', 78, 57, 6, 2); R('#ff8f3d', 79, 59, 4, 2); R('#e8455e', 74, 34, 14, 2); break;
       case 'canopy':
         R(O, 1, 21, 34, 4); R('#9a6ad0', 2, 22, 32, 2); for (const x of [2, 31]) { R(O, x - 1, 24, 4, 34); R('#d9b26a', x, 24, 2, 34); }
         R(O, 2, 46, 32, 12); R('#ff9ec0', 3, 47, 30, 6); R('#ffffff', 4, 47, 9, 3); R('#e07aa0', 3, 53, 30, 4);
@@ -453,7 +491,7 @@
         E(O, 74, 36, 9, 3.4); E('#a0703f', 74, 36, 8, 2.6); R('#7a5230', 67, 36, 14, 1);
         break;
       case 'post': R(O, 75, 56, 16, 5); R('#c9a7d8', 76, 57, 14, 3); R(O, 80, 26, 7, 31); R('#d9b98a', 81, 27, 5, 29); for (let y = 30; y < 56; y += 4) R('#b3925f', 81, y, 5, 1); R(O, 75, 24, 17, 4); R('#c9a7d8', 76, 25, 15, 2); break;
-      case 'toybox': R(O, 4, 44, 26, 17); R('#c48a5a', 5, 45, 24, 15); R('#a8703f', 5, 45, 24, 3); R('#ffd24a', 15, 50, 4, 3); E('#5a9cf0', 9, 43, 3, 3); E('#e8455e', 24, 42, 3, 3); break;
+      case 'toybox': R(O, 4, 44, 26, 17); R(C ? C[0] : '#c48a5a', 5, 45, 24, 15); R(C ? C[2] : '#a8703f', 5, 45, 24, 3); R('#ffd24a', 15, 50, 4, 3); E('#5a9cf0', 9, 43, 3, 3); E('#e8455e', 24, 42, 3, 3); break;
       case 'pool': E(O, 80, 57, 15, 6); E('#f2f6fa', 80, 57, 14, 5.2); E('#7cc8f0', 80, 57, 12, 4); R('#d6f0ff', 74, 56, 5, 1); R('#d6f0ff', 84, 58, 4, 1); break;
       case 'tunnel': E(O, 16, 55, 13, 9); E('#5aa0e0', 16, 55, 12, 8); for (let x = 6; x < 28; x += 4) R('#3f86c8', x, 48, 1, 14); E('#1c2e52', 16, 56, 7, 6); R(T.floor, 2, 59, 30, 5); break;
       case 'lamp':
@@ -903,6 +941,15 @@
   // ---------- room ----------
   const room = document.createElement('canvas'); room.width = SW; room.height = SH;
   let roomKey = '';
+  // Room styles: the favorite room of every pet you have had is unlocked (and Cozy, and any room a pet already uses);
+  // any other style can be unlocked with coins.
+  const ROOM_PRICE = (window.PUFFLING_CONFIG || {}).roomPrice || 500;
+  function roomUnlocked(k) {
+    if (k === 'cozy' || (state.roomsBought || []).includes(k)) return true;
+    if (state.pets.some((q) => q.room === k || habitatFor(q.species) === k)) return true;
+    if ((state.meadow || []).some((q) => habitatFor(q.species) === k)) return true;
+    return Object.keys(state.book || {}).some((x) => SP()[x.split(':')[0]] && habitatFor(x.split(':')[0]) === k);
+  }
   const themeOf = (p) => (p && HABITATS[p.room]) || HABITATS[p ? habitatFor(p.species) : 'cozy'];
   function skyFor(h) {
     if (h >= 7 && h < 17) return { sky: '#9fd6ff', stars: false };
@@ -918,7 +965,7 @@
   }
   function drawRoom() {
     const h = new Date().getHours(), shared = sharedRoom();
-    const T = shared ? HABITATS[shared] : themeOf(state.pet), F = shared ? {} : placed(state.pet), key = String(skyFor(h).sky) + T.n + F.L + F.R;
+    const T = shared ? HABITATS[shared] : themeOf(state.pet), F = shared ? {} : placed(state.pet), key = String(skyFor(h).sky) + T.n + F.L + F.R + JSON.stringify((state.pet && state.pet.fcol) || '');
     if (key === roomKey) return;
     roomKey = key;
     const r = room.getContext('2d');
@@ -1133,7 +1180,7 @@
           break;
       }
     }
-    for (const side of ['L', 'R']) if (F[side]) drawFurniture(r, F[side], side, T);
+    for (const side of ['L', 'R']) if (F[side]) drawFurniture(r, F[side], side, T, shared ? '' : furnColor(state.pet, side));
 
   }
 
@@ -2888,8 +2935,17 @@
       return `<label>${side === 'L' ? 'Left side' : 'Right side'}<select data-slot="${side}"><option value="">Empty</option>${opts.map((k) => `<option value="${k}" ${placed(p)[side] === k ? 'selected' : ''}>${FURN[k].e} ${esc(FURN[k].n)}</option>`).join('')}</select></label>`;
     }).join('')}</div>`;
   }
+  function furnColorsHtml(p) {
+    return ['L', 'R'].map((side) => {
+      const k = placed(p)[side];
+      if (!k || !FURN[k] || !FURN[k].colors) return '';
+      const cur = furnColor(p, side) || '';
+      return `<div class="swatches"><span class="small">${FURN[k].e} ${esc(FURN[k].n)} color:</span>${Object.entries(FURN_COLORS).map(([c, v]) => `<button class="swatch ${cur === c ? 'on' : ''}" data-fcol="${side}:${c}" style="background:${v[0]}" aria-label="${c}"></button>`).join('')}</div>`;
+    }).join('');
+  }
   function bindFurnSlots(b, p, reopen) {
     b.querySelectorAll('[data-slot]').forEach((sel) => { sel.onchange = () => { p.furn = p.furn || {}; p.furn[sel.dataset.slot] = sel.value || null; roomKey = ''; save(); reopen(); }; });
+    b.querySelectorAll('[data-fcol]').forEach((el) => { el.onclick = () => { const [side, c] = el.dataset.fcol.split(':'); p.fcol = p.fcol || {}; p.fcol[side] = c; roomKey = ''; save(); reopen(); }; });
   }
   // press and hold a piece of furniture in the room: sell it (10% back) or put it away
   function openFurnPiece(side) {
@@ -2923,7 +2979,7 @@
     const workBtn = `<button class="btn primary" id="shopWork" ${canWork ? '' : 'disabled'}>${hw ? '📚 Do homework' : '💻 Work on the computer'}${wp && wp.stage !== 'egg' ? ` with ${esc(wp.name)}` : ''} · +${isMember() ? ADS.reward : ADS.noAdReward} 🪙</button>`;
     openSheet('Furniture shop', `<p class="small">You have <strong>🪙 ${state.coins || 0}</strong>. Earn coins by ${hw ? 'doing homework' : 'working on the computer'}, and a few more by caring for your pets (up to ${COIN_CAP} a day).</p>
       ${workBtn}${wp && wp.asleep ? `<p class="small center">${esc(wp.name)} is sleeping. Wake them up to ${hw ? 'do homework' : 'work'}.</p>` : ''}
-      ${wp && wp.stage !== 'egg' && !wp.guest ? `<h3>🛋️ ${esc(wp.name)}'s room</h3>${furnSlotsHtml(wp)}<p class="small">Press and hold furniture in the room to sell it or put it away.</p>` : ''}
+      ${wp && wp.stage !== 'egg' && !wp.guest ? `<h3>🛋️ ${esc(wp.name)}'s room</h3>${furnSlotsHtml(wp)}${furnColorsHtml(wp)}<p class="small">Press and hold furniture in the room to sell it or put it away.</p>` : ''}
       <h3>🛍️ Buy</h3>
       ${rows}
       <h3>For grown-ups</h3>
@@ -4627,12 +4683,9 @@
       ${p.guest ? `<p class="small">${esc(p.name)} brought their own room from class.</p>` : `
       <h3>Room</h3>
       ${helpers() ? `<p class="small">${esc(spInfo(p.species).defaultName ? p.name : plural(SP()[p.species].name))} ${spInfo(p.species).defaultName ? 'feels' : 'feel'} most at home in the ${esc(HABITATS[habitatFor(p.species)].n)} ❤️${dislikedTraits(p.species).length ? `, and ${spInfo(p.species).defaultName ? "doesn't" : "don't"} like ${dislikedTraits(p.species).map((t) => (TRAIT_WORDS[t] || t).toLowerCase()).join(' or ')} 👎` : ''}.</p>` : '<p class="small">Pick a room style. Some pets love certain rooms more than others… watch how they act! (Turn on helpers in Settings for hints.)</p>'}
-      <div class="themes">${[habitatFor(p.species), ...Object.keys(HABITATS).filter((k) => k !== habitatFor(p.species))].map((k) => { const T = HABITATS[k], bad = roomBad(p.species, k).length; return `<button class="theme ${p.room === k ? 'on' : ''} ${darkColor(T.wall) ? 'dark' : ''}" data-theme="${k}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${!helpers() ? '' : k === habitatFor(p.species) ? '<b class="mark">❤️</b>' : bad ? '<b class="mark">👎</b>' : ''}${esc(T.n)}</button>`; }).join('')}</div>
+      <div class="themes">${[habitatFor(p.species), ...Object.keys(HABITATS).filter((k) => k !== habitatFor(p.species))].map((k) => { const T = HABITATS[k], bad = roomBad(p.species, k).length; return `<button class="theme ${p.room === k ? 'on' : ''} ${darkColor(T.wall) ? 'dark' : ''} ${roomUnlocked(k) ? '' : 'locked'}" data-theme="${k}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${roomUnlocked(k) ? '' : `<b class="price">🔒 🪙 ${ROOM_PRICE}</b>`}${!helpers() ? '' : k === habitatFor(p.species) ? '<b class="mark">❤️</b>' : bad ? '<b class="mark">👎</b>' : ''}${esc(T.n)}</button>`; }).join('')}</div>
       <h3>Furniture</h3>
-      <div class="furn-slots">${['L', 'R'].map((side) => {
-        const opts = Object.keys(FURN).filter((k) => FURN[k].slot === side && (owned(k) - inUse(k, p) > 0 || placed(p)[side] === k));
-        return `<label>${side === 'L' ? 'Left side' : 'Right side'}<select data-slot="${side}"><option value="">Empty</option>${opts.map((k) => `<option value="${k}" ${placed(p)[side] === k ? 'selected' : ''}>${FURN[k].e} ${esc(FURN[k].n)}</option>`).join('')}</select></label>`;
-      }).join('')}</div>
+      ${furnSlotsHtml(p)}${furnColorsHtml(p)}
       <button class="btn" id="toShop">🛍️ Furniture shop (🪙 ${state.coins || 0})</button>
       `}
       ${egg ? '' : `<h3>${p.guest || (p.away && p.away.th) ? '🎒 Weekend sleepover' : "Grandma's House"}</h3>${away}`}
@@ -4647,9 +4700,17 @@
       const cb = b.querySelector('#certBtn'), card = b.querySelector('#pfCard');
       if (cb) cb.onclick = () => openCertificate(p);
       if (card && !egg) { card.onclick = () => openCertificate(p); card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCertificate(p); } }; }
-      b.querySelectorAll('[data-slot]').forEach((sel) => { sel.onchange = () => { p.furn = p.furn || {}; p.furn[sel.dataset.slot] = sel.value || null; roomKey = ''; save(); openProfile(); }; });
+      bindFurnSlots(b, p, openProfile);
       const ts0 = b.querySelector('#toShop'); if (ts0) ts0.onclick = openShop;
-      b.querySelectorAll('[data-theme]').forEach((el) => { el.onclick = () => { p.room = el.dataset.theme; roomKey = ''; save(); openProfile(); }; });
+      b.querySelectorAll('[data-theme]').forEach((el) => { el.onclick = () => {
+        const k = el.dataset.theme;
+        if (!roomUnlocked(k)) {
+          if ((state.coins || 0) < ROOM_PRICE) return toast(`🔒 The ${HABITATS[k].n} room unlocks when you get a pet that loves it, or for 🪙 ${ROOM_PRICE}. You need ${ROOM_PRICE - (state.coins || 0)} more coins.`, 4500);
+          if (!el.dataset.armed) { el.dataset.armed = '1'; return toast(`Tap again to unlock the ${HABITATS[k].n} room for 🪙 ${ROOM_PRICE}`, 3000); }
+          state.coins -= ROOM_PRICE; state.roomsBought = [...(state.roomsBought || []), k]; sfx('coins'); bumpCoins(); toast(`🔓 ${HABITATS[k].n} unlocked!`, 3000);
+        }
+        p.room = k; roomKey = ''; save(); openProfile();
+      }; });
       b.querySelectorAll('[data-grandma]').forEach((el) => { el.onclick = () => sendToGrandma(p, +el.dataset.grandma); });
       const pu = b.querySelector('#pickUp'); if (pu) pu.onclick = () => { comeHome(p); closeSheet(); };
       const gb = b.querySelector('#goBack'); if (gb) gb.onclick = () => openGoBack(p);

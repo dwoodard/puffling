@@ -48,11 +48,11 @@ window.PUFFLING_CONFIG = {
   plans: {
     individual: {
       n: 'Individual membership', e: '⭐', price: '$0.99 a month or $10 a year',
-      perks: ['Every seasonal egg, every season', 'For one phone or tablet', '2 extra rooms (6 in all; room packs go up to 8)', 'Canopy bed and castle playhouse included 👑', '500 bonus coins on each phone or tablet', 'Computer jobs always pay full coins, no videos'],
+      perks: ['Every seasonal egg, every season', 'For one phone or tablet', '2 extra rooms (6 in all; room packs go up to 8)', 'All 👑 furniture included: canopy bed, castle, throne, fountain and rocket ship', '500 bonus coins on each phone or tablet', 'Computer jobs always pay full coins, no videos'],
     },
     family: {
       n: 'Family membership', e: '🏡', price: '$4.99 a month or $50 a year', badge: '6 devices',
-      perks: ['Works on 6 individual devices, iPhone or Android: one code for each', 'Every seasonal egg, every season', '2 extra rooms (6 in all; room packs go up to 8)', 'Canopy bed and castle playhouse included 👑', '500 bonus coins on each phone or tablet', 'Computer jobs always pay full coins, no videos'],
+      perks: ['Works on 6 individual devices, iPhone or Android: one code for each', 'Every seasonal egg, every season', '2 extra rooms (6 in all; room packs go up to 8)', 'All 👑 furniture included: canopy bed, castle, throne, fountain and rocket ship', '500 bonus coins on each phone or tablet', 'Computer jobs always pay full coins, no videos'],
     },
     classroom: {
       n: 'Classroom membership', e: '🍎', price: '$19.99 a year per classroom',
@@ -62,24 +62,35 @@ window.PUFFLING_CONFIG = {
   packs: {
     rooms2:  { n: 'Room extension', e: '🚪', price: '$1.99', desc: '2 extra rooms, forever (everyone starts with 4; up to 8 in all)' },
     rooms4:  { n: 'Big house', e: '🏘️', price: '$2.99', desc: '4 extra rooms, forever (up to 8 in all)' },
-    deluxe:  { n: 'Deluxe furniture', e: '👑', price: '$2.99', desc: 'The canopy bed and castle playhouse, forever' },
+    deluxe:  { n: 'Deluxe furniture', e: '👑', price: '$2.99', desc: 'Every 👑 furniture piece (canopy bed, castle, throne, fountain, rocket ship), forever' },
     season:  { n: 'Season pass', e: '🎟️', price: '$1.99', desc: 'Every seasonal egg in the current season' },
     coins:   { n: 'Bag of coins', e: '💰', price: '$1.99', desc: '200 coins for the furniture shop', consumable: true },
   },
 
   // Furniture is bought with coins (work, homework, care, or a bag of coins). Member items are free for members and the Deluxe pack, school items free for classrooms. slot: L (left floor), R (right floor).
+  // colors: the item can be painted in any FURN_COLORS color, per room.
+  // Room styles: the favorite room of every pet you've had is unlocked; others cost roomPrice coins.
+  roomPrice: 500,
   furniture: {
-    beanbag:  { n: 'Beanbag', e: '🛋️', price: 300, slot: 'L', desc: 'A squishy spot for snuggly naps' },
+    beanbag:  { n: 'Beanbag', e: '🛋️', price: 300, slot: 'L', colors: true, desc: 'A squishy spot for snuggly naps' },
     tree:     { n: 'Nest tree', e: '🌳', price: 600, slot: 'R', desc: 'Birds and flyers nest in it; everyone naps under it' },
     post:     { n: 'Scratching post', e: '🪵', price: 400, slot: 'R', desc: 'Cats love it. Others give it a sniff' },
-    toybox:   { n: 'Toy chest', e: '🧸', price: 400, slot: 'L', desc: 'Full of toys for bored pets' },
+    toybox:   { n: 'Toy chest', e: '🧸', price: 400, slot: 'L', colors: true, desc: 'Full of toys for bored pets' },
     pool:     { n: 'Splash pool', e: '🏊', price: 500, slot: 'R', desc: 'Penguins, dogs and fearless pets splash in it' },
     tunnel:   { n: 'Play tunnel', e: '🕳️', price: 400, slot: 'L', desc: 'Guinea pigs, bunnies and pebblepups zoom through it' },
     lamp:     { n: 'Moon lamp', e: '🌙', price: 350, slot: 'R', desc: 'Lanternmoths dance around it' },
     hoard:    { n: 'Treasure hoard', e: '💰', price: 700, slot: 'R', desc: 'Dragons sleep on it. Others count the coins' },
     flowers:  { n: 'Flower pot', e: '🌻', price: 250, slot: 'L', desc: 'Hummingbirds sip from it; bunnies nibble it' },
+    cushion:  { n: 'Floor cushion', e: '🟣', price: 150, slot: 'L', colors: true, desc: 'A comfy cushion for lounging' },
+    plant:    { n: 'Potted plant', e: '🪴', price: 200, slot: 'L', desc: 'Leafy and green. Some pets nibble it' },
+    piano:    { n: 'Toy piano', e: '🎹', price: 500, slot: 'L', colors: true, desc: 'Plink plonk! Pets play little songs' },
+    easel:    { n: 'Art easel', e: '🎨', price: 350, slot: 'R', desc: 'Pets paint pictures' },
+    aquarium: { n: 'Fish tank', e: '🐠', price: 450, slot: 'R', desc: 'Cats and otters love to watch the fish' },
     canopy:   { n: 'Canopy bed', e: '👑', price: 800, slot: 'L', member: true, desc: 'A royal place to sleep' },
     castle:   { n: 'Castle playhouse', e: '🏰', price: 900, slot: 'R', member: true, desc: 'Pets play knights and dragons' },
+    throne:   { n: 'Royal throne', e: '🪑', price: 1500, slot: 'L', member: true, colors: true, desc: 'Velvet and gold, fit for a pet king or queen' },
+    fountain: { n: 'Wishing fountain', e: '⛲', price: 1800, slot: 'R', member: true, desc: 'Toss a coin and make a wish' },
+    rocket:   { n: 'Rocket ship', e: '🚀', price: 2000, slot: 'R', member: true, desc: 'Ten, nine, eight… blast off!' },
     // school furniture: free with the Classroom membership, or buy with coins
     desk:       { n: 'School desk', e: '✏️', price: 400, slot: 'L', edu: true, desc: 'Homework time!' },
     bookshelf:  { n: 'Class library', e: '📚', price: 500, slot: 'L', edu: true, desc: 'Picture books for story time' },

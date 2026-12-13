@@ -357,3 +357,10 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 .help ul { padding-left: 20px; margin: 4px 0 8px; }
 .help li { margin: 4px 0; font-size: 14px; line-height: 1.4; }
 .help p { font-size: 14px; line-height: 1.45; }
+
+/* locked room styles and furniture colors */
+.theme.locked { opacity: .7; }
+.theme .price { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); font-size: 10px; white-space: nowrap; background: rgba(255,255,255,.9); color: #42263a; border-radius: 99px; padding: 1px 5px; }
+.swatches { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
+.swatch.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--bg) inset; }
