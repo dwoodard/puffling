@@ -2772,10 +2772,14 @@
       return `<div class="row"><span class="fe">${it.e}</span><div class="grow"><strong>${esc(it.n)}</strong>${have ? ` <span class="tag">have ${have}</span>` : ''}
         <div class="sub">${esc(it.desc)}</div></div>${btn}</div>`;
     }).join('');
-    openSheet('Furniture shop', `<p class="small">You have <strong>🪙 ${state.coins || 0}</strong>. Earn coins by caring for your pets, up to ${COIN_CAP} a day. Place furniture from a pet's profile (tap their name).</p>
+    const wp = state.pet, hw = classroomOn(), canWork = wp && wp.stage !== 'egg' && !wp.away && !wp.asleep && !onHomework(wp);
+    const jobs = workLeft(), workBtn = `<button class="btn primary" id="shopWork" ${canWork && (jobs || hw) ? '' : 'disabled'}>${hw ? '📚 Do homework' : '💻 Work on the computer'}${wp && wp.stage !== 'egg' ? ` with ${esc(wp.name)}` : ''} · ${jobs} of ${ADS.perDay} left today</button>`;
+    openSheet('Furniture shop', `<p class="small">You have <strong>🪙 ${state.coins || 0}</strong>. Earn coins by ${hw ? 'doing homework' : 'working on the computer'}, and a few more by caring for your pets (up to ${COIN_CAP} a day). Place furniture from a pet's profile (tap their name).</p>
+      ${workBtn}${wp && wp.asleep ? `<p class="small center">${esc(wp.name)} is sleeping. Wake them up to ${hw ? 'do homework' : 'work'}.</p>` : ''}
       ${rows}
       <h3>For grown-ups</h3>
       <button class="btn" id="grownups">👪 Memberships, packs and codes</button>`, (b) => {
+      const sw = b.querySelector('#shopWork'); if (sw) sw.onclick = hw ? doHomework : doWork;
       b.querySelectorAll('[data-buy]').forEach((el) => { el.onclick = () => {
         const it = FURN[el.dataset.buy];
         if ((state.coins || 0) < it.price) return toast(`You need ${it.price - (state.coins || 0)} more coins. Keep caring for your pets!`, 3000);
