@@ -2174,7 +2174,57 @@
   // Little moving pictures for the Help page: your own pet (or a Puffling) with a finger showing what to do.
   const demo = (kind, extra = '') => `<div class="demo demo-${kind}"><canvas width="32" height="32" data-demopet></canvas>${extra}</div>`;
   const demoRow = (items) => `<div class="demo-row">${items.map(([k, cap, extra]) => `<figure>${demo(k, extra)}<figcaption>${cap}</figcaption></figure>`).join('')}</div>`;
+  // Little scenes for the Getting started, Rooms and Friends parts of Help, using your own pets when you have some.
+  const DEMO_SP = ['puffling', 'cat', 'dragon', 'bunny'];
+  const demoPets = () => { const a = state.pets.filter((x) => x.stage !== 'egg' && !x.away); return a.length ? a : []; };
+  const demoTheme = (i) => { const a = demoPets(), q = a.length ? a[i % a.length] : null; return q ? themeOf(q) : HABITATS[habitatFor(DEMO_SP[i % DEMO_SP.length])]; };
+  const roomBg = (T) => `background:linear-gradient(${T.walls === 'sky' ? '#cfe9fb' : T.wall} 64%, ${T.floor} 64%)`;
+  const dpet = (i, anim = 'idle', cls = '') => `<canvas width="32" height="32" data-dp="${i}" data-da="${anim}"${cls ? ` class="${cls}"` : ''}></canvas>`;
+  const scene = (k, cap, inner, style = '') => `<figure><div class="demo scene sc-${k}"${style ? ` style="${style}"` : ''}>${inner}</div><figcaption>${cap}</figcaption></figure>`;
+  const sceneRow = (a) => `<div class="demo-row">${a.join('')}</div>`;
+  function startScenes() {
+    const name = (demoPets()[0] || {}).name || 'Mochi';
+    return sceneRow([
+      scene('egg', 'Tap the egg to warm it up', '<canvas width="32" height="32" data-degg></canvas><span class="finger">👆</span>', roomBg(HABITATS.cozy)),
+      scene('hatch', 'It hatches! Give it a name', `${dpet(0, 'happy')}<span class="spark">✨</span><span class="nametag">${esc(name)}</span>`, roomBg(demoTheme(0))),
+      scene('house', 'Each pet gets a room in the 🏠 House', [0, 1, 2, 3].map((i) => `<div class="mini" style="${roomBg(demoTheme(i))}">${dpet(i)}<i class="dot ${i === 2 ? 'meh' : 'good'}"></i></div>`).join('')),
+    ]);
+  }
+  function roomScenes() {
+    return sceneRow([
+      scene('styles', 'Every pet has a favorite room style', `${['cozy', 'cave', 'backyard'].map((k) => `<b style="${roomBg(HABITATS[k])}"></b>`).join('')}${dpet(0)}`),
+      scene('place', 'Buy furniture and place it', `<canvas width="36" height="34" data-df="beanbag:blue"></canvas><span class="finger">👆</span>${dpet(0, 'happy')}`, roomBg(HABITATS.cozy)),
+      scene('play', 'Pets hang out in the 🧸 Playroom', `${dpet(0, 'happy', 'p0')}${dpet(1, 'playful', 'p1')}${dpet(2, 'happy', 'p2')}<span class="toy">🧸</span>`, roomBg(HABITATS.sunroom)),
+    ]);
+  }
+  function friendScenes() {
+    return sceneRow([
+      scene('qr', "Scan a friend's playdate code", `<div class="phone"><canvas width="25" height="25" data-dqr></canvas></div><div class="phone">${dpet(1, 'happy')}<span class="scanline"></span></div><span class="hearts">💞</span>`),
+      scene('grandma', "Grandma's House: time stands still", `<span class="house">🏡</span>${dpet(0, 'walk')}<span class="pause">⏸️</span>`, roomBg(HABITATS.backyard)),
+      scene('meadow', 'Grown-ups can retire to the 🌼 Meadow', `${dpet(0, 'happy')}<span class="flowers"><i>🌼</i><i>🌷</i><i>🌼</i><i>🌷</i></span>`, roomBg(HABITATS.forest)),
+    ]);
+  }
+  function qrGlyph(c) {
+    const x = c.getContext('2d'), n = c.width; let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.fillStyle = '#42263a';
+    for (let y = 2; y < n - 2; y++) for (let i = 2; i < n - 2; i++) if (rnd() < 0.45) x.fillRect(i, y, 1, 1);
+    for (const [ox, oy] of [[1, 1], [n - 8, 1], [1, n - 8]]) { x.fillStyle = '#fff'; x.fillRect(ox - 1, oy - 1, 9, 9); x.fillStyle = '#42263a'; x.fillRect(ox, oy, 7, 7); x.fillStyle = '#fff'; x.fillRect(ox + 1, oy + 1, 5, 5); x.fillStyle = '#42263a'; x.fillRect(ox + 2, oy + 2, 3, 3); }
+  }
   function drawDemos(b) {
+    const pets = demoPets();
+    b.querySelectorAll('[data-dp]').forEach((c) => {
+      const i = +c.dataset.dp, q = pets.length ? pets[i % pets.length] : null;
+      const file = q ? petFile(q) : coatFile(DEMO_SP[i % DEMO_SP.length], normalCoats(DEMO_SP[i % DEMO_SP.length])[0]), st = q ? q.stage : 'baby';
+      loadSheet(file).then(() => thumb(c, file, `${st}_${c.dataset.da || 'idle'}`));
+    });
+    b.querySelectorAll('[data-degg]').forEach((c) => { const sp = (pets[0] && pets[0].species) || 'puffling', f = coatFile(sp, normalCoats(sp)[0]); loadSheet(f).then(() => thumb(c, f, 'egg_idle')); });
+    b.querySelectorAll('[data-dqr]').forEach(qrGlyph);
+    b.querySelectorAll('[data-df]').forEach((c) => {
+      const [k, col] = c.dataset.df.split(':');
+      const big = document.createElement('canvas'); big.width = SW; big.height = SH; drawFurniture(big.getContext('2d'), k, 'L', HABITATS.cozy, col);
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(big, 0, 30, 36, 34, 0, 0, 36, 34);
+    });
     const q = state.pets.find((x) => x.stage !== 'egg' && !x.away);
     const file = q ? petFile(q) : coatFile('puffling', normalCoats('puffling')[0]), st = q ? q.stage : 'baby';
     b.querySelectorAll('[data-demopet]').forEach((c) => { const anim = c.closest('.demo-hold, .demo-rub, .demo-feed') ? `${st}_happy` : `${st}_idle`; loadSheet(file).then(() => thumb(c, file, anim)); });
@@ -2194,6 +2244,7 @@
       <p>Pufflings is about caring for little pets. Keep them fed, clean, rested and happy, and they grow up into happy adults.</p>
       ${clsOn ? classHelp : fam ? familyHelp : ''}
       <h3>🥚 Getting started</h3>
+      ${startScenes()}
       ${li(['Pick an egg. Tap it to give it a wiggle while it warms up. When it hatches you get to name your pet, and it gets a hatch certificate 📜.', 'Each pet has its own room. Add more rooms in the 🏠 House (bottom bar), and switch pets with the name buttons at the top.', 'Pets are saved on this device. Make a backup now and then in Settings → 💾 Backup.'])}
       <h3>👆 Buttons</h3>
       ${li(['🍓 <b>Feed</b>: pick a food, then drag it to your pet or tap it.', '🛁 <b>Bath</b>: makes them squeaky clean.', '🎾 <b>Play</b>: fetch, or play with a housemate.', '🌳 <b>Walk</b>: fun, and helps with loneliness (they meet friends at the park).', '⭐ <b>Tricks</b>: show off skills, learn Roll over and Play dead (practice 3 times), and work on the computer for coins.', '💌 <b>Visit</b>: visit friends, scan a friend\'s playdate QR code, or show yours.', '🌙 <b>Sleep / ☀️ Wake</b>: tuck them in when they\'re tired. They wake up on their own when rested.', '📖 <b>Book</b>: every pet and coat you have found.'])}
@@ -2215,11 +2266,13 @@
       <h3>🍓 Food likes and dislikes</h3>
       ${li(['Every kind of pet has a <b>favorite food</b>. Each pet also has one food it <b>likes</b> (extra fun) and one it <b>dislikes</b> (yuck! less filling, and it makes them grumpier). Foodies get really grumpy about a food they dislike, but they are never too full for a snack.', 'Look at the hatch certificate 📜 to see what your pet loves and doesn\'t like.', 'Secret coats: some coats only appear if you feed a certain food almost every day while your pet grows up.', 'Turn on 💡 helpers in Settings to see food tags and coat clues.'])}
       <h3>🏠 Rooms and furniture</h3>
+      ${roomScenes()}
       ${li(['Each kind of pet feels most at home in one room style, and some dislike rooms that are too cold, dark or wet (they get bored faster there). The certificate tells you which.', 'Buy furniture with coins in the shop and place it in a room. Pets play with it when they\'re bored.', 'The 🧸 Playroom is where all your awake pets hang out together.'])}
       <h3>🪙 Coins</h3>
       ${li([`Work on the computer${classroomOn() ? ' (homework in a classroom)' : ''} as often as you like; it uses some energy. Caring for pets earns a few coins too, up to ${COIN_CAP} a day.`, 'Spend coins on furniture. Membership and Classroom items are free with those plans, or you can buy them with coins.'])}
       ${clsOn ? '' : classHelp.replace('<h3>🍎 Classroom</h3>', '<h3>🍎 Classroom membership</h3>')}${fam || clsOn ? '' : familyHelp}
       <h3>💌 Friends</h3>
+      ${friendScenes()}
       ${li(['Show your pet\'s playdate QR code and scan your friend\'s. When both phones are online, you play live together.', 'Going on a trip? Send your pet to Grandma\'s House from its profile (tap its name). Time stands still there.', 'Grown-up pets can retire to the 🌼 Meadow, and you can bring them home any time.'])}
     </div>`;
   }
@@ -2286,6 +2339,7 @@
   function toolRow(id, e, t, sub) { return `<button class="btn" data-tool="${id}"><span>${e}</span><div>${t}${sub ? `<small>${sub}</small>` : ''}</div></button>`; }
   function openTools() {
     const k = toolsKind();
+    if (k === 'teacher') preloadPets();
     if (k === 'store') return openShop();   // the furniture shop; memberships are a link inside it, behind the grown-up check
     const p = state.pet, tools = {};
     let html = '';
@@ -2307,11 +2361,11 @@
           settings: openSettings });
       }
     } else {
-      const fam = familyOn() && isPlan('family') && (viewAs() === 'familyParent' || (!viewAs() && ((state.plans.family && state.plans.family.code) || storeFamily())));
+      const fam = familyOn() && isPlan('family') && (viewAs() === 'familyParent' || viewAs() === 'familyMember' || (!viewAs() && ((state.plans.family && state.plans.family.code) || storeFamily())));
       html = [toolRow('members', '👑', 'Memberships, packs and codes'), fam ? toolRow('family', '👨‍👩‍👧‍👦', 'Family devices', 'Which phones and tablets share the membership') : '',
         p && p.stage !== 'egg' && !p.guest ? toolRow('grandma', '🧳', `Grandma's House for ${esc(p.name)}`, 'Going on a trip? Time stands still there') : '',
         toolRow('shop', '🛍️', 'Furniture shop', `🪙 ${state.coins || 0} coins`), toolRow('settings', '⚙️', 'Settings', 'Reminders, sound, backup')].join('');
-      Object.assign(tools, { members: () => gate(openMemberships), family: () => gate(openFamily), grandma: openProfile, shop: openShop, settings: openSettings });
+      Object.assign(tools, { members: () => openSettings('packs'), family: () => gate(openFamily), grandma: openProfile, shop: openShop, settings: openSettings });
     }
     openSheet(k === 'teacher' ? '🧑‍🏫 Teacher tools' : '👪 Parent tools', `<div class="tool-list">${html}</div>`, (b) => {
       b.querySelectorAll('[data-tool]').forEach((el) => { el.onclick = () => tools[el.dataset.tool](); });
@@ -2879,8 +2933,8 @@
       return ok ? JSON.parse(new TextDecoder().decode(b64uBytes(m[1]))) : null;
     } catch { return null; }
   }
-  // Admin "view as": pretend to be a free player, a parent (Individual), a family parent or member, or a teacher.
-  const VIEW_AS = { free: { n: '🆓 Free player', plans: [] }, individual: { n: '👤 Parent (Individual)', plans: ['individual'] },
+  // Admin "view as": pretend to be a free player, a paid individual, a family parent or member, or a teacher.
+  const VIEW_AS = { free: { n: '🆓 Free player', plans: [] }, individual: { n: '👤 Paid Individual', plans: ['individual'] },
     familyParent: { n: '👪 Family: parent', plans: ['family'] }, familyMember: { n: '🧒 Family: member device', plans: ['family'] }, teacher: { n: '🧑‍🏫 Teacher (Classroom)', plans: ['classroom'] } };
   const viewAs = () => (isAdmin() && VIEW_AS[state.viewAs] ? state.viewAs : '');
   const planUntil = (k) => (viewAs() ? (VIEW_AS[viewAs()].plans.includes(k) ? Date.now() + 365 * DAY : 0)
@@ -3381,7 +3435,15 @@
     return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? `${d} days ago` : when(t);
   }
   async function openFamily() {
-    if (!familyOn()) return;
+    if (!familyOn() && !viewAs()) return;
+    if (viewAs() === 'familyMember') {
+      return openSheet('👨‍👩‍👧‍👦 Family', `<p class="small">This ${esc(deviceKind())} uses family code 2 of a family membership, until ${new Date(planUntil('family')).toLocaleDateString()}. The family is managed on the parent's device.</p><p class="small">👀 Admin preview: this is what a family member's device sees.</p>`);
+    }
+    if (viewAs() === 'familyParent') {
+      const now = Date.now();
+      return familyPage({ code: 'PREVIEW' }, { owner: true, seats: 6, list: [{ seat: 1, me: true, kind: deviceKind(), at: now - 20 * DAY, seen: now },
+        { seat: 2, name: "Grandma's iPad", kind: 'iPad', at: now - 18 * DAY, seen: now - DAY }, { seat: 3, kind: 'Android phone', at: now - 5 * DAY, seen: now - 3 * DAY }] }, true);
+    }
     let pl = state.plans.family;
     openSheet('👨‍👩‍👧‍👦 Family', '<p class="small center">Loading your family…</p>');
     if ((!pl || !pl.code) && storeFamily()) { await requestFamilyCodes(); pl = state.plans.family; }
@@ -3391,8 +3453,13 @@
     if (!st.owner) {
       return openSheet('👨‍👩‍👧‍👦 Family', `<p class="small">This ${esc(deviceKind())} uses family code ${pl.seat || ''} of a family membership, until ${new Date(planUntil('family')).toLocaleDateString()}. The family is managed on the parent's device.</p>`);
     }
+    familyPage(pl, st, false);
+  }
+  // demo: the admin "Family: parent" preview, with made-up devices; nothing is sent to the family server.
+  function familyPage(pl, st, demo) {
     const bySeat = {};
     for (const s of st.list) bySeat[s.seat] = s;
+    const preview = () => toast('👀 Admin preview: on a real family this works for real.', 3000);
     const rows = Array.from({ length: st.seats }, (_, i) => i + 1).map((n) => {
       const s = bySeat[n];
       if (!s) return `<div class="row fam"><span class="fam-n">${n}</span><div class="grow"><strong>Not used yet</strong><div class="sub">Family code ${n}</div></div><button class="btn" data-famcode="${n}">Show code</button></div>`;
@@ -3405,10 +3472,11 @@
     openSheet('👨‍👩‍👧‍👦 Family', `
       <p class="small">${used} of ${st.seats} family devices connected. Membership until ${new Date(planUntil('family')).toLocaleDateString()}${storeFamily() || pl.renew ? ' (renews with your subscription)' : ''}. Each code works on one device: tap “Show code”, then scan it on that device (🪙 coins → 👪 Memberships, packs and codes → 📷 Scan).</p>
       ${rows}
+      ${demo ? '<p class="small">👀 Admin preview with made-up devices. Codes and buttons here are not real.</p>' : ''}
       <button class="btn" id="famRefresh">↻ Refresh</button>`, (b) => {
-      b.querySelectorAll('[data-famcode]').forEach((el) => { el.onclick = () => showSeatCode(+el.dataset.famcode); });
-      b.querySelectorAll('[data-famname]').forEach((el) => { el.onclick = () => nameDevice(+el.dataset.famname, bySeat[+el.dataset.famname]); });
-      b.querySelectorAll('[data-famdel]').forEach((el) => { el.onclick = () => removeDevice(+el.dataset.famdel, bySeat[+el.dataset.famdel]); });
+      b.querySelectorAll('[data-famcode]').forEach((el) => { el.onclick = () => showSeatCode(+el.dataset.famcode, demo); });
+      b.querySelectorAll('[data-famname]').forEach((el) => { el.onclick = () => (demo ? preview() : nameDevice(+el.dataset.famname, bySeat[+el.dataset.famname])); });
+      b.querySelectorAll('[data-famdel]').forEach((el) => { el.onclick = () => (demo ? preview() : removeDevice(+el.dataset.famdel, bySeat[+el.dataset.famdel])); });
       b.querySelector('#famRefresh').onclick = openFamily;
     });
   }
@@ -3431,11 +3499,11 @@
       b.querySelector('#famBack').onclick = openFamily;
     });
   }
-  async function showSeatCode(n) {
-    const pl = state.plans.family, link = `${shareBase()}#redeem=${pl.code}.s${n}`;
+  async function showSeatCode(n, demo) {
+    const link = demo ? `${shareBase()}#family-preview` : `${shareBase()}#redeem=${state.plans.family.code}.s${n}`;
     try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
     const { size, paint } = qrFor(link);
-    openSheet(`Family code ${n}`, `<p class="small center">On the family member's phone or tablet, open Pufflings, tap 🪙 coins → 👪 Memberships, packs and codes → 📷 Scan, and scan this. It works on one device.</p>
+    openSheet(`Family code ${n}`, `${demo ? '<p class="small center">👀 Preview only: this code is not real.</p>' : ''}<p class="small center">On the family member's phone or tablet, open Pufflings, tap 🪙 coins → 👪 Memberships, packs and codes → 📷 Scan, and scan this. It works on one device.</p>
       <div class="qr-wrap"><canvas id="seatQr" width="${size}" height="${size}" aria-label="Family code ${n}"></canvas></div>
       <div class="seg"><button class="btn" id="seatCopy">📋 Copy link</button><button class="btn" id="seatBack">← Family</button></div>`, (b) => {
       paint(b.querySelector('#seatQr'));
@@ -3575,6 +3643,7 @@
   let teacherOk = 0;
   const teacherOpen = () => performance.now() < teacherOk;
   function openClass(teacher) {
+    preloadPets();
     const C = cls(), jobs = jobsToday(), q = quietLeft();
     const pct = Math.round(100 * C.stars / C.goal);
     const jobsHtml = jobs.length ? `<ul class="jobs">${jobs.map((j) => `<li><span>${j.e}</span><strong>${esc(j.who)}</strong> · ${esc(j.n)} <em>${esc(j.d)}</em>${C.jobsDone && C.jobsDone.day === schoolDay() && C.jobsDone.k.includes(j.k) ? ' ✅' : ''}</li>`).join('')}</ul>`
@@ -3662,26 +3731,26 @@
   $('cvClose').onclick = closeClassView;
   $('cvFull').onclick = () => { const el = $('classView'); if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); };
   // ---------- printing every pet's certificate ----------
+  // iPhones only allow print() straight from a tap, so everything is drawn right away (the pet pictures are
+  // loaded early, when the teacher tools open) and print() is called in the same tap: no "blocked" prompt.
+  const preloadPets = () => { for (const q of state.pets) if (q.stage !== 'egg') sheet(petFile(q)); };
+  let printClean = null;
   function printCertificates() {
     const pets = state.pets.filter((q) => q.stage !== 'egg');
     if (!pets.length) return toast('No hatched pets yet!');
     const area = $('printArea');
     area.innerHTML = pets.map((q) => { ensureTastes(q); return certHtml(q, false).replace('id="certPic"', `data-pet="${q.id}"`); }).join('');
-    const draws = [...area.querySelectorAll('[data-pet]')].map((c) => {
-      const q = state.pets.find((x) => x.id === c.dataset.pet), stage = q.stage;
-      return loadSheet(coatFile(q.species, coatOf(q))).then(() => {
-        thumb(c, coatFile(q.species, coatOf(q)), `${stage}_happy`);
-        const img = new Image(); img.className = 'cert-img'; img.alt = q.name;
-        try { img.src = c.toDataURL(); c.replaceWith(img); } catch {}
-      }).catch(() => {});
+    area.querySelectorAll('[data-pet]').forEach((c) => {
+      const q = state.pets.find((x) => x.id === c.dataset.pet);
+      thumb(c, petFile(q), `${q.stage}_happy`);
+      c.className = 'cert-img';
     });
     save(); closeSheet();
-    Promise.all(draws).then(() => setTimeout(() => {
-      document.body.classList.add('printing');
-      const done = () => { document.body.classList.remove('printing'); area.innerHTML = ''; };
-      addEventListener('afterprint', done, { once: true });
-      try { window.print(); } catch { toast('Printing works best in Safari or Chrome on a computer.'); done(); }
-    }, 150));
+    document.body.classList.add('printing');
+    if (printClean) removeEventListener('pointerdown', printClean, true);
+    printClean = () => { removeEventListener('pointerdown', printClean, true); printClean = null; document.body.classList.remove('printing'); area.innerHTML = ''; };
+    setTimeout(() => addEventListener('pointerdown', printClean, true), 800);   // tidy up on the next tap, after the print sheet closes
+    try { window.print(); } catch { toast('Printing works best in Safari or Chrome.'); printClean(); }
   }
   function classroomSettings() {
     if (!isClassroom()) return '';
