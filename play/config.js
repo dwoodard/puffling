@@ -48,11 +48,11 @@ window.PUFFLING_CONFIG = {
   plans: {
     individual: {
       n: 'Individual membership', e: '⭐', price: '$0.99 a month or $10 a year',
-      perks: ['Every seasonal egg, every season', 'For one phone or tablet', '2 extra rooms (6 in all; room packs go up to 8)', 'Canopy bed and castle playhouse included 👑', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
+      perks: ['Every seasonal egg, every season', 'For one phone or tablet', '2 extra rooms (6 in all; room packs go up to 8)', 'Canopy bed and castle playhouse included 👑', '500 bonus coins on each phone or tablet', 'Computer jobs always pay full coins, no videos'],
     },
     family: {
       n: 'Family membership', e: '🏡', price: '$4.99 a month or $50 a year', badge: '6 devices',
-      perks: ['Works on 6 individual devices, iPhone or Android: one code for each', 'Every seasonal egg, every season', '2 extra rooms (6 in all; room packs go up to 8)', 'Canopy bed and castle playhouse included 👑', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
+      perks: ['Works on 6 individual devices, iPhone or Android: one code for each', 'Every seasonal egg, every season', '2 extra rooms (6 in all; room packs go up to 8)', 'Canopy bed and castle playhouse included 👑', '500 bonus coins on each phone or tablet', 'Computer jobs always pay full coins, no videos'],
     },
     classroom: {
       n: 'Classroom membership', e: '🍎', price: '$19.99 a year per classroom',

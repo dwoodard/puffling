@@ -518,6 +518,7 @@
 
   let atlas = null;   // pets/pets.json
   const SP = () => atlas.species;
+  const helpers = () => !!state.helpers;   // hints about coats, likes and dislikes (off unless turned on in Settings; certificates always show them)
   const normalCoats = (sp) => Object.keys(SP()[sp].coats).filter((k) => SP()[sp].coats[k].kind === 'normal');
 
   const stageLength = (stage) => (STAGE_DAYS[stage] || STAGE_DAYS.baby) * DAY;
@@ -1848,10 +1849,10 @@
     const rows = list.map((k) => {
       const F = FOODS[k], log = (p.foods || {})[k], today = growing && log && log.d.includes(day);
       const t = p.tastes || {};
-      return `<button class="food" data-food="${k}"><span class="fe">${F.e}</span><span class="grow"><strong>${F.n}</strong>${k === special ? ` <span class="tag">favorite</span>` : t.likes === k ? ' <span class="tag">likes</span>' : t.dislikes === k ? ' <span class="tag no">yuck</span>' : ''}
-        ${growing && k !== 'apple' ? `<span class="sub">${log ? `Fed on ${log.d.length} of ${day + 1} days` : 'Not tried yet'}${today ? ' · ✓ today' : ''}</span>` : ''}</span></button>`;
+      return `<button class="food" data-food="${k}"><span class="fe">${F.e}</span><span class="grow"><strong>${F.n}</strong>${!helpers() ? '' : k === special ? ` <span class="tag">favorite</span>` : t.likes === k ? ' <span class="tag">likes</span>' : t.dislikes === k ? ' <span class="tag no">yuck</span>' : ''}
+        ${growing && k !== 'apple' && helpers() ? `<span class="sub">${log ? `Fed on ${log.d.length} of ${day + 1} days` : 'Not tried yet'}${today ? ' · ✓ today' : ''}</span>` : ''}</span></button>`;
     }).join('');
-    openSheet('Feed', `${growing ? `<p class="small">Growing-up day ${day + 1}. Some foods change the color your pet grows into… if you feed them almost every day until they're grown.</p>` : ''}${rows}`, (b) => {
+    openSheet('Feed', `${growing && helpers() ? `<p class="small">Growing-up day ${day + 1}. Some foods change the color your pet grows into… if you feed them almost every day until they're grown.</p>` : ''}${rows}`, (b) => {
       b.querySelectorAll('[data-food]').forEach((el) => { el.onclick = () => offerFood(el.dataset.food); });
     });
   }
@@ -1941,14 +1942,14 @@
         const got = state.book[`${k}:${ck}`];
         const clue = c.food ? FOODS[c.food].e : '';
         return `<div class="coat ${c.kind} ${got ? 'tappable' : ''}" ${got ? `data-card="${k}:${ck}" role="button" tabindex="0"` : ''}><canvas width="32" height="32" data-file="${c.file}" data-got="${got ? 1 : 0}"></canvas>
-          <span>${got ? esc(c.name) : '???'}</span>${!got && clue ? `<span class="clue">${clue}</span>` : ''}</div>`;
+          <span>${got ? esc(c.name) : '???'}</span>${!got && clue && helpers() ? `<span class="clue">${clue}</span>` : ''}</div>`;
       }).join('');
       return `<h3>${esc(sp.name)}</h3><div class="coats">${cells}</div>`;
     }).join('');
     const shown = Object.keys(SP()).filter(inBook);
     const total = shown.reduce((a, k) => a + Object.keys(SP()[k].coats).length, 0);
     const found = Object.keys(state.book).filter((x) => shown.includes(x.split(':')[0])).length;
-    openSheet('Pet book', `<p class="small">${found} of ${total} coats discovered. Tap one you've found to see its certificate 📜. 🎁 Seasonal pets appear here once you hatch one. The emoji under a mystery coat is a clue: feed that food almost every day while your pet is growing up.</p>${html}`, (b) => {
+    openSheet('Pet book', `<p class="small">${found} of ${total} coats discovered. Tap one you've found to see its certificate 📜. 🎁 Seasonal pets appear here once you hatch one. ${helpers() ? 'The emoji under a mystery coat is a clue: feed that food almost every day while your pet is growing up.' : 'Some coats come from feeding a certain food almost every day while your pet grows up. (Turn on helpers in Settings for clues.)'}</p>${html}`, (b) => {
       b.querySelectorAll('[data-file]').forEach((c) => thumb(c, c.dataset.file, 'adult_idle', c.dataset.got !== '1'));
       b.querySelectorAll('[data-card]').forEach((el) => {
         const [k, ck] = el.dataset.card.split(':');
@@ -1998,9 +1999,10 @@
     if (typeof tab === 'string') settingsTab = tab;
     const p = state.pet, T = settingsTab;
     const speeds = [1, 60, 600, 3600];
-    const tabs = `<div class="tabs" role="tablist">${[['app', '⚙️ App'], ['backup', '💾 Backup'], ['packs', '🛍️ Packages']].map(([k, n]) => `<button class="tab ${T === k ? 'on' : ''}" data-stab="${k}" role="tab">${n}</button>`).join('')}</div>`;
+    const tabs = `<div class="tabs" role="tablist">${[['app', '⚙️ App'], ['backup', '💾 Backup'], ['packs', '🛍️ Packages'], ['help', '❓ Help']].map(([k, n]) => `<button class="tab ${T === k ? 'on' : ''}" data-stab="${k}" role="tab">${n}</button>`).join('')}</div>`;
     const bindTabs = (b) => b.querySelectorAll('[data-stab]').forEach((el) => { el.onclick = () => openSettings(el.dataset.stab); });
     if (T === 'packs') return openSheet('Settings', `${tabs}${membershipsHtml()}`, (b) => { bindTabs(b); bindMemberships(b); });
+    if (T === 'help') return openSheet('Settings', `${tabs}${helpHtml()}`, bindTabs);
     if (T === 'backup') return openSheet('Settings', `${tabs}
       <p class="small">Your pets live only on this device. Save a backup now and then, so you can bring everything back if you switch phones or clear your browser.</p>
       <button class="btn primary" id="saveBackup">📥 Save a backup file to this phone</button>
@@ -2042,6 +2044,10 @@
     openSheet('Settings', `${tabs}
       <div class="row"><div class="grow"><strong>${state.mute ? '🔇' : '🔊'} Sounds</strong><div class="sub">Soft little sounds when you care for your pets.</div></div>
         <button class="btn ${state.mute ? '' : 'on'}" id="soundBtn">${state.mute ? 'Off' : 'On'}</button></div>
+      <div class="row"><div class="grow"><strong>💡 Show helpers</strong><div class="sub">Hints about secret coats, and which foods and rooms each pet likes or dislikes. Certificates always show likes and dislikes.</div></div>
+        <button class="btn ${state.helpers ? 'on' : ''}" id="helpersBtn">${state.helpers ? 'On' : 'Off'}</button></div>
+      <h3>🌗 Look</h3>
+      <div class="seg">${[['', 'Auto'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(([k, n]) => `<button class="btn ${themePref() === k ? 'on' : ''}" data-theme-pick="${k}">${n}</button>`).join('')}</div>
       <h3>🏡 House name</h3>
       <div class="seg"><input class="field" id="houseName" maxlength="30" placeholder="The Cozy House" value="${esc(state.houseName || '')}"><button class="btn" id="saveHouse" style="flex:0 0 auto;width:auto">Save</button></div>
       ${hatched.length && !NATIVE ? `<h3>📱 App icon</h3>
@@ -2057,6 +2063,8 @@
       <p class="small">Speeds up time so you can watch hunger, sleep and growing up happen fast. Use 1× for real play.</p>
       <div class="seg">${speeds.map((s) => `<button class="btn ${state.speed === s ? 'on' : ''}" data-speed="${s}">${s}×</button>`).join('')}</div>` : ''}`, (b) => {
       bindTabs(b);
+      b.querySelector('#helpersBtn').onclick = () => { state.helpers = !state.helpers; save(); syncUI(); openSettings(); };
+      b.querySelectorAll('[data-theme-pick]').forEach((el) => { el.onclick = () => { setTheme(el.dataset.themePick); openSettings(); }; });
       b.querySelector('#saveHouse').onclick = () => { state.houseName = b.querySelector('#houseName').value.trim().slice(0, 30); save(); toast(state.houseName ? `🏡 Welcome to ${state.houseName}!` : 'House name cleared'); };
       b.querySelectorAll('[data-iconpet]').forEach((c) => { const q = state.pets.find((x) => x.id === c.dataset.iconpet); if (q) iconArt(q, c); });
       b.querySelectorAll('[data-icon]').forEach((el) => { el.onclick = () => { state.appIcon = el.dataset.icon || null; save(); applyAppIcon(); openSettings(); toast(state.appIcon ? '📱 New app icon picked!' : '📱 Back to the classic icon'); }; });
@@ -2071,6 +2079,50 @@
         el.onclick = () => { tick(); state.speed = +el.dataset.speed; save(); openSettings(); };
       });
     });
+  }
+  // ---------- look: Auto (follow the phone), Light or Dark. index.html applies it before the first paint. ----------
+  function themePref() { try { return localStorage.getItem('puffling.theme') || ''; } catch { return ''; } }
+  function setTheme(t) {
+    try { if (t) localStorage.setItem('puffling.theme', t); else localStorage.removeItem('puffling.theme'); } catch {}
+    applyTheme();
+  }
+  function applyTheme() {
+    const t = themePref(), r = document.documentElement;
+    const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
+    r.style.background = dark ? '#1d1720' : '#fff4ec';
+    const m = document.getElementById('themeColor'); if (m) m.setAttribute('content', dark ? '#1d1720' : '#ffe9dc');
+  }
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch { /* older Safari */ }
+  addEventListener('pageshow', applyTheme);
+  // ---------- help: how to play ----------
+  function helpHtml() {
+    const li = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+    return `<div class="help">
+      <p>Pufflings is about caring for little pets. Keep them fed, clean, rested and happy, and they grow up into happy adults.</p>
+      <h3>🥚 Getting started</h3>
+      ${li(['Pick an egg. Tap it to give it a wiggle while it warms up. When it hatches you get to name your pet, and it gets a hatch certificate 📜.', 'Each pet has its own room. Add more rooms in the 🏠 House (bottom bar), and switch pets with the name buttons at the top.', 'Pets are saved on this device. Make a backup now and then in Settings → 💾 Backup.'])}
+      <h3>👆 Buttons</h3>
+      ${li(['🍓 <b>Feed</b>: pick a food, then drag it to your pet or tap it.', '🛁 <b>Bath</b>: makes them squeaky clean.', '🎾 <b>Play</b>: fetch, or play with a housemate.', '🌳 <b>Walk</b>: fun, and helps with loneliness (they meet friends at the park).', '⭐ <b>Tricks</b>: show off skills, learn Roll over and Play dead (practice 3 times), and work on the computer for coins.', '💌 <b>Visit</b>: visit friends, scan a friend\'s playdate QR code, or show yours.', '🌙 <b>Sleep / ☀️ Wake</b>: tuck them in when they\'re tired. They wake up on their own when rested.', '📖 <b>Book</b>: every pet and coat you have found.'])}
+      <h3>🤲 Touch</h3>
+      ${li(['<b>Tap</b> your pet for a pat.', '<b>Press and hold</b> your pet for a cuddle. A sleepy pet may fall asleep in your arms.', '<b>Rub back and forth</b> on your pet for a belly rub. ⚠️ Don\'t overdo it! After a few rubs they\'ve had enough and get a little grumpy. Shy pets have had enough after 3 rubs, most pets after 6, Social pets after 10 and Silly pets after 12.', '<b>Drag</b> left or right to walk your pet around. <b>Swipe up</b> to make them jump.', '<b>Drag the ball</b> and let go to throw it for fetch.', '<b>Press and hold furniture</b> to sell it (for 10% of its price) or put it away.'])}
+      <h3>📊 Needs</h3>
+      ${li(['<b>Hunger</b>, <b>Energy</b>, <b>Clean</b> and <b>Fun</b> slowly go down. Keep them up!', 'A pet that is cared for well grows into a happy adult. A pet left hungry, dirty or bored too often grows up scruffy.', 'Babies grow into teens in about 7 days, and teens into adults about 5 days later.'])}
+      <h3>😊 Feelings</h3>
+      <p>The Feeling button under the room shows how your pet feels. Tap it to see why.</p>
+      ${li([`${FEELINGS.overjoyed.e} <b>Super happy</b> and ${FEELINGS.happy.e} <b>Happy</b>: everything's great.`, `${FEELINGS.bored.e} <b>Bored</b>: play with them!`, `${FEELINGS.lonely.e} <b>Lonely</b>: they need friends. Visits, playdates, playing with housemates and walks help most; cuddles help a little.`, `${FEELINGS.grumpy.e} <b>Grumpy</b>: something has been wrong for a while (hungry, tired, dirty or bored). Grumpy pets say no to tricks until they feel better. Snacks, baths and play cheer them up fast.`, `${FEELINGS.starving.e} <b>Super hungry</b>: feed them right away! They won't do tricks until they've eaten.`, `${FEELINGS.sleepy.e} <b>Sleepy</b>: they're asleep.`])}
+      <h3>🎭 Personalities</h3>
+      <p>Every pet gets a personality when it hatches. It changes what makes them grumpy or lonely and what they do when bored.</p>
+      ${li(Object.values(PERSONALITIES).map((x) => `${x.e} <b>${x.n}</b>: ${esc(x.d)}`))}
+      <h3>🍓 Food likes and dislikes</h3>
+      ${li(['Every kind of pet has a <b>favorite food</b>. Each pet also has one food it <b>likes</b> (extra fun) and one it <b>dislikes</b> (yuck! less filling, and it makes them grumpier). Foodies get really grumpy about a food they dislike, but they are never too full for a snack.', 'Look at the hatch certificate 📜 to see what your pet loves and doesn\'t like.', 'Secret coats: some coats only appear if you feed a certain food almost every day while your pet grows up.', 'Turn on 💡 helpers in Settings to see food tags and coat clues.'])}
+      <h3>🏠 Rooms and furniture</h3>
+      ${li(['Each kind of pet feels most at home in one room style, and some dislike rooms that are too cold, dark or wet (they get bored faster there). The certificate tells you which.', 'Buy furniture with coins in the shop and place it in a room. Pets play with it when they\'re bored.', 'The 🧸 Playroom is where all your awake pets hang out together.'])}
+      <h3>🪙 Coins</h3>
+      ${li([`Work on the computer${classroomOn() ? ' (homework in a classroom)' : ''} as often as you like; it uses some energy. Caring for pets earns a few coins too, up to ${COIN_CAP} a day.`, 'Spend coins on furniture. Membership and Classroom items are free with those plans, or you can buy them with coins.'])}
+      <h3>💌 Friends</h3>
+      ${li(['Show your pet\'s playdate QR code and scan your friend\'s. When both phones are online, you play live together.', 'Going on a trip? Send your pet to Grandma\'s House from its profile (tap its name). Time stands still there.', 'Grown-up pets can retire to the 🌼 Meadow, and you can bring them home any time.'])}
+    </div>`;
   }
   // ---------- backup file: "<house name>-puffling backup.txt", saved through the share sheet or a download ----------
   async function saveBackupFile() {
@@ -2355,7 +2407,7 @@
     let t = `Grows into ${next} in ${fmtLeft(Math.max(0, p.stageLen - p.age) / state.speed)}${state.speed > 1 ? ` (at ${state.speed}× speed)` : ''}`;
     const days = growDay(p);
     const streak = days >= 2 ? rareFood(p, days) : null;   // on track so far
-    if (streak) t += ` · ${p.name}'s coat has a ${FOODS[streak].hint} shimmer…`;
+    if (streak && helpers()) t += ` · ${p.name}'s coat has a ${FOODS[streak].hint} shimmer…`;
     return t;
   }
 
@@ -2707,7 +2759,7 @@
       const until = Math.max(cur ? cur.until : 0, c.u || 0);
       const raw1 = (String(raw).match(/([A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{40,})/) || [])[1];
       state.plans[c.p] = { until, id: c.id, code: raw1, seats: c.m || 0, seat, renew: c.r ? 1 : 0 };
-      if (first) earn(200, true);
+      if (first) earn(500, true);   // every device that turns a membership on gets 500, family seats included
       msg = `${CFG.plans[c.p].e} ${CFG.plans[c.p].n} is on until ${new Date(until).toLocaleDateString()}!`;
     } else if (c.k === 'pack' && CFG.packs[c.p]) {
       const key = c.p === 'season' ? `season:${c.s || (activeSeasons()[0] || {}).key || 'any'}` : c.p;
@@ -2921,7 +2973,7 @@
       if (map.plan) state.storePlans[map.plan] = e.expirationDateMillis || (e.expirationDate ? Date.parse(e.expirationDate) : Date.now() + 3650 * DAY);
       if (map.pack) state.storePacks[map.pack] = true;
     }
-    if (!wasMember && isMember() && !state.storeBonus) { state.storeBonus = true; earn(200, true); const pl = Object.keys(CFG.plans).find(isPlan); toast(`${CFG.plans[pl].e} Welcome to the ${CFG.plans[pl].n.toLowerCase()}! +200 coins`, 4000); }
+    if (!wasMember && isMember() && !state.storeBonus) { state.storeBonus = true; earn(500, true); const pl = Object.keys(CFG.plans).find(isPlan); toast(`${CFG.plans[pl].e} Welcome to the ${CFG.plans[pl].n.toLowerCase()}! +500 coins`, 4000); }
     save(); syncUI();
   }
   const packagesFor = (item) => iapPackages.filter((p) => (IAP.products[p.product.identifier] || {}).item === item);
@@ -4574,8 +4626,8 @@
       ${egg ? '' : `<div class="seg"><button class="btn" id="certBtn">📜 Certificate</button>${p.guest ? '' : '<button class="btn" id="rename">✏️ Rename</button>'}</div>`}
       ${p.guest ? `<p class="small">${esc(p.name)} brought their own room from class.</p>` : `
       <h3>Room</h3>
-      <p class="small">${esc(spInfo(p.species).defaultName ? p.name : plural(SP()[p.species].name))} ${spInfo(p.species).defaultName ? 'feels' : 'feel'} most at home in the ${esc(HABITATS[habitatFor(p.species)].n)} ❤️${dislikedTraits(p.species).length ? `, and ${spInfo(p.species).defaultName ? "doesn't" : "don't"} like ${dislikedTraits(p.species).map((t) => (TRAIT_WORDS[t] || t).toLowerCase()).join(' or ')} 👎` : ''}.</p>
-      <div class="themes">${[habitatFor(p.species), ...Object.keys(HABITATS).filter((k) => k !== habitatFor(p.species))].map((k) => { const T = HABITATS[k], bad = roomBad(p.species, k).length; return `<button class="theme ${p.room === k ? 'on' : ''} ${darkColor(T.wall) ? 'dark' : ''}" data-theme="${k}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${k === habitatFor(p.species) ? '<b class="mark">❤️</b>' : bad ? '<b class="mark">👎</b>' : ''}${esc(T.n)}</button>`; }).join('')}</div>
+      ${helpers() ? `<p class="small">${esc(spInfo(p.species).defaultName ? p.name : plural(SP()[p.species].name))} ${spInfo(p.species).defaultName ? 'feels' : 'feel'} most at home in the ${esc(HABITATS[habitatFor(p.species)].n)} ❤️${dislikedTraits(p.species).length ? `, and ${spInfo(p.species).defaultName ? "doesn't" : "don't"} like ${dislikedTraits(p.species).map((t) => (TRAIT_WORDS[t] || t).toLowerCase()).join(' or ')} 👎` : ''}.</p>` : '<p class="small">Pick a room style. Some pets love certain rooms more than others… watch how they act! (Turn on helpers in Settings for hints.)</p>'}
+      <div class="themes">${[habitatFor(p.species), ...Object.keys(HABITATS).filter((k) => k !== habitatFor(p.species))].map((k) => { const T = HABITATS[k], bad = roomBad(p.species, k).length; return `<button class="theme ${p.room === k ? 'on' : ''} ${darkColor(T.wall) ? 'dark' : ''}" data-theme="${k}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${!helpers() ? '' : k === habitatFor(p.species) ? '<b class="mark">❤️</b>' : bad ? '<b class="mark">👎</b>' : ''}${esc(T.n)}</button>`; }).join('')}</div>
       <h3>Furniture</h3>
       <div class="furn-slots">${['L', 'R'].map((side) => {
         const opts = Object.keys(FURN).filter((k) => FURN[k].slot === side && (owned(k) - inUse(k, p) > 0 || placed(p)[side] === k));
