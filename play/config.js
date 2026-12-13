@@ -34,7 +34,7 @@ window.PUFFLING_CONFIG = {
       'puffling.rooms4': { item: 'rooms4', label: 'Buy' },
       'puffling.deluxe': { item: 'deluxe', label: 'Buy' },
       'puffling.seasonpass': { item: 'season', label: 'Buy', consumable: true },
-      'puffling.coins200': { item: 'coins', label: 'Buy', consumable: true, coins: 200 },
+      'puffling.coins2000': { item: 'coins', label: 'Buy', consumable: true, coins: 2000 },
     },
   },
   privacyUrl: 'https://pufflings.on-forge.com/privacy.html',
@@ -62,9 +62,9 @@ window.PUFFLING_CONFIG = {
   packs: {
     rooms2:  { n: 'Room extension', e: '🚪', price: '$1.99', desc: '2 extra rooms, forever (everyone starts with 4; up to 8 in all)' },
     rooms4:  { n: 'Big house', e: '🏘️', price: '$2.99', desc: '4 extra rooms, forever (up to 8 in all)' },
-    deluxe:  { n: 'Deluxe furniture', e: '👑', price: '$2.99', desc: 'Every 👑 furniture piece (canopy bed, castle, throne, fountain, rocket ship), forever' },
+    deluxe:  { n: 'Deluxe furniture', e: '👑', price: '$4.99', desc: 'Every 👑 furniture piece (canopy bed, castle, throne, fountain, rocket ship), forever' },
     season:  { n: 'Season pass', e: '🎟️', price: '$1.99', desc: 'Every seasonal egg in the current season' },
-    coins:   { n: 'Bag of coins', e: '💰', price: '$1.99', desc: '200 coins for the furniture shop', consumable: true },
+    coins:   { n: 'Bag of coins', e: '💰', price: '$1.99', desc: '2,000 coins for the furniture shop', consumable: true },
   },
 
   // Furniture is bought with coins (work, homework, care, or a bag of coins). Member items are free for members and the Deluxe pack, school items free for classrooms. slot: L (left floor), R (right floor).

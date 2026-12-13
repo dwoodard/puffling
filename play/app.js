@@ -2833,7 +2833,7 @@
       state.packs[key] = c.id;
       msg = `${CFG.packs[c.p].e} ${CFG.packs[c.p].n} unlocked!`;
     } else if (c.k === 'coins' && c.q > 0) {
-      earn(Math.min(5000, c.q | 0), true); msg = `🪙 ${c.q | 0} coins added!`;
+      earn(Math.min(1000000, c.q | 0), true); msg = `🪙 ${Math.min(1000000, c.q | 0)} coins added!`;
     } else if (c.k === 'egg' && SP()[c.p]) {
       state.eggGifts.push({ sp: c.p, id: c.id }); msg = `🎁 A ${SP()[c.p].name} egg is waiting! Add a room in the 🏠 house to hatch it.`;
     } else if (c.k === 'owner') {
@@ -3107,7 +3107,7 @@
       const r = await RC().purchasePackage({ aPackage: pkg });
       const prod = IAP.products[pkg.product.identifier] || {};
       if (prod.consumable && prod.item === 'coins') {
-        const n = prod.coins || 200; state.coins = (state.coins || 0) + n; save(); bumpCoins(); sfx('coins'); toast(`💰 +${n} coins!`, 3000);
+        const n = prod.coins || 2000; state.coins = (state.coins || 0) + n; save(); bumpCoins(); sfx('coins'); toast(`💰 +${n} coins!`, 3000);
       }
       if (prod.consumable && prod.item === 'season') {
         const s = activeSeasons()[0];

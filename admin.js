@@ -53,7 +53,7 @@
     if (kind === 'plan:individual') return `<p class="muted">Works on one phone or tablet.</p><label for="months">How long</label><select id="months"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12" selected>1 year</option></select>`;
     if (kind === 'plan:classroom') return `<p class="muted">One classroom account (one device) with up to 8 rooms for pets.</p><label for="months">How long</label><select id="months"><option value="12" selected>1 school year (12 months)</option><option value="6">6 months</option><option value="1">1 month (pilot)</option></select>`;
     if (kind === 'pack:season') return `<label for="season">Which season</label><select id="season">${seasonInstances().map((s) => `<option value="${s.key}">${esc(s.label)}</option>`).join('')}</select>`;
-    if (kind === 'coins') return `<label for="qty">How many coins</label><input id="qty" type="number" min="1" max="5000" value="100">`;
+    if (kind === 'coins') return `<label for="qty">How many coins</label><input id="qty" type="number" min="1" max="1000000" value="100">`;
     if (kind === 'egg') return `<label for="sp">Which pet</label><select id="sp">${Object.entries(pets.species).map(([k, s]) => `<option value="${k}">${esc(s.name)}${s.group === 'seasonal' ? ' (seasonal)' : s.group === 'secret' ? ' (secret)' : ''}</option>`).join('')}</select><p class="muted">Secret pets aren't inside the App Store and Google Play apps. Redeeming this code in the app downloads the pet from the website (needs internet once), then it stays on that phone.</p>`;
     if (kind === 'furn') return `<div class="grid2"><div><label for="item">Which piece</label><select id="item">${Object.entries(CFG.furniture).map(([k, f]) => `<option value="${k}">${f.e} ${esc(f.n)}</option>`).join('')}</select></div><div><label for="qty">How many</label><input id="qty" type="number" min="1" max="10" value="1"></div></div>`;
     if (kind === 'owner') return '<label>&nbsp;</label><p class="muted">Just for you. Unlocks every seasonal egg (any season, any year) and every secret pet, anytime, on the device that redeems it. Don\'t share it; revoke it if it leaks.</p>';
@@ -83,7 +83,7 @@
     const c = { v: 1, id: newId(), k, iat: Date.now() };
     if (k === 'plan') { c.p = p; c.u = Date.now() + (+$('months').value) * MONTH; c.m = p === 'family' ? 6 : 1; }   // seats: family codes work on 6 devices, the rest on one
     if (k === 'pack') { c.p = p; if (p === 'season') c.s = $('season').value; }
-    if (k === 'coins') c.q = Math.max(1, Math.min(5000, +$('qty').value | 0));
+    if (k === 'coins') c.q = Math.max(1, Math.min(1000000, +$('qty').value | 0));
     if (k === 'egg') c.p = $('sp').value;
     if (k === 'furn') { c.p = $('item').value; c.q = Math.max(1, Math.min(10, +$('qty').value | 0)); }
     const payload = b64uText(JSON.stringify(c));
