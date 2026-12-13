@@ -11,20 +11,24 @@ A family membership comes with **6 family codes**, one per family member's phone
 
 The whole site (website, game, pet maker and this code server) runs from one Forge site. `server/build-public.sh` copies everything Forge serves into `public/`.
 
-1. **New site:** project type **Generic PHP** (not Laravel), repository `dwoodard/puffling`, branch **`production`**, web directory `/public`, PHP 8.x. Turn off "Install Composer dependencies" and turn off zero-downtime deployments. No database.
-2. **Deploy script** (Settings → Deployments):
+1. **New site:** project type **Generic PHP** (not Laravel), repository `dwoodard/puffling`, branch **`production`**, web directory `/public`, PHP 8.x. Turn off "Install Composer dependencies". No database. Zero-downtime deployments are fine.
+2. **Deploy script** (Settings → Deployments), with zero-downtime deployments:
    ```bash
-   cd $FORGE_SITE_PATH
-   git pull origin $FORGE_SITE_BRANCH
+   $CREATE_RELEASE()
+
+   cd $FORGE_RELEASE_DIRECTORY
    bash server/build-public.sh
+
+   $ACTIVATE_RELEASE()
    ```
+   Without zero-downtime: `cd $FORGE_SITE_PATH`, `git pull origin $FORGE_SITE_BRANCH`, `bash server/build-public.sh`.
 3. **Push to deploy: on.** Nobody pushes to `production` by hand. Push to `main`; GitHub checks it (`.github/workflows/website.yml`) and, only if the checks pass, moves `production` to that commit, which makes Forge deploy.
 4. **Environment** (Forge → site → Environment). `lib.php` reads this `.env` file:
    ```
    PUFFLING_PRIVATE_JWK=/home/forge/puffling-private.jwk.json
    REVENUECAT_SECRET_KEY=sk_...
    ```
-   Upload the private key file (the same key the admin page uses) to that path, **outside** the site folder. `REVENUECAT_SECRET_KEY` is a secret key from RevenueCat → Project settings → API keys (starts with `sk_`); never put it in the game. Optional: `PUFFLING_CLAIM_DB` (where the SQLite file goes; the default is the site folder, outside `public`) and `PUFFLING_FAMILY_ENTITLEMENT` (if the RevenueCat entitlement isn't `family`).
+   Upload the private key file (the same key the admin page uses) to that path, **outside** the site folder. `REVENUECAT_SECRET_KEY` is a secret key from RevenueCat → Project settings → API keys (starts with `sk_`); never put it in the game. Optional: `PUFFLING_CLAIM_DB` (where the SQLite file goes; the default is the site folder, outside `public` and outside the release folders, so it survives deploys) and `PUFFLING_FAMILY_ENTITLEMENT` (if the RevenueCat entitlement isn't `family`).
 5. **HTTPS:** `*.on-forge.com` addresses come with it. For a custom domain, add it under Domains and issue a Let's Encrypt certificate.
 6. When it works, set `codeServer` in `play/config.js` to the site address (e.g. `'https://pufflings.on-forge.com/'`), commit, and rebuild the apps.
 

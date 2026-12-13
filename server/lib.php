@@ -4,9 +4,16 @@ const PUBLIC_JWK = ['x' => 'JuKAlV95Di2xHlUc-QRaXMQ8QBO9vQd-5TzNbA3JUXg', 'y' =>
 const REVOKED_URL = 'https://dwoodard.github.io/puffling/play/revoked.json';
 const FAMILY_SEATS = 6;
 
-// Forge's Environment tab writes a .env file next to public/; PHP doesn't read it on its own.
+// The site folder. With Forge zero-downtime deployments this file is in <site>/releases/<id>/public,
+// and anything kept between deploys (the database) belongs in <site>, not in a release.
+function site_root() {
+  $r = dirname(__DIR__);
+  return basename(dirname($r)) === 'releases' ? dirname($r, 2) : $r;
+}
+
+// Forge's Environment tab writes a .env file; PHP doesn't read it on its own.
 (function () {
-  $f = dirname(__DIR__) . '/.env';
+  $f = is_readable(dirname(__DIR__) . '/.env') ? dirname(__DIR__) . '/.env' : site_root() . '/.env';
   if (!is_readable($f)) return;
   foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
     if (!preg_match('/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/', $line, $m) || getenv($m[1]) !== false) continue;
@@ -30,7 +37,7 @@ function to_b64u($b) { return rtrim(strtr(base64_encode($b), '+/', '-_'), '='); 
 function db() {
   static $db = null;
   if ($db) return $db;
-  $db = new PDO('sqlite:' . (getenv('PUFFLING_CLAIM_DB') ?: dirname(__DIR__) . '/puffling-claims.sqlite'));
+  $db = new PDO('sqlite:' . (getenv('PUFFLING_CLAIM_DB') ?: site_root() . '/puffling-claims.sqlite'));
   $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
   // seats: which device uses each family code. kind = "iPhone", "Android tablet"…; name = a label the parent gives it.
   $db->exec('CREATE TABLE IF NOT EXISTS seats (fid TEXT NOT NULL, seat INTEGER NOT NULL, device TEXT NOT NULL, kind TEXT, name TEXT, at INTEGER NOT NULL, seen INTEGER, PRIMARY KEY (fid, seat))');
