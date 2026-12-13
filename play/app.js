@@ -2065,7 +2065,7 @@
     const tabs = `<div class="tabs" role="tablist">${[['app', '⚙️ App'], ['backup', '💾 Backup'], ['packs', '🛍️ Packages'], ['help', '❓ Help']].map(([k, n]) => `<button class="tab ${T === k ? 'on' : ''}" data-stab="${k}" role="tab">${n}</button>`).join('')}</div>`;
     const bindTabs = (b) => b.querySelectorAll('[data-stab]').forEach((el) => { el.onclick = () => openSettings(el.dataset.stab); });
     if (T === 'packs') return openSheet('Settings', `${tabs}${membershipsHtml()}`, (b) => { bindTabs(b); bindMemberships(b); });
-    if (T === 'help') return openSheet('Settings', `${tabs}${helpHtml()}`, bindTabs);
+    if (T === 'help') return openSheet('Settings', `${tabs}${helpHtml()}`, (b) => { bindTabs(b); drawDemos(b); });
     if (T === 'backup') return openSheet('Settings', `${tabs}
       <p class="small">Your pets live only on this device. Save a backup now and then, so you can bring everything back if you switch phones or clear your browser.</p>
       <button class="btn primary" id="saveBackup">📥 Save a backup file to this phone</button>
@@ -2151,28 +2151,57 @@
   }
   function applyTheme() {
     const t = themePref(), r = document.documentElement;
-    const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-    if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
+    const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches), want = dark ? 'dark' : 'light';
+    if (r.getAttribute('data-theme') === want) return;
+    r.setAttribute('data-theme', want);
     r.style.background = dark ? '#1d1720' : '#fff4ec';
+    const cs = document.getElementById('colorScheme'); if (cs) cs.setAttribute('content', want);
     const m = document.getElementById('themeColor'); if (m) m.setAttribute('content', dark ? '#1d1720' : '#ffe9dc');
   }
-  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch { /* older Safari */ }
-  addEventListener('pageshow', applyTheme);
+  // Auto follows the phone, but only a change that lasts while the app is on screen: iOS flips the appearance for a
+  // moment when it makes app-switcher pictures, and following those flips is what made the page flash.
+  let themeTimer = 0;
+  const themeSoon = () => { clearTimeout(themeTimer); if (!themePref() && !document.hidden) themeTimer = setTimeout(() => { if (!document.hidden) applyTheme(); }, 1200); };
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeSoon); } catch { /* older Safari */ }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(themeTimer); else themeSoon(); });
   // ---------- help: how to play ----------
+  // Little moving pictures for the Help page: your own pet (or a Puffling) with a finger showing what to do.
+  const demo = (kind, extra = '') => `<div class="demo demo-${kind}"><canvas width="32" height="32" data-demopet></canvas>${extra}</div>`;
+  const demoRow = (items) => `<div class="demo-row">${items.map(([k, cap, extra]) => `<figure>${demo(k, extra)}<figcaption>${cap}</figcaption></figure>`).join('')}</div>`;
+  function drawDemos(b) {
+    const q = state.pets.find((x) => x.stage !== 'egg' && !x.away);
+    const file = q ? petFile(q) : coatFile('puffling', normalCoats('puffling')[0]), st = q ? q.stage : 'baby';
+    b.querySelectorAll('[data-demopet]').forEach((c) => { const anim = c.closest('.demo-hold, .demo-rub, .demo-feed') ? `${st}_happy` : `${st}_idle`; loadSheet(file).then(() => thumb(c, file, anim)); });
+    b.querySelectorAll('[data-demofurn]').forEach((c) => {
+      const big = document.createElement('canvas'); big.width = SW; big.height = SH; drawFurniture(big.getContext('2d'), 'beanbag', 'L', HABITATS.cozy, 'pink');
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(big, 0, 30, 36, 34, 0, 0, 36, 34);
+    });
+  }
   function helpHtml() {
     const li = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+    const fam = isPlan('family'), clsOn = isClassroom();
+    const familyHelp = `<h3>👪 Family membership</h3>
+      ${li(['A family membership works on up to <b>6 phones or tablets</b>, iPhone or Android. Each device uses its own code, so every kid has their own pets.', 'The grown-up who bought it opens <b>👪 Parents → Family devices</b> to share a code with each device (by link or QR code) and to see which devices are using one. A device can be removed to free its spot.', 'Each device gets <b>500 bonus coins</b> when its membership turns on, plus every seasonal egg, 2 extra rooms and all 👑 furniture.', 'Computer jobs always pay full coins, with no videos.'])}`;
+    const classHelp = `<h3>🍎 Classroom</h3>
+      ${li(['Turn on <b>classroom mode</b> in Settings. Set a <b>teacher PIN</b>: it protects Settings, the shop and Teacher tools.', 'Type the students\' <b>first names</b> (one per line). Class jobs (🌟 helper, 🍓 feeder, 🛁 bath helper, 🎾 play buddy, 🌳 dog walker) move one name each school day. Each job done earns a class star ⭐; at the goal, the whole class gets a party 🎉.', '<b>🧑‍🏫 Teacher tools</b> (bottom bar): Our class, the big-screen Class view, homework for every pet, quiet time, stars, class treats, a school-break pause and printing certificates.', '<b>Homework</b>: pets study for up to 30 minutes at their desks, solve problems on the chalkboard and read books.', '<b>Take-home pets</b>: send a class pet home for the weekend with a QR code. The student scans it in their own Pufflings app; on Monday their app shows a return code for you to scan.', 'Pets pause on weekends (and outside school hours if you turn that on). Classroom pets (Ferret, Professor Owlet, Crayonsaur, Bookworm) and school furniture come with the membership.', 'No student accounts and no student data: names stay on this device.'])}`;
     return `<div class="help">
       <p>Pufflings is about caring for little pets. Keep them fed, clean, rested and happy, and they grow up into happy adults.</p>
+      ${clsOn ? classHelp : fam ? familyHelp : ''}
       <h3>🥚 Getting started</h3>
       ${li(['Pick an egg. Tap it to give it a wiggle while it warms up. When it hatches you get to name your pet, and it gets a hatch certificate 📜.', 'Each pet has its own room. Add more rooms in the 🏠 House (bottom bar), and switch pets with the name buttons at the top.', 'Pets are saved on this device. Make a backup now and then in Settings → 💾 Backup.'])}
       <h3>👆 Buttons</h3>
       ${li(['🍓 <b>Feed</b>: pick a food, then drag it to your pet or tap it.', '🛁 <b>Bath</b>: makes them squeaky clean.', '🎾 <b>Play</b>: fetch, or play with a housemate.', '🌳 <b>Walk</b>: fun, and helps with loneliness (they meet friends at the park).', '⭐ <b>Tricks</b>: show off skills, learn Roll over and Play dead (practice 3 times), and work on the computer for coins.', '💌 <b>Visit</b>: visit friends, scan a friend\'s playdate QR code, or show yours.', '🌙 <b>Sleep / ☀️ Wake</b>: tuck them in when they\'re tired. They wake up on their own when rested.', '📖 <b>Book</b>: every pet and coat you have found.'])}
       <h3>🤲 Touch</h3>
+      ${demoRow([['tap', 'Tap: a pat', '<span class="finger">👆</span>'], ['hold', 'Hold: a cuddle', '<span class="finger">👆</span><span class="hearts">💕</span>'], ['rub', 'Rub: belly rub', '<span class="finger">👆</span>'],
+        ['drag', 'Drag: walk', '<span class="finger">👆</span>'], ['swipe', 'Swipe up: jump', '<span class="finger">👆</span>'], ['ball', 'Throw the ball', '<span class="finger">👆</span><span class="ballx">🎾</span>']])}
       ${li(['<b>Tap</b> your pet for a pat.', '<b>Press and hold</b> your pet for a cuddle. A sleepy pet may fall asleep in your arms.', '<b>Rub back and forth</b> on your pet for a belly rub. ⚠️ Don\'t overdo it! After a few rubs they\'ve had enough and get a little grumpy. Shy pets have had enough after 3 rubs, most pets after 6, Social pets after 10 and Silly pets after 12.', '<b>Drag</b> left or right to walk your pet around. <b>Swipe up</b> to make them jump.', '<b>Drag the ball</b> and let go to throw it for fetch.', '<b>Press and hold furniture</b> to sell it (for 10% of its price) or put it away.'])}
+      ${demoRow([['feed', 'Drag food to your pet', '<span class="finger">👆</span><span class="food">🍓</span>'], ['furn', 'Hold furniture to sell it', '<span class="finger">👆</span><span class="sellbub">💰 Sell</span>']]).replace('<canvas width="32" height="32" data-demopet></canvas><span class="finger">👆</span><span class="sellbub">', '<canvas width="36" height="34" data-demofurn></canvas><span class="finger">👆</span><span class="sellbub">')}
       <h3>📊 Needs</h3>
       ${li(['<b>Hunger</b>, <b>Energy</b>, <b>Clean</b> and <b>Fun</b> slowly go down. Keep them up!', 'A pet that is cared for well grows into a happy adult. A pet left hungry, dirty or bored too often grows up scruffy.', 'Babies grow into teens in about 7 days, and teens into adults about 5 days later.'])}
       <h3>😊 Feelings</h3>
       <p>The Feeling button under the room shows how your pet feels. Tap it to see why.</p>
+      <div class="demo-chips"><span class="feel-chip"><span>Feeling</span> 🤩 Super happy</span><span class="feel-chip lonely"><span>Feeling</span> 🥺 Lonely</span><span class="feel-chip no"><span>Feeling</span> 😠 Grumpy</span></div>
+      <p class="small">In the 🏠 House, each room shows a dot and a face: <span class="room-tag inline"><i class="dot good"></i>😊</span> fine, <span class="room-tag inline"><i class="dot meh"></i>🥱</span> could use some care, <span class="room-tag inline"><i class="dot bad"></i>😠</span> needs care now.</p>
       ${li([`${FEELINGS.overjoyed.e} <b>Super happy</b> and ${FEELINGS.happy.e} <b>Happy</b>: everything's great.`, `${FEELINGS.bored.e} <b>Bored</b>: play with them!`, `${FEELINGS.lonely.e} <b>Lonely</b>: they need friends. Visits, playdates, playing with housemates and walks help most; cuddles help a little.`, `${FEELINGS.grumpy.e} <b>Grumpy</b>: something has been wrong for a while (hungry, tired, dirty or bored). Grumpy pets say no to tricks until they feel better. Snacks, baths and play cheer them up fast.`, `${FEELINGS.starving.e} <b>Super hungry</b>: feed them right away! They won't do tricks until they've eaten.`, `${FEELINGS.sleepy.e} <b>Sleepy</b>: they're asleep.`])}
       <h3>🎭 Personalities</h3>
       <p>Every pet gets a personality when it hatches. It changes what makes them grumpy or lonely and what they do when bored.</p>
@@ -2183,6 +2212,7 @@
       ${li(['Each kind of pet feels most at home in one room style, and some dislike rooms that are too cold, dark or wet (they get bored faster there). The certificate tells you which.', 'Buy furniture with coins in the shop and place it in a room. Pets play with it when they\'re bored.', 'The 🧸 Playroom is where all your awake pets hang out together.'])}
       <h3>🪙 Coins</h3>
       ${li([`Work on the computer${classroomOn() ? ' (homework in a classroom)' : ''} as often as you like; it uses some energy. Caring for pets earns a few coins too, up to ${COIN_CAP} a day.`, 'Spend coins on furniture. Membership and Classroom items are free with those plans, or you can buy them with coins.'])}
+      ${clsOn ? '' : classHelp.replace('<h3>🍎 Classroom</h3>', '<h3>🍎 Classroom membership</h3>')}${fam || clsOn ? '' : familyHelp}
       <h3>💌 Friends</h3>
       ${li(['Show your pet\'s playdate QR code and scan your friend\'s. When both phones are online, you play live together.', 'Going on a trip? Send your pet to Grandma\'s House from its profile (tap its name). Time stands still there.', 'Grown-up pets can retire to the 🌼 Meadow, and you can bring them home any time.'])}
     </div>`;
@@ -3031,8 +3061,9 @@
       ${wp && wp.stage !== 'egg' && !wp.guest ? `<h3>🛋️ ${esc(wp.name)}'s room</h3>${furnSlotsHtml(wp)}${furnColorsHtml(wp)}<p class="small">Press and hold furniture in the room to sell it or put it away.</p>` : ''}
       <h3>🛍️ Buy</h3>
       ${rows}
-      <h3>For grown-ups</h3>
-      <button class="btn" id="grownups">👪 Memberships, packs and codes</button>`, (b) => {
+      <h3>More</h3>
+      <button class="btn" id="grownups">👑 Memberships, packs and codes</button>
+      <p class="small">Coins only work in Pufflings. They can't be sold or traded and have no cash value.</p>`, (b) => {
       const sw = b.querySelector('#shopWork'); if (sw) sw.onclick = hw ? doHomework : doWork;
       if (wp) bindFurnSlots(b, wp, openShop);
       const buy = (k, c) => {
@@ -3058,7 +3089,7 @@
           b2.querySelector('#backShop').onclick = openShop;
         });
       }; });
-      b.querySelector('#grownups').onclick = () => gate(openMemberships);
+      b.querySelector('#grownups').onclick = () => openSettings('packs');   // looking is fine; buying asks a grown-up
     });
   }
 
@@ -3099,6 +3130,14 @@
     save(); syncUI();
   }
   const packagesFor = (item) => iapPackages.filter((p) => (IAP.products[p.product.identifier] || {}).item === item);
+  // On the website: a buy button per store product, through the grown-up check, to a checkout link (config webCheckout).
+  const webBuyButtons = (item) => Object.entries(IAP.products).filter(([, v]) => v.item === item)
+    .map(([pid, v]) => `<button class="btn primary buy" data-webbuy="${esc(pid)}">🛒 ${esc(v.label || 'Buy')}</button>`).join('');
+  function webCheckout(pid) {
+    const url = (CFG0.webCheckout || {})[pid];
+    if (!url) { openSettings('packs'); return toast('Buying on the website is coming soon. Until then, ask us for a gift code!', 4500); }
+    const u = new URL(url); u.searchParams.set('client_reference_id', deviceId()); location.href = u.href;
+  }
   const buyButtons = (item) => packagesFor(item).map((p) => `<button class="btn primary buy" data-pkg="${esc(p.identifier)}">${esc((IAP.products[p.product.identifier] || {}).label || p.product.title || 'Buy')} · ${esc(p.product.priceString)}</button>`).join('');
   async function buyPackage(id) {
     const pkg = iapPackages.find((p) => p.identifier === id);
@@ -3129,10 +3168,10 @@
     const ios = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios';
     const plans = Object.entries(CFG.plans).map(([k, pl]) => `<div class="plan ${isPlan(k) ? 'on' : ''}"><div class="plan-h"><strong>${pl.e} ${esc(pl.n)}${pl.badge ? ` <em class="badge">${esc(pl.badge)}</em>` : ''}</strong><span>${NATIVE ? '' : esc(pl.price)}</span></div>
       <ul>${pl.perks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(planUntil(k)).toLocaleDateString()}</p>` : store ? `<div class="seg">${buyButtons(k)}</div>` : ''}</div>`).join('');
+      ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(planUntil(k)).toLocaleDateString()}</p>` : store ? `<div class="seg">${buyButtons(k)}</div>` : NATIVE ? '' : `<div class="seg">${webBuyButtons(k)}</div>`}</div>`).join('');
     const packs = Object.entries(CFG.packs).map(([k, pk]) => {
       const have = pk.consumable && k !== 'season' ? false : k === 'season' ? activeSeasons().some((s) => hasPack(`season:${s.key}`)) : hasPack(k);
-      const right = have ? '✓ Yours' : store ? buyButtons(k) : NATIVE ? '' : esc(pk.price);
+      const right = have ? '✓ Yours' : store ? buyButtons(k) : NATIVE ? '' : `${esc(pk.price)} ${webBuyButtons(k)}`;
       return `<div class="row"><span class="fe">${pk.e}</span><div class="grow"><strong>${esc(pk.n)}</strong><div class="sub">${esc(pk.desc)}</div></div><span class="sub">${right}</span></div>`;
     }).join('');
     const legal = store ? `<p class="small">Memberships renew automatically until canceled at least 24 hours before the end of the period, in your ${ios ? 'Apple ID' : 'Google Play'} subscription settings. Payment is charged to your ${ios ? 'Apple ID' : 'Google Play'} account.
@@ -3147,10 +3186,10 @@
     const ios = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios';
     const plans = Object.entries(CFG.plans).map(([k, pl]) => `<div class="plan ${isPlan(k) ? 'on' : ''}"><div class="plan-h"><strong>${pl.e} ${esc(pl.n)}${pl.badge ? ` <em class="badge">${esc(pl.badge)}</em>` : ''}</strong><span>${NATIVE ? '' : esc(pl.price)}</span></div>
       <ul>${pl.perks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(planUntil(k)).toLocaleDateString()}</p>` : store ? `<div class="seg">${buyButtons(k)}</div>` : ''}</div>`).join('');
+      ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(planUntil(k)).toLocaleDateString()}</p>` : store ? `<div class="seg">${buyButtons(k)}</div>` : NATIVE ? '' : `<div class="seg">${webBuyButtons(k)}</div>`}</div>`).join('');
     const packs = Object.entries(CFG.packs).map(([k, pk]) => {
       const have = pk.consumable && k !== 'season' ? false : k === 'season' ? activeSeasons().some((s) => hasPack(`season:${s.key}`)) : hasPack(k);
-      const right = have ? '✓ Yours' : store ? buyButtons(k) : NATIVE ? '' : esc(pk.price);
+      const right = have ? '✓ Yours' : store ? buyButtons(k) : NATIVE ? '' : `${esc(pk.price)} ${webBuyButtons(k)}`;
       return `<div class="row"><span class="fe">${pk.e}</span><div class="grow"><strong>${esc(pk.n)}</strong><div class="sub">${esc(pk.desc)}</div></div><span class="sub">${right}</span></div>`;
     }).join('');
     const legal = store ? `<p class="small">Memberships renew automatically until canceled at least 24 hours before the end of the period, in your ${ios ? 'Apple ID' : 'Google Play'} subscription settings. Payment is charged to your ${ios ? 'Apple ID' : 'Google Play'} account.
@@ -3163,7 +3202,7 @@
       ${plans}
       ${familyShareHtml()}
       <h3>Packs (buy once, keep forever)</h3>${packs}
-      ${legal || `<p class="small">${NATIVE ? 'In-app buying is coming soon.' : 'Buying in the game is coming with the App Store and Google Play versions.'} Have a gift code? Redeem it here.</p>`}
+      ${legal || `<p class="small">${NATIVE ? 'In-app buying is coming soon.' : 'Buying on the website is coming soon.'} Coins only work in Pufflings and have no cash value. Have a gift code? Redeem it here.</p>`}
       <h3>Redeem a code</h3>
       <textarea class="field" id="code" placeholder="Paste a code or link" autocomplete="off"></textarea>
       <div class="seg"><button class="btn primary" id="redeem">Redeem</button><button class="btn" id="scanRedeem">📷 Scan</button></div>`;
@@ -3172,6 +3211,7 @@
     b.querySelector('#redeem').onclick = () => redeem(b.querySelector('#code').value);
     b.querySelector('#scanRedeem').onclick = openScanner;
     b.querySelectorAll('[data-pkg]').forEach((el) => { el.onclick = () => gate(() => buyPackage(el.dataset.pkg)); });   // a grown-up answers before checkout
+    b.querySelectorAll('[data-webbuy]').forEach((el) => { el.onclick = () => gate(() => webCheckout(el.dataset.webbuy)); });
     const rs = b.querySelector('#restore'); if (rs) rs.onclick = restoreStore;
     bindFamilyShare(b);
   }

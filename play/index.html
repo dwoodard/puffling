@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pufflings</title>
 <meta name="claude:search" content="A Tamagotchi-style virtual pet game with pixel-art sprites: puffling, dog, cat, bunny, dragon, panda, fairy, cloudlet, lanternmoth and pebblepup. Friends scan each other's QR codes for playdates. Hatch an egg, then feed, bathe, play with, walk, teach tricks to and put your pet to bed while its hunger, energy, cleanliness and fun bars change over time. A cozy pixel room scene with buttons below; the pet grows into an adult or a scruffy form depending on care.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffe9dc" id="themeColor">
-<script>/* paint the right background before anything else, so switching back to the app never flashes the other theme */
+<meta name="color-scheme" content="light" id="colorScheme">
+<script>/* Light or dark is decided here, once, before the first paint: the saved choice, or the phone's setting for Auto.
+   CSS never follows the phone directly, so iOS briefly flipping the appearance (it does when making app-switcher snapshots)
+   can't make the page flash. */
 (function () { var t = ''; try { t = localStorage.getItem('puffling.theme') || ''; } catch (e) {}
   var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches), r = document.documentElement;
-  if (t) r.setAttribute('data-theme', t); r.style.background = dark ? '#1d1720' : '#fff4ec';
+  r.setAttribute('data-theme', dark ? 'dark' : 'light'); r.style.background = dark ? '#1d1720' : '#fff4ec';
+  var cs = document.getElementById('colorScheme'); if (cs) cs.setAttribute('content', dark ? 'dark' : 'light');
   var m = document.getElementById('themeColor'); if (m) m.setAttribute('content', dark ? '#1d1720' : '#ffe9dc'); })();</script>
 <meta name="description" content="Raise your own Puffling, a tiny pixel pet.">
 <meta name="apple-mobile-web-app-capable" content="yes">

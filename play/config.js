@@ -37,6 +37,8 @@ window.PUFFLING_CONFIG = {
       'puffling.coins2000': { item: 'coins', label: 'Buy', consumable: true, coins: 2000 },
     },
   },
+  // Website checkout (e.g. Stripe Payment Links), by store product id. Empty = "coming soon". A grown-up check comes first.
+  webCheckout: {},
   privacyUrl: 'https://pufflings.on-forge.com/privacy.html',
   termsUrl: 'https://pufflings.on-forge.com/terms.html',
   codeServer: 'https://pufflings.on-forge.com/',                                    // the family code server (server/, e.g. 'https://codes.zibblezabble.com/'); empty = family codes aren't limited to one phone each and store buyers ask you for codes
@@ -64,7 +66,7 @@ window.PUFFLING_CONFIG = {
     rooms4:  { n: 'Big house', e: '🏘️', price: '$2.99', desc: '4 extra rooms, forever (up to 8 in all)' },
     deluxe:  { n: 'Deluxe furniture', e: '👑', price: '$4.99', desc: 'Every 👑 furniture piece (canopy bed, castle, throne, fountain, rocket ship), forever' },
     season:  { n: 'Season pass', e: '🎟️', price: '$1.99', desc: 'Every seasonal egg in the current season' },
-    coins:   { n: 'Bag of coins', e: '💰', price: '$1.99', desc: '2,000 coins for the furniture shop', consumable: true },
+    coins:   { n: 'Bag of coins', e: '💰', price: '$1.99', desc: '2,000 coins for the furniture shop. Coins only work in Pufflings: they can\'t be sold or traded and have no cash value', consumable: true },
   },
 
   // Furniture is bought with coins (work, homework, care, or a bag of coins). Member items are free for members and the Deluxe pack, school items free for classrooms. slot: L (left floor), R (right floor).
