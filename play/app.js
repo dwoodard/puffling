@@ -491,12 +491,12 @@
   }
 
   // ---------- coins ----------
-  const COIN_CAP = 80;   // most coins a day from care, so tapping can't farm them
+  const COIN_CAP = 30;   // most coins a day from care, so tapping can't farm them (work and homework are where coins come from)
   function earn(n, uncapped) {
     const today = new Date().toDateString();
     if (!state.coinDay || state.coinDay.d !== today) state.coinDay = { d: today, n: 0 };
     let give = n;
-    if (!uncapped) { give = Math.max(0, Math.min(n, COIN_CAP - state.coinDay.n)); state.coinDay.n += give; }
+    if (!uncapped) { give = Math.max(0, Math.min(Math.ceil(n / 2), COIN_CAP - state.coinDay.n)); state.coinDay.n += give; }   // care pays half
     state.coins = (state.coins || 0) + give;
     if (give) bumpCoins();
     return give;
@@ -1559,12 +1559,12 @@
   function workLeft() {
     const today = new Date().toDateString();
     if (!state.workDay || state.workDay.d !== today) state.workDay = { d: today, n: 0 };
-    return Math.max(0, ADS.perDay - state.workDay.n);
+    return 1;   // no daily limit on jobs or homework any more; workDay.n still counts them, for the video limit
   }
   function askAds(then) {
     gate(() => openSheet('Reward videos', `
       <p class="small">When your child's pet works on the computer, Pufflings can show one short video (${ADS.maxSeconds} seconds or less) from a kid-safe ad network, then give ${ADS.reward} coins instead of ${ADS.noAdReward}.</p>
-      <ul class="small"><li>Always optional: kids can skip, and still get coins.</li><li>At most ${ADS.perDay} a day.</li><li>No personal information is collected or shared.</li><li>Members never see videos.</li></ul>
+      <ul class="small"><li>Always optional: kids can skip, and still get coins.</li><li>At most ${ADS.perDay} a day; after that, jobs pay without videos.</li><li>No personal information is collected or shared.</li><li>Members never see videos.</li></ul>
       <p class="small">You can change this any time in ⚙️ Settings.</p>
       <div class="seg"><button class="btn primary" id="adsYes">Allow videos</button><button class="btn" id="adsNo">No thanks</button></div>`, (b) => {
       b.querySelector('#adsYes').onclick = () => { state.adsOk = true; save(); closeSheet(); if (then) then(); };
@@ -1579,7 +1579,7 @@
     if (p.stats.energy < 8) return say(`${n} is too tired to work.`);
     const ads = !isMember() && adProvider();
     if (ads && state.adsOk == null) return askAds(doWork);   // a grown-up decides once
-    const video = !!ads && state.adsOk === true;
+    const video = !!ads && state.adsOk === true && state.workDay.n < ADS.perDay;   // reward videos stay limited per day
     state.workDay.n++;
     bump({ energy: -6 });
     const pay = (coins, msg) => {
@@ -1736,7 +1736,7 @@
   function openHouse() {
     const n = state.pets.length, slots = n + (canAddRoom() ? 1 : 0), floors = Math.max(1, Math.ceil(slots / 2));
     const W = WALL * 3 + RW * 2 + 12, H = ROOF + floors * (RH + WALL) + WALL + 6;
-    openSheet('Your house', `
+    openSheet(state.houseName ? `🏡 ${state.houseName}` : 'Your house', `
       <p class="small">Every pet has its own room. Tap a room to go there.</p>
       <div class="house-wrap"><canvas id="house" width="${W}" height="${H}" class="house" aria-label="Your house"></canvas><div id="houseTags"></div></div>
       ${canAddRoom() ? `<button class="btn primary" id="addRoom">➕ Add a room (${n} of ${maxRooms()})</button>` : `<p class="small center">Your house is full: ${maxRooms()} rooms! A grown-up pet can retire to the Meadow to make room.${maxRooms() < MAX_ROOMS ? ` Grown-ups can add rooms (up to ${MAX_ROOMS}) with a membership or a room pack.` : ''}</p>`}
@@ -1913,10 +1913,10 @@
     const pays = isMember() ? `Earns ${ADS.reward} coins` : vids ? `Earns ${ADS.noAdReward} coins, or ${ADS.reward} after a short video` : `Earns ${ADS.noAdReward} coins`;
     const hw = classroomOn();
     const work = hw ? `<div class="row work"><span class="fe">📚</span><div class="grow"><div><strong>Homework</strong></div>
-      <div class="sub">${onHomework(p) ? `Studying now: ${Math.ceil((p.homework - Date.now()) / MIN)} min left` : `Up to 30 minutes of study · ${left ? `earns ${isMember() ? ADS.reward : ADS.noAdReward} coins · ${left} of ${ADS.perDay} left today` : 'no more coins today, but practice is good!'}`}</div></div>
+      <div class="sub">${onHomework(p) ? `Studying now: ${Math.ceil((p.homework - Date.now()) / MIN)} min left` : `Up to 30 minutes of study · earns ${isMember() ? ADS.reward : ADS.noAdReward} coins`}</div></div>
       <button class="btn primary" data-work ${p.asleep || onHomework(p) ? 'disabled' : ''}>Start</button></div>`
       : `<div class="row work"><span class="fe">💻</span><div class="grow"><div><strong>Work on the computer</strong></div>
-      <div class="sub">${pays} · ${left} of ${ADS.perDay} jobs left today</div></div>
+      <div class="sub">${pays} · as often as you like${left ? '' : ''}</div></div>
       <button class="btn primary" data-work ${left && !p.asleep ? '' : 'disabled'}>Work</button></div>`;
     openSheet('Tricks', `${banner}<h3>✨ Show off</h3><p class="small">Things ${esc(p.name)} already knows how to do. Pick one!</p>${skills}
       <h3>⭐ Learn tricks</h3><p class="small">Practice a trick 3 times to learn it. Practicing uses a little energy.</p>${rows}<h3>${hw ? '📚 Homework' : '💻 Earn coins'}</h3>${work}`, (b) => {
@@ -1993,54 +1993,43 @@
     });
   }
 
-  function openSettings() {
-    const p = state.pet;
+  let settingsTab = 'app';
+  function openSettings(tab) {
+    if (typeof tab === 'string') settingsTab = tab;
+    const p = state.pet, T = settingsTab;
     const speeds = [1, 60, 600, 3600];
-    openSheet('Settings', `
-      <button class="btn" id="toMembers">👪 Memberships, packs and codes</button>
-      ${familyOn() && isPlan('family') && ((state.plans.family && state.plans.family.code) || storeFamily()) ? '<button class="btn" id="toFamily">👨‍👩‍👧‍👦 Family devices</button>' : ''}
-      <div class="row"><div class="grow"><strong>${state.mute ? '🔇' : '🔊'} Sounds</strong><div class="sub">Soft little sounds when you care for your pets.</div></div>
-        <button class="btn ${state.mute ? '' : 'on'}" id="soundBtn">${state.mute ? 'Off' : 'On'}</button></div>
-      ${classroomSettings()}
-      ${phoneSettings()}
-      ${adProvider() ? `<h3>Reward videos</h3><p class="small">Optional short videos after the computer job, for extra coins. Currently <strong>${state.adsOk ? 'allowed' : 'off'}</strong>.${isMember() ? ' Members never see them.' : ''}</p>
-      <button class="btn" id="adsToggle">${state.adsOk ? 'Turn videos off' : 'Allow videos'}</button>` : ''}
-      ${OLD_HOME ? '<h3>🏡 New home</h3><button class="btn primary" id="moveHome">🧳 Move my pets to the new home</button>' : ''}
-      <h3>Backup</h3>
-      <p class="small">Your pets live only on this device. Copy a backup code now and then, so you can restore it if you switch phones or clear your browser.</p>
+    const tabs = `<div class="tabs" role="tablist">${[['app', '⚙️ App'], ['backup', '💾 Backup'], ['packs', '🛍️ Packages']].map(([k, n]) => `<button class="tab ${T === k ? 'on' : ''}" data-stab="${k}" role="tab">${n}</button>`).join('')}</div>`;
+    const bindTabs = (b) => b.querySelectorAll('[data-stab]').forEach((el) => { el.onclick = () => openSettings(el.dataset.stab); });
+    if (T === 'packs') return openSheet('Settings', `${tabs}${membershipsHtml()}`, (b) => { bindTabs(b); bindMemberships(b); });
+    if (T === 'backup') return openSheet('Settings', `${tabs}
+      <p class="small">Your pets live only on this device. Save a backup now and then, so you can bring everything back if you switch phones or clear your browser.</p>
+      <button class="btn primary" id="saveBackup">📥 Save a backup file to this phone</button>
       <button class="btn" id="copyBackup">📋 Copy backup code</button>
-      <textarea class="field" id="restoreIn" placeholder="Paste a backup code to restore" style="margin-top:10px"></textarea>
+      <h3>Restore</h3>
+      <button class="btn" id="loadBackup">📂 Open a backup file</button><input type="file" id="backupFile" accept=".txt,.puffling,text/plain" hidden>
+      <textarea class="field" id="restoreIn" placeholder="…or paste a backup code" style="margin-top:10px"></textarea>
       <button class="btn" id="restore">Restore from code</button>
-      ${isOwner() ? `<h3>Test speed (owner only)</h3>
-      <p class="small">Speeds up time so you can watch hunger, sleep and growing up happen fast. Use 1× for real play.</p>
-      <div class="seg">${speeds.map((s) => `<button class="btn ${state.speed === s ? 'on' : ''}" data-speed="${s}">${s}×</button>`).join('')}</div>` : ''}
       <h3>Start over</h3>
       <button class="btn danger" id="reset">Empty the house and start over</button>`, (b) => {
-      b.querySelector('#toMembers').onclick = () => gate(openMemberships);
-      const tf = b.querySelector('#toFamily'); if (tf) tf.onclick = () => gate(openFamily);
-      bindPhoneSettings(b);
-      b.querySelector('#soundBtn').onclick = () => { state.mute = !state.mute; save(); if (!state.mute) sfx('happy'); openSettings(); };
-      const at = b.querySelector('#adsToggle');
-      if (at) at.onclick = () => (state.adsOk ? (state.adsOk = false, save(), toast('Reward videos are off'), openSettings()) : askAds(() => { toast('Reward videos allowed'); }));
-      bindClassroom(b);
-      const mh = b.querySelector('#moveHome'); if (mh) mh.onclick = () => offerMove(true);
+      bindTabs(b);
+      const restoreFrom = (text) => {
+        try {
+          const s = dec(String(text).trim());
+          if (!s || !((s.pet && s.pet.stats) || Array.isArray(s.pets))) throw new Error('bad');
+          (s.pets || [s.pet]).forEach((q) => { q.last = Date.now(); });
+          state = s; migrate(); save(); closeSheet(); syncUI(); applyAppIcon(); toast(`Welcome back, ${(state.pet && state.pet.name) || 'egg'}!`);
+        } catch { toast("That backup didn't work."); }
+      };
+      b.querySelector('#saveBackup').onclick = () => { tick(); save(); saveBackupFile(); };
       b.querySelector('#copyBackup').onclick = async () => {
         tick(); save();
         const code = enc(state);
         try { await navigator.clipboard.writeText(code); toast('Backup code copied!'); }
         catch { b.querySelector('#restoreIn').value = code; toast('Copy the code from the box'); }
       };
-      b.querySelector('#restore').onclick = () => {
-        try {
-          const s = dec(b.querySelector('#restoreIn').value);
-          if (!s || !((s.pet && s.pet.stats) || Array.isArray(s.pets))) throw new Error('bad');
-          (s.pets || [s.pet]).forEach((q) => { q.last = Date.now(); });
-          state = s; migrate(); save(); closeSheet(); syncUI(); toast(`Welcome back, ${(state.pet && state.pet.name) || 'egg'}!`);
-        } catch { toast("That code didn't work."); }
-      };
-      b.querySelectorAll('[data-speed]').forEach((el) => {
-        el.onclick = () => { tick(); state.speed = +el.dataset.speed; save(); openSettings(); };
-      });
+      b.querySelector('#loadBackup').onclick = () => b.querySelector('#backupFile').click();
+      b.querySelector('#backupFile').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) f.text().then(restoreFrom); };
+      b.querySelector('#restore').onclick = () => restoreFrom(b.querySelector('#restoreIn').value);
       const reset = b.querySelector('#reset');
       reset.onclick = () => {
         if (reset.dataset.armed) {
@@ -2049,6 +2038,83 @@
         } else { reset.dataset.armed = '1'; reset.textContent = 'Tap again to say goodbye'; }
       };
     });
+    const hatched = state.pets.filter((q) => q.stage !== 'egg');
+    openSheet('Settings', `${tabs}
+      <div class="row"><div class="grow"><strong>${state.mute ? '🔇' : '🔊'} Sounds</strong><div class="sub">Soft little sounds when you care for your pets.</div></div>
+        <button class="btn ${state.mute ? '' : 'on'}" id="soundBtn">${state.mute ? 'Off' : 'On'}</button></div>
+      <h3>🏡 House name</h3>
+      <div class="seg"><input class="field" id="houseName" maxlength="30" placeholder="The Cozy House" value="${esc(state.houseName || '')}"><button class="btn" id="saveHouse" style="flex:0 0 auto;width:auto">Save</button></div>
+      ${hatched.length && !NATIVE ? `<h3>📱 App icon</h3>
+      <p class="small">Pick a pet for the Pufflings icon. ${isStandalone() ? 'To see it on your Home Screen, add Pufflings to the Home Screen again (Share → Add to Home Screen) and delete the old icon.' : 'It is used when you add Pufflings to your Home Screen.'}</p>
+      <div class="icon-picks"><button class="icon-pick ${!state.appIcon ? 'on' : ''}" data-icon=""><img src="icons/icon-192.png" alt=""><span>Classic</span></button>${hatched.map((q) => `<button class="icon-pick ${state.appIcon === q.id ? 'on' : ''}" data-icon="${q.id}"><canvas width="72" height="72" data-iconpet="${q.id}"></canvas><span>${esc(q.name)}</span></button>`).join('')}</div>` : ''}
+      ${familyOn() && isPlan('family') && ((state.plans.family && state.plans.family.code) || storeFamily()) ? '<button class="btn" id="toFamily">👨‍👩‍👧‍👦 Family devices</button>' : ''}
+      ${classroomSettings()}
+      ${phoneSettings()}
+      ${adProvider() ? `<h3>Reward videos</h3><p class="small">Optional short videos after the computer job, for extra coins. Currently <strong>${state.adsOk ? 'allowed' : 'off'}</strong>.${isMember() ? ' Members never see them.' : ''}</p>
+      <button class="btn" id="adsToggle">${state.adsOk ? 'Turn videos off' : 'Allow videos'}</button>` : ''}
+      ${OLD_HOME ? '<h3>🏡 New home</h3><button class="btn primary" id="moveHome">🧳 Move my pets to the new home</button>' : ''}
+      ${isOwner() ? `<h3>Test speed (owner only)</h3>
+      <p class="small">Speeds up time so you can watch hunger, sleep and growing up happen fast. Use 1× for real play.</p>
+      <div class="seg">${speeds.map((s) => `<button class="btn ${state.speed === s ? 'on' : ''}" data-speed="${s}">${s}×</button>`).join('')}</div>` : ''}`, (b) => {
+      bindTabs(b);
+      b.querySelector('#saveHouse').onclick = () => { state.houseName = b.querySelector('#houseName').value.trim().slice(0, 30); save(); toast(state.houseName ? `🏡 Welcome to ${state.houseName}!` : 'House name cleared'); };
+      b.querySelectorAll('[data-iconpet]').forEach((c) => { const q = state.pets.find((x) => x.id === c.dataset.iconpet); if (q) iconArt(q, c); });
+      b.querySelectorAll('[data-icon]').forEach((el) => { el.onclick = () => { state.appIcon = el.dataset.icon || null; save(); applyAppIcon(); openSettings(); toast(state.appIcon ? '📱 New app icon picked!' : '📱 Back to the classic icon'); }; });
+      const tf = b.querySelector('#toFamily'); if (tf) tf.onclick = () => gate(openFamily);
+      bindPhoneSettings(b);
+      b.querySelector('#soundBtn').onclick = () => { state.mute = !state.mute; save(); if (!state.mute) sfx('happy'); openSettings(); };
+      const at = b.querySelector('#adsToggle');
+      if (at) at.onclick = () => (state.adsOk ? (state.adsOk = false, save(), toast('Reward videos are off'), openSettings()) : askAds(() => { toast('Reward videos allowed'); }));
+      bindClassroom(b);
+      const mh = b.querySelector('#moveHome'); if (mh) mh.onclick = () => offerMove(true);
+      b.querySelectorAll('[data-speed]').forEach((el) => {
+        el.onclick = () => { tick(); state.speed = +el.dataset.speed; save(); openSettings(); };
+      });
+    });
+  }
+  // ---------- backup file: "<house name>-puffling backup.txt", saved through the share sheet or a download ----------
+  async function saveBackupFile() {
+    const base = (state.houseName || 'My house').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'My house';
+    const name = `${base}-puffling backup.txt`, file = new File([enc(state)], name, { type: 'text/plain' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); toast('💾 Backup saved!'); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast(`💾 Saved “${name}”`, 3500);
+  }
+  // ---------- app icon from a pet (web: used for Add to Home Screen and the browser tab) ----------
+  function iconArt(q, c) {
+    const x = c.getContext('2d'), file = petFile(q), T = themeOf(q);
+    return loadSheet(file).then(() => {
+      x.imageSmoothingEnabled = false;
+      x.fillStyle = T.wall; x.fillRect(0, 0, c.width, c.height);
+      x.fillStyle = T.floor; x.fillRect(0, Math.round(c.height * 0.78), c.width, c.height);
+      const t = document.createElement('canvas'); t.width = FW; t.height = FH;
+      drawFrame(t.getContext('2d'), file, q.stage === 'egg' ? 'egg_idle' : `${q.stage}_happy`, 0, 0, 0, 0);
+      const k = Math.floor(c.width / FW * 0.9), off = Math.round((c.width - FW * k) / 2);
+      x.drawImage(t, 0, 0, FW, FH, off, Math.round(off * 0.6), FW * k, FH * k);
+    });
+  }
+  const iconLinks = {};
+  async function applyAppIcon() {
+    const link = (rel) => document.querySelector(`link[rel="${rel}"]`);
+    for (const rel of ['apple-touch-icon', 'icon', 'manifest']) if (link(rel) && !iconLinks[rel]) iconLinks[rel] = link(rel).getAttribute('href');
+    const q = state.appIcon && state.pets.find((x) => x.id === state.appIcon);
+    if (!q || NATIVE) { for (const rel in iconLinks) if (link(rel)) link(rel).setAttribute('href', iconLinks[rel]); return; }
+    try {
+      const big = document.createElement('canvas'); big.width = big.height = 512; await iconArt(q, big);
+      const small = document.createElement('canvas'); small.width = small.height = 180; small.getContext('2d').imageSmoothingEnabled = false; small.getContext('2d').drawImage(big, 0, 0, 180, 180);
+      const png = big.toDataURL('image/png');
+      if (link('apple-touch-icon')) link('apple-touch-icon').setAttribute('href', small.toDataURL('image/png'));
+      if (link('icon')) link('icon').setAttribute('href', png);
+      if (link('manifest') && iconLinks.manifest) {
+        const mUrl = new URL(iconLinks.manifest, location.href), m = await (await fetch(mUrl)).json();
+        m.icons = [{ src: png, sizes: '512x512', type: 'image/png' }];
+        for (const k of ['start_url', 'scope']) if (m[k]) m[k] = new URL(m[k], mUrl).href;
+        link('manifest').setAttribute('href', URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' })));
+      }
+    } catch { /* keep the classic icon */ }
   }
   $('openSettings').onclick = () => (classroomOn() && state.classroom.pin ? gate(openSettings) : openSettings());
   $('coins').onclick = openShop;
@@ -2773,7 +2839,7 @@
         <div class="sub">${esc(it.desc)}</div></div>${btn}</div>`;
     }).join('');
     const wp = state.pet, hw = classroomOn(), canWork = wp && wp.stage !== 'egg' && !wp.away && !wp.asleep && !onHomework(wp);
-    const jobs = workLeft(), workBtn = `<button class="btn primary" id="shopWork" ${canWork && (jobs || hw) ? '' : 'disabled'}>${hw ? '📚 Do homework' : '💻 Work on the computer'}${wp && wp.stage !== 'egg' ? ` with ${esc(wp.name)}` : ''} · ${jobs} of ${ADS.perDay} left today</button>`;
+    const workBtn = `<button class="btn primary" id="shopWork" ${canWork ? '' : 'disabled'}>${hw ? '📚 Do homework' : '💻 Work on the computer'}${wp && wp.stage !== 'egg' ? ` with ${esc(wp.name)}` : ''} · +${isMember() ? ADS.reward : ADS.noAdReward} 🪙</button>`;
     openSheet('Furniture shop', `<p class="small">You have <strong>🪙 ${state.coins || 0}</strong>. Earn coins by ${hw ? 'doing homework' : 'working on the computer'}, and a few more by caring for your pets (up to ${COIN_CAP} a day). Place furniture from a pet's profile (tap their name).</p>
       ${workBtn}${wp && wp.asleep ? `<p class="small center">${esc(wp.name)} is sleeping. Wake them up to ${hw ? 'do homework' : 'work'}.</p>` : ''}
       ${rows}
@@ -2867,7 +2933,25 @@
       <a href="${esc(CFG0.termsUrl || 'https://pufflings.on-forge.com/terms.html')}" target="_blank" rel="noopener">Terms of use</a>${ios ? ` ·
       <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Apple's license (EULA)</a>` : ''}</p>
       <button class="btn" id="restore">↩️ Restore purchases</button>` : '';
-    openSheet('Memberships and packs', `
+    openSheet('Memberships and packs', membershipsHtml(), bindMemberships);
+  }
+  function membershipsHtml() {
+    const store = NATIVE && iapReady && iapPackages.length;
+    const ios = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios';
+    const plans = Object.entries(CFG.plans).map(([k, pl]) => `<div class="plan ${isPlan(k) ? 'on' : ''}"><div class="plan-h"><strong>${pl.e} ${esc(pl.n)}${pl.badge ? ` <em class="badge">${esc(pl.badge)}</em>` : ''}</strong><span>${NATIVE ? '' : esc(pl.price)}</span></div>
+      <ul>${pl.perks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(planUntil(k)).toLocaleDateString()}</p>` : store ? `<div class="seg">${buyButtons(k)}</div>` : ''}</div>`).join('');
+    const packs = Object.entries(CFG.packs).map(([k, pk]) => {
+      const have = k === 'season' ? activeSeasons().some((s) => hasPack(`season:${s.key}`)) : hasPack(k);
+      const right = have ? '✓ Yours' : store ? buyButtons(k) : NATIVE ? '' : esc(pk.price);
+      return `<div class="row"><span class="fe">${pk.e}</span><div class="grow"><strong>${esc(pk.n)}</strong><div class="sub">${esc(pk.desc)}</div></div><span class="sub">${right}</span></div>`;
+    }).join('');
+    const legal = store ? `<p class="small">Memberships renew automatically until canceled at least 24 hours before the end of the period, in your ${ios ? 'Apple ID' : 'Google Play'} subscription settings. Payment is charged to your ${ios ? 'Apple ID' : 'Google Play'} account.
+      <a href="${esc(CFG0.privacyUrl || 'https://pufflings.on-forge.com/privacy.html')}" target="_blank" rel="noopener">Privacy</a> ·
+      <a href="${esc(CFG0.termsUrl || 'https://pufflings.on-forge.com/terms.html')}" target="_blank" rel="noopener">Terms of use</a>${ios ? ` ·
+      <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Apple's license (EULA)</a>` : ''}</p>
+      <button class="btn" id="restore">↩️ Restore purchases</button>` : '';
+    return `
       <p class="small">Pufflings is free to play: every regular pet, coat, room and playdate, plus one free seasonal egg each season. These add extras and help us keep making new pets. There are no ads, except optional short reward videos that a grown-up can allow; members never see them.</p>
       ${plans}
       ${familyShareHtml()}
@@ -2875,13 +2959,14 @@
       ${legal || `<p class="small">${NATIVE ? 'In-app buying is coming soon.' : 'Buying in the game is coming with the App Store and Google Play versions.'} Have a gift code? Redeem it here.</p>`}
       <h3>Redeem a code</h3>
       <textarea class="field" id="code" placeholder="Paste a code or link" autocomplete="off"></textarea>
-      <div class="seg"><button class="btn primary" id="redeem">Redeem</button><button class="btn" id="scanRedeem">📷 Scan</button></div>`, (b) => {
-      b.querySelector('#redeem').onclick = () => redeem(b.querySelector('#code').value);
-      b.querySelector('#scanRedeem').onclick = openScanner;
-      b.querySelectorAll('[data-pkg]').forEach((el) => { el.onclick = () => buyPackage(el.dataset.pkg); });
-      const rs = b.querySelector('#restore'); if (rs) rs.onclick = restoreStore;
-      bindFamilyShare(b);
-    });
+      <div class="seg"><button class="btn primary" id="redeem">Redeem</button><button class="btn" id="scanRedeem">📷 Scan</button></div>`;
+  }
+  function bindMemberships(b) {
+    b.querySelector('#redeem').onclick = () => redeem(b.querySelector('#code').value);
+    b.querySelector('#scanRedeem').onclick = openScanner;
+    b.querySelectorAll('[data-pkg]').forEach((el) => { el.onclick = () => gate(() => buyPackage(el.dataset.pkg)); });   // a grown-up answers before checkout
+    const rs = b.querySelector('#restore'); if (rs) rs.onclick = restoreStore;
+    bindFamilyShare(b);
   }
   // ---------- the family (needs the code server) ----------
   // A family membership works on up to 6 devices. The parent's device (the one that bought it, or the first to join)
@@ -4810,6 +4895,7 @@
     if (state.pet) sheet(petFile(state.pet));
     readFriendLink();
     tick(); save(); syncUI();
+    if (state.appIcon) setTimeout(applyAppIcon, 1500);
     const due = state.pets.find((q) => q.guest && Date.now() >= q.guest.back);
     if (due) setTimeout(() => toast(`🏫 ${due.name} needs to go back to class! Tap ${due.name}'s name at the top, then 🏫 Go back to class.`, 6500), 2500);
     if (OLD_HOME && state.pets.length) setTimeout(() => offerMove(false), 1500);
