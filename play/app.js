@@ -730,7 +730,7 @@
     if (p.stage === 'egg') return 'idle';
     if (p.asleep) return 'sleep';
     if (s.hygiene < 30) return 'dirty';
-    if (s.hunger < 30) return 'hungry';
+    if (s.hunger < 40) return 'hungry';      // hungry from 40; super hungry below 12
     if (s.fun < 20 || s.energy < 15 || s.hunger < 12) return 'sad';
     if (p.feel && (p.feel.cheer < 30 || p.feel.friends < 30)) return 'sad';
     if (s.fun < 50) return 'playful';
@@ -768,6 +768,7 @@
     sleepy:   { e: '😴', n: 'Sleepy', t: (n) => `${n} is fast asleep.` },
     starving: { e: '😫', n: 'Super hungry', no: true, t: (n) => `${n} is super hungry! 🍓` },
     grumpy:   { e: '😠', n: 'Grumpy', no: true, t: (n) => `${n} is grumpy. Hmph! 😠` },
+    tired:    { e: '😪', n: 'Tired', t: (n) => `${n} is tired and lying down. Time for a nap? 🌙` },
     lonely:   { e: '🥺', n: 'Lonely', t: (n) => `${n} is lonely and wants a friend. 💌` },
     bored:    { e: '🥱', n: 'Bored', t: (n) => `${n} is bored…` },
     overjoyed:{ e: '🤩', n: 'Super happy', t: (n) => `${n} is super happy! 🤩` },
@@ -780,6 +781,7 @@
     if (p.asleep && !evenAsleep) return 'sleepy';
     if (s.hunger < 12) return 'starving';
     if (F.cheer < 30) return 'grumpy';
+    if (s.energy < 25) return 'tired';
     if (F.friends < 30) return 'lonely';
     if (s.fun < 20) return 'bored';
     if (low >= 70 && F.cheer >= 70 && F.friends >= 60) return 'overjoyed';
@@ -795,18 +797,22 @@
     }
     if (f === 'lonely') return 'Visit a friend, have a playdate, go for a walk, or give lots of cuddles.';
     if (f === 'bored') return 'Play together, or throw the ball!';
+    if (f === 'tired') return 'Tuck them in with 🌙 Sleep for a nap.';
     return '';
   }
   function trickRefusal(p) {
     const f = feeling(p);
     if (f === 'starving') return `😫 ${p.name} is too hungry for tricks. Snack first!`;
-    if (f === 'grumpy') return `😠 Hmph! ${p.name} is grumpy and says no to tricks.`;
+    if (f === 'grumpy') return `😠 ${p.name} shakes their head: no tricks right now!`;
     return '';
   }
+  // Saying no: a head shake, then they turn and walk off. Asking again makes them a little grumpier each time.
   function refuse(p, msg) {
     const x0 = Math.round(petPos.x);
-    stopWalking();
-    play(`${p.stage}_sad`, 2200, { msg, keepPos: true, fx: 'grumpcloud', path: (t) => ({ x: x0 + Math.round(Math.sin(t * Math.PI * 10) * (t < 0.4 ? 2 : 0)), y: 0 }) });
+    stopWalking(); closeSheet();
+    cheerUp(p, -3); save();
+    play(`${p.stage}_sad`, 1600, { msg, keepPos: true, fx: 'grumpcloud', path: (t) => ({ x: x0 + Math.round(Math.sin(t * Math.PI * 8) * 2), y: 0, flip: Math.sin(t * Math.PI * 8) < 0 }),
+      onEnd: () => { if (state.pet === p && !p.asleep) { walkTo(x0 < SW / 2 - FW / 2 ? SW - FW - 2 : 2, false); say(`${p.name} walks away. Hmph! 😤`, 2200); } } });
   }
 
   let action = null;      // { anim, start, until, msg, path, friend, onEnd }
@@ -1964,15 +1970,14 @@
   $('feelChip').onclick = openFeel;
   function openTricks() {
     const p = state.pet, f = feeling(p), no = FEELINGS[f].no;
-    const banner = no ? `<p class="feel-banner no">${FEELINGS[f].e} <strong>${esc(p.name)} is ${FEELINGS[f].n.toLowerCase()} and won't do tricks right now.</strong> ${esc(feelFix(p, f))}</p>`
-      : f === 'lonely' ? `<p class="feel-banner">🥺 ${esc(p.name)} will do tricks, but would love a friend to watch. ${esc(feelFix(p, f))}</p>` : '';
+    const banner = f === 'lonely' ? `<p class="feel-banner">🥺 ${esc(p.name)} will do tricks, but would love a friend to watch. ${esc(feelFix(p, f))}</p>` : '';
     const skills = petSkills(p).map((k) => `<div class="row"><div class="grow"><div><strong>${esc(skillName(k))}</strong></div><div class="sub">Knows it already</div></div>
-        <button class="btn primary" data-skill="${k}" ${no ? 'disabled' : ''}>Show off</button></div>`).join('');
+        <button class="btn primary" data-skill="${k}">Show off</button></div>`).join('');
     const rows = Object.entries(TRICKS).map(([k, name]) => {
       const lvl = Math.min(p.tricks[k], 3), learned = lvl >= 3;
       return `<div class="row"><div class="grow"><div><strong>${name}</strong></div>
         <div class="sub dots">${'●'.repeat(lvl)}${'○'.repeat(3 - lvl)} ${learned ? 'Learned' : 'Practicing'}</div></div>
-        <button class="btn ${learned ? '' : 'primary'}" data-trick="${k}" ${no ? 'disabled' : ''}>${learned ? 'Perform' : 'Practice'}</button></div>`;
+        <button class="btn ${learned ? '' : 'primary'}" data-trick="${k}">${learned ? 'Perform' : 'Practice'}</button></div>`;
     }).join('');
     const left = workLeft(), vids = !isMember() && adProvider() && state.adsOk === true;
     const pays = isMember() ? `Earns ${ADS.reward} coins` : vids ? `Earns ${ADS.noAdReward} coins, or ${ADS.reward} after a short video` : `Earns ${ADS.noAdReward} coins`;
@@ -2203,7 +2208,7 @@
       <p>The Feeling button under the room shows how your pet feels. Tap it to see why.</p>
       <div class="demo-chips"><span class="feel-chip"><span>Feeling</span> 🤩 Super happy</span><span class="feel-chip lonely"><span>Feeling</span> 🥺 Lonely</span><span class="feel-chip no"><span>Feeling</span> 😠 Grumpy</span></div>
       <p class="small">In the 🏠 House, each room shows a dot and a face: <span class="room-tag inline"><i class="dot good"></i>😊</span> fine, <span class="room-tag inline"><i class="dot meh"></i>🥱</span> could use some care, <span class="room-tag inline"><i class="dot bad"></i>😠</span> needs care now.</p>
-      ${li([`${FEELINGS.overjoyed.e} <b>Super happy</b> and ${FEELINGS.happy.e} <b>Happy</b>: everything's great.`, `${FEELINGS.bored.e} <b>Bored</b>: play with them!`, `${FEELINGS.lonely.e} <b>Lonely</b>: they need friends. Visits, playdates, playing with housemates and walks help most; cuddles help a little.`, `${FEELINGS.grumpy.e} <b>Grumpy</b>: something has been wrong for a while (hungry, tired, dirty or bored). Grumpy pets say no to tricks until they feel better. Snacks, baths and play cheer them up fast.`, `${FEELINGS.starving.e} <b>Super hungry</b>: feed them right away! They won't do tricks until they've eaten.`, `${FEELINGS.sleepy.e} <b>Sleepy</b>: they're asleep.`])}
+      ${li([`${FEELINGS.overjoyed.e} <b>Super happy</b> and ${FEELINGS.happy.e} <b>Happy</b>: everything's great.`, `${FEELINGS.bored.e} <b>Bored</b>: play with them!`, `${FEELINGS.lonely.e} <b>Lonely</b>: they need friends. Visits, playdates, playing with housemates and walks help most; cuddles help a little.`, `${FEELINGS.grumpy.e} <b>Grumpy</b>: something has been wrong for a while (hungry, tired, dirty or bored). Grumpy pets shake their head and walk away when you ask for a trick, and asking again makes them grumpier. Snacks, baths and play cheer them up fast.`, `${FEELINGS.starving.e} <b>Super hungry</b>: feed them right away! They won't do tricks until they've eaten.`, `${FEELINGS.tired.e} <b>Tired</b>: they lie down to rest. Tuck them in with 🌙 Sleep.`, `${FEELINGS.sleepy.e} <b>Sleepy</b>: they're asleep.`])}
       <h3>🎭 Personalities</h3>
       <p>Every pet gets a personality when it hatches. It changes what makes them grumpy or lonely and what they do when bored.</p>
       ${li(Object.values(PERSONALITIES).map((x) => `${x.e} <b>${x.n}</b>: ${esc(x.d)}`))}
@@ -2319,7 +2324,7 @@
     overjoyed: { s: [95, 95, 95, 95], f: [95, 95] }, happy: { s: [70, 70, 70, 70], f: [70, 75] }, okay: { s: [45, 45, 45, 45], f: [55, 45] },
     bored: { s: [75, 75, 75, 10], f: [70, 70] }, lonely: { s: [80, 80, 80, 80], f: [10, 80] }, grumpy: { s: [60, 60, 60, 60], f: [70, 10] },
     starving: { s: [5, 70, 70, 70], f: [70, 60] }, sleepy: { s: [70, 30, 70, 70], f: [70, 70], asleep: true },
-    hungry: { s: [20, 70, 70, 70], f: [70, 60] }, dirty: { s: [70, 70, 15, 70], f: [70, 60] },
+    hungry: { s: [32, 70, 70, 70], f: [70, 60] }, tired: { s: [70, 15, 70, 70], f: [70, 60] }, dirty: { s: [70, 70, 15, 70], f: [70, 60] },
   };
   function setMood(k) {
     const p = state.pet, m = MOOD_SET[k];
@@ -2333,7 +2338,7 @@
     if (!isAdmin()) return;
     const p = state.pet, cur = viewAs(), speeds = [1, 60, 600, 3600];
     const feels = [['overjoyed', '🤩 Super happy'], ['happy', '😊 Happy'], ['okay', '🙂 Okay'], ['bored', '🥱 Bored'], ['lonely', '🥺 Lonely'], ['grumpy', '😠 Grumpy'],
-      ['starving', '😫 Super hungry'], ['hungry', '🍓 Hungry'], ['dirty', '🛁 Dirty'], ['sleepy', '😴 Asleep']];
+      ['starving', '😫 Super hungry'], ['hungry', '🍓 Hungry'], ['tired', '😪 Tired'], ['dirty', '🛁 Dirty'], ['sleepy', '😴 Asleep']];
     openSheet('🛠️ Admin', `<p class="small">Only on this device (admin pass). Changes here are for testing.</p>
       <h3>👀 View as</h3>
       <div class="seg wrap"><button class="btn ${!cur ? 'on' : ''}" data-view="">🔑 Real plans</button>${Object.entries(VIEW_AS).map(([k, v]) => `<button class="btn ${cur === k ? 'on' : ''}" data-view="${k}">${v.n}</button>`).join('')}</div>
@@ -2628,7 +2633,7 @@
     else if (p.stage === 'egg') t = '…';
     else {
       const f = feeling(p), m = mood();
-      t = (Math.floor(now / 7000) % 3 === 2 && roomGrumble(p)) || (['grumpy', 'lonely', 'starving', 'overjoyed'].includes(f) && !['dirty', 'hungry'].includes(m) || f === 'starving' ? FEELINGS[f].t(p.name) : MOOD_TEXT[m](p.name));
+      t = (Math.floor(now / 7000) % 3 === 2 && roomGrumble(p)) || (['grumpy', 'lonely', 'starving', 'overjoyed', 'tired'].includes(f) && !['dirty', 'hungry'].includes(m) || f === 'starving' ? FEELINGS[f].t(p.name) : MOOD_TEXT[m](p.name));
     }
     const el = $('status');
     if (el.textContent !== t) el.textContent = t;
@@ -2705,7 +2710,7 @@
   function maybeBored(now) {
     const p = state.pet;
     if (!p || p.stage === 'egg' || p.asleep || p.away || action || visit || touchBusy() || !sheetWrap.hidden || !$('scanner').hidden || document.hidden) return;
-    if (!['idle', 'playful'].includes(mood())) return;
+    if (!['idle', 'playful'].includes(mood()) || p.stats.energy < 25) return;   // tired pets just lie there
     if (now - lastTouch < nextBored) return;
     lastTouch = now; nextBored = 7000 + Math.random() * 8000;
     if (touchTip(p)) return;
@@ -3798,8 +3803,18 @@
     } catch { top = 0; }
     return (headTops[key] = top);
   }
+  const lieCanvas = document.createElement('canvas'); lieCanvas.width = FW; lieCanvas.height = FH;
   function drawPetNow(now, file, st, y) {
     let anim = `${st}_${mood()}`, t0 = 0, flip = false, fx = null;
+    const p0 = state.pet;
+    if (p0 && !p0.asleep && p0.stats.energy < 25 && !petPos.moving && !hold) {     // tired: lying down, eyes open, no Zzz
+      const lx = lieCanvas.getContext('2d'); lx.clearRect(0, 0, FW, FH);
+      drawFrame(lx, file, `${st}_idle`, 0, now, 0, 0, false);
+      const sq = 0.72 + 0.02 * Math.sin(now / 900), h = Math.round(FH * sq);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(lieCanvas, 0, 0, FW, FH, Math.round(petPos.x) - 2, y + FH - h, FW + 4, h);
+      return;
+    }
     if (petPos.moving) { anim = `${st}_walk`; flip = petPos.flip; t0 = petPos.run ? 2 * petPos.moveT0 - now : petPos.moveT0; }
     else if (hold && hold.kind === 'cuddle') { anim = hold.sleepy ? `${st}_sleep` : `${st}_happy`; t0 = hold.start; }
     else if (hold && hold.kind === 'rub') { anim = `${st}_happy`; t0 = hold.start; fx = 'sparkles'; }
