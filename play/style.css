@@ -317,7 +317,7 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 .tabbar button { flex: 1; max-width: 150px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 0; border-radius: 14px;
   background: none; color: var(--ink); font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; touch-action: manipulation; }
 .tabbar button span { font-size: 24px; line-height: 1; }
-.tabbar button b { font-weight: 600; }
+.tabbar button b { font-weight: inherit; }
 .tabbar button.on { background: var(--bg); color: var(--accent); }
 .tabbar button:active { transform: scale(.95); }
 .playroom-view { position: fixed; inset: 0; z-index: 8; background: var(--bg); overflow: auto;
