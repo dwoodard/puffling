@@ -197,7 +197,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 /* pet editor preview: only the scene */
 body.preview { background: transparent; }
 body.preview .app { padding: 0; max-width: none; }
-body.preview .app > :not(.scene-card), body.preview #sheetWrap, body.preview #toast, body.preview #scanner { display: none !important; }
+body.preview .app > :not(.scene-card), body.preview #tabbar, body.preview #playroom, body.preview #sheetWrap, body.preview #toast, body.preview #scanner { display: none !important; }
 body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 
 /* food you drag to your pet */
@@ -309,3 +309,23 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 .feel-big strong { font-size: 20px; }
 .feel-banner { padding: 10px 12px; border-radius: 14px; background: #eef4fc; font-size: 14px; margin: 0 0 10px; }
 .feel-banner.no { background: #fdecec; }
+
+/* ---------- bottom bar and playroom ---------- */
+.app { padding-bottom: calc(env(safe-area-inset-bottom) + 86px); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: flex; justify-content: center; gap: 6px;
+  padding: 6px 12px calc(env(safe-area-inset-bottom) + 6px); background: var(--card); border-top: 1px solid var(--line); }
+.tabbar button { flex: 1; max-width: 150px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 0; border-radius: 14px;
+  background: none; color: var(--ink); font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; touch-action: manipulation; }
+.tabbar button span { font-size: 24px; line-height: 1; }
+.tabbar button b { font-weight: 600; }
+.tabbar button.on { background: var(--bg); color: var(--accent); }
+.tabbar button:active { transform: scale(.95); }
+.playroom-view { position: fixed; inset: 0; z-index: 8; background: var(--bg); overflow: auto;
+  padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 90px); }
+.playroom-view > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+.pr-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.pr-head h2 { margin: 0; font-size: 22px; }
+#prScene { width: 100%; aspect-ratio: 2 / 1; display: block; border-radius: 14px; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; }
+.tool-list .btn { justify-content: flex-start; text-align: left; }
+.tool-list .btn small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+.tool-list .btn > span { font-size: 22px; margin-right: 10px; }

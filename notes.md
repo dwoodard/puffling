@@ -150,6 +150,15 @@ Every season below has art and releases **automatically** at local midnight on i
 
 ---
 
+## 🎒 Classroom round 2, Social and Foodie (added December 13, 2026)
+
+- [x] Fixed: the action buttons sometimes all grayed out. The dim rule passed `undefined` to `classList.toggle`, which flips the class on every update instead of setting it.
+- [x] Foodies are never too full; a disliked food makes them very grumpy. Cuddly is now **Social**: lonely fastest, visits cheer them most (in-house play less, cuddles least). Old Cuddly pets become Social.
+- [x] Homework mode for classrooms (30 min, desk, chalkboard math, reading time), "Homework time for every pet" in Teacher tools, desks in the house view.
+- [x] Take-home weekend pets with QR codes both ways; guest rooms don't count against the student's rooms.
+- [x] Classroom-only pets: Ferret 🥪, Professor Owlet 🧃, Crayonsaur 🍕 (made with tools/make_pets.py) plus the Bookworm year-round.
+- [ ] Real-device test: take-home QR codes are long (about 530 characters); check they scan quickly on an iPhone 7 camera.
+
 ## 😊 Feelings and show-off tricks (added December 13, 2026)
 
 - [x] Feelings chip under the scene (tap for details): Super happy, Happy, Okay, Bored, Lonely, Grumpy, Super hungry, Sleepy.

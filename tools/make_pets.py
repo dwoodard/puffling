@@ -467,6 +467,22 @@ SPECIES.update({
                             "bubblegum": ("Bubblegum", mkpal((250, 170, 200), belly=(255, 226, 236))),
                             "sky": ("Sky Blue", mkpal((140, 196, 240), belly=(220, 238, 252)))},
                      signature=("library", "Library Stars", mkpal((96, 80, 150), belly=(200, 190, 236)), "stars")),
+    # Classroom pets: only with the Classroom membership
+    "ferret": dict(name="Ferret", ears="round", tail="cat", nose="dog", bandit=True, scale=(1.2, 0.84), egg=(200, 170, 140), special="sandwich",
+                   coats={"sable": ("Sable", mkpal((176, 136, 104), belly=(244, 226, 200), bandit=(140, 104, 80))),
+                          "champagne": ("Champagne", mkpal((226, 200, 164), belly=(252, 242, 226), bandit=(200, 170, 136))),
+                          "snow": ("Snow", mkpal((246, 244, 238), belly=(255, 255, 255), shade=(222, 218, 210), bandit=(230, 218, 214)))},
+                   signature=("starstripe", "Starry Stripe", mkpal((120, 100, 160), belly=(210, 200, 240), bandit=(98, 80, 138)), "stars")),
+    "owlet": dict(name="Professor Owlet", ears="tri", tail=None, wings="flipper", nose="owlbeak", glasses=True, glass_col=(52, 36, 56), beak=((240, 176, 60), (200, 130, 40)), egg=(176, 140, 104), special="juicebox",
+                  coats={"tawny": ("Tawny", mkpal((196, 150, 104), belly=(250, 236, 214)), "owlspots"),
+                         "slate": ("Slate", mkpal((140, 150, 176), belly=(226, 232, 244)), "owlspots"),
+                         "cocoa": ("Cocoa", mkpal((150, 110, 90), belly=(232, 214, 196)))},
+                  signature=("chalkdust", "Chalk Dust", mkpal((82, 124, 98), belly=(222, 240, 228)), "stars")),
+    "crayonsaur": dict(name="Crayonsaur", ears="nubs", tail="dragon", nose=None, spikes=True, egg=(250, 160, 90), special="pizza",
+                       coats={"red": ("Red Crayon", mkpal((236, 96, 90), belly=(255, 222, 204), spike=(250, 200, 80))),
+                              "blue": ("Blue Crayon", mkpal((96, 150, 236), belly=(222, 234, 255), spike=(255, 210, 90))),
+                              "green": ("Green Crayon", mkpal((110, 196, 110), belly=(230, 248, 214), spike=(250, 150, 70)))},
+                       signature=("rainbowbox", "Rainbow Box", mkpal((250, 240, 230), belly=(255, 255, 255), spike=(240, 120, 160)), "rainbow")),
     "hedgehog": dict(name="Hedgehog", ears="nubs", tail=None, nose="dog", spikes=True, mask=True, egg=(170, 130, 100), special="sweetpotato",
                      coats={"chestnut": ("Chestnut", mkpal((214, 176, 140), belly=(246, 226, 200), spike=(120, 86, 64))),
                             "cream": ("Cream", mkpal((244, 226, 200), belly=(255, 246, 232), spike=(210, 186, 156))),
@@ -1201,7 +1217,7 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
             f.put(ex, ey + eh - 2, E); f.put(ex + 1, ey + eh - 2, E)
             f.put(ex - 1, ey + eh - 1, E); f.put(ex + 2, ey + eh - 1, E)
     if sp.get("glasses") and eyes in ("open", "sad", "happy", "closed") and big:
-        G = (176, 120, 72)   # round tortoiseshell frames, a pixel away from the eyes
+        G = sp.get("glass_col", (176, 120, 72))   # round frames (tortoiseshell unless the pet says otherwise), a pixel away from the eyes
         for ex in (lx, rx_):
             for i in range(0, 2):
                 f.put(ex + i, ey - 2, G); f.put(ex + i, ey + eh + 1, G)
@@ -1255,7 +1271,8 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
             f.put(c1 + k, m - 1, (244, 132, 44) if k < 2 else (230, 110, 30))
         f.put(c0, m - 1, (244, 132, 44))
     elif nose == "owlbeak":
-        f.put(c0, m - 1, (110, 104, 116)); f.put(c1, m - 1, (110, 104, 116)); f.put(c0, m, (80, 74, 86)) if False else f.put(c1 if face_dx >= 0 else c0, m, (80, 74, 86))
+        bk, bd = sp.get("beak", ((110, 104, 116), (80, 74, 86)))
+        f.put(c0, m - 1, bk); f.put(c1, m - 1, bk); f.put(c1 if face_dx >= 0 else c0, m, bd)
     elif nose == "needle":
         edge = int(cx + rx) - 1
         for k in range(edge, edge + (6 if big else 4)):
@@ -1593,11 +1610,12 @@ GROUPS = {'puffling': 'magical', 'doodle': 'classic', 'cat': 'classic', 'bunny':
           'dolphin': 'seasonal', 'crab': 'seasonal', 'raccoon': 'seasonal', 'chipmunk': 'seasonal', 'ghostpup': 'seasonal',
           'cornlet': 'seasonal', 'harvestmouse': 'seasonal', 'moosecalf': 'seasonal', 'bookworm': 'seasonal', 'hedgehog': 'seasonal', 'batling': 'seasonal', 'pumpkit': 'seasonal',
           'turkeychick': 'seasonal', 'redsquirrel': 'seasonal', 'polarbear': 'seasonal', 'gingerpup': 'seasonal',
+          'ferret': 'classroom', 'owlet': 'classroom', 'crayonsaur': 'classroom',
           'phoenix': 'seasonal', 'nessie': 'seasonal', 'sasquatch': 'seasonal',
           'ladybug': 'seasonal', 'cloversprite': 'seasonal', 'lamb': 'seasonal', 'chick': 'seasonal',
           'bumblebee': 'seasonal', 'butterfly': 'seasonal', 'seaturtle': 'seasonal', 'axolotl': 'seasonal',
           'panda': 'wild', 'penguin': 'wild', 'hummingbird': 'wild', 'fairy': 'magical', 'cloudlet': 'magical', 'lanternmoth': 'magical', 'pebblepup': 'magical'}
-CATEGORIES = {"classic": "Classic pets", "wild": "Wild friends", "magical": "Magical pets", "seasonal": "Seasonal eggs", "secret": "Secret pets"}
+CATEGORIES = {"classic": "Classic pets", "wild": "Wild friends", "magical": "Magical pets", "seasonal": "Seasonal eggs", "secret": "Secret pets", "classroom": "Classroom pets"}
 
 
 def coat_list(key, sp):
@@ -1643,3 +1661,6 @@ if __name__ == "__main__":
     if not only:
         with open("pets/pets.json", "w") as fh:
             json.dump(meta, fh, indent=1)
+    else:   # just these pets: their entries, to merge into play/pets/pets.json
+        with open("pets/pets_partial.json", "w") as fh:
+            json.dump(meta["species"], fh, indent=1)

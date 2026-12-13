@@ -114,6 +114,9 @@
     minnows:    { e: '🐠', n: 'Minnows',       hunger: 28, fun: 6, hint: 'misty moonlight' },
     chestnut:   { e: '🌰', n: 'Chestnuts',     hunger: 30, fun: 5, hint: 'mossy' },
     worms:      { e: '🪱', n: 'Wiggly worms',  hunger: 28, fun: 6, hint: 'galaxy', msg: 'Slurp!' },
+    sandwich:   { e: '🥪', n: 'Lunchbox sandwich', hunger: 34, fun: 5, hint: 'starry stripe' },
+    juicebox:   { e: '🧃', n: 'Juice box',     hunger: 20, fun: 8, hint: 'chalk dust', msg: 'Slurrrp! 🧃' },
+    pizza:      { e: '🍕', n: 'Pizza Friday',  hunger: 34, fun: 8, hint: 'rainbow box', msg: 'Pizza day! 🍕' },
   };
   const MENU = ['apple', 'blueberry', 'strawberry', 'lemon'];
 
@@ -148,7 +151,7 @@
     hamster: 'hutch', parrot: 'garden', goldfish: 'beach', fox: 'woods', koala: 'woods', otter: 'beach', sloth: 'woods',
     griffin: 'sky', kitsune: 'night', arctichare: 'snow', frostsprite: 'snow', honeybear: 'woods', lovebug: 'garden', luckycat: 'cozy', cloversnail: 'garden',
     duckling: 'beach', fawn: 'woods', dragonfly: 'garden', frog: 'garden', dolphin: 'beach', crab: 'beach', raccoon: 'woods',
-    chipmunk: 'woods', ghostpup: 'night', cornlet: 'backyard', harvestmouse: 'hutch', moosecalf: 'woods' };
+    chipmunk: 'woods', ghostpup: 'night', ferret: 'burrow', owlet: 'woods', crayonsaur: 'sunroom', cornlet: 'backyard', harvestmouse: 'hutch', moosecalf: 'woods' };
   const spInfo = (sp) => (atlas && atlas.species[sp]) || {};
   const habitatFor = (sp) => (HABITATS[spInfo(sp).habitat] && spInfo(sp).habitat) || HABITAT_FOR[sp] || 'cozy';
   const speciesActs = (sp) => (spInfo(sp).acts || SPECIES_ACTS[sp] || []).filter((a) => ACTS[a]);
@@ -161,10 +164,10 @@
     sleepy:  { n: 'Sleepy',  e: '😴', d: 'Loves naps and tires out a little faster. Very grumpy when tired or woken up!', rate: { energy: 1.25 }, acts: ['nap', 'nap', 'daydream'], cranky: 'energy', wake: 30 },
     curious: { n: 'Curious', e: '🔍', d: 'Explores every corner of the room, and gets bored when there\'s nothing new.', rate: { fun: 1.1 }, acts: ['wander', 'sniff', 'wander'] },
     shy:     { n: 'Shy',     e: '🙈', d: 'Quiet and sweet. Hardly ever lonely, and visits with friends make them extra happy. Too many tickles make them grumpy.', rate: {}, acts: ['hide', 'daydream'], visit: 8, lone: 0.6 },
-    cuddly:  { n: 'Cuddly',  e: '🤗', d: 'Adores being petted, and gets lonely faster than anyone.', rate: {}, acts: ['daydream', 'nap'], pet: 6, lone: 1.6 },
+    social:  { n: 'Social',  e: '🥳', d: 'Loves company! Gets lonely faster than anyone, and visits with friends make them happiest. Cuddles help, but friends help more.', rate: {}, acts: ['daydream', 'zoomies'], lone: 1.6, social: true },
     brave:   { n: 'Brave',   e: '🦁', d: 'Learns tricks faster than anyone, and doesn\'t get grumpy easily.', rate: {}, acts: ['showoff', 'zoomies'], trick: 0.8, calm: 0.7 },
     silly:   { n: 'Silly',   e: '🤪', d: 'Does goofy things just for fun. Almost never grumpy!', rate: {}, acts: ['silly', 'zoomies', 'silly'], calm: 0.5 },
-    foodie:  { n: 'Foodie',  e: '🍓', d: 'Gets hungry faster and loves every snack. Gets grumpy fast when hungry (hangry!).', rate: { hunger: 1.25 }, acts: ['sniff', 'daydream'], food: 5, cranky: 'hunger' },
+    foodie:  { n: 'Foodie',  e: '🍓', d: 'Never too full for a snack! Gets hungry faster, gets grumpy fast when hungry (hangry!), and really grumpy about a food they don\'t like.', rate: { hunger: 1.25 }, acts: ['sniff', 'daydream'], food: 5, cranky: 'hunger', neverFull: true },
   };
   const persona = (p) => PERSONALITIES[p && p.personality] || PERSONALITIES.curious;
 
@@ -231,6 +234,10 @@
     stomp:      { t: (n) => `${n} does a big stomp dance`, anim: 'happy', ms: 3000, path: hop(3, 5), fx: 'dust' },
     grin:       { t: (n) => `${n} gives a great big smile`, anim: 'happy', ms: 2600, fx: 'thinkheart' },
     kisses:     { t: (n) => `${n} blows kisses 💕`, anim: 'happy', ms: 3000, fx: 'thinkheart' },
+    wardance:   { t: (n) => `${n} does the happy ferret dance!`, anim: 'happy', ms: 3400, path: (t) => ({ x: Math.round(32 + 16 * Math.sin(t * Math.PI * 3)), y: -Math.abs(Math.sin(t * Math.PI * 9)) * 5, flip: Math.cos(t * Math.PI * 3) < 0 }) },
+    stash:      { t: (n) => `${n} is hiding a sock somewhere 🧦`, anim: 'walk', ms: 4000, path: (t) => ({ x: Math.round(32 - 24 * Math.sin(t * Math.PI)), y: 0, flip: t < 0.5 }) },
+    lecture:    { t: (n) => `${n} gives a little lecture: "Hoo knows the answer?"`, anim: 'happy', ms: 4000, fx: 'notes' },
+    scribble:   { t: (n) => `${n} scribbles a rainbow 🖍️`, anim: 'playful', ms: 3800, fx: 'sparkles' },
     // personality activities
     nap:        { t: (n) => `${n} is taking a little nap`, anim: 'sleep', ms: 6500 },
     wander:     { t: (n) => `${n} is exploring`, anim: 'walk', ms: 4400, path: sway(22) },
@@ -262,7 +269,7 @@
     luckycat: ['wish', 'pounce'], cloversnail: ['crawl', 'wish'], duckling: ['waddle', 'splash'], fawn: ['prance', 'nibble'],
     dragonfly: ['hover', 'flutter'], frog: ['hop', 'splash'], dolphin: ['splash', 'twirl'], crab: ['scuttle', 'dig'],
     raccoon: ['sneak', 'dig'], chipmunk: ['nibble', 'dig'], ghostpup: ['hide', 'glow'], cornlet: ['twirl', 'popcorn'],
-    harvestmouse: ['nibble', 'sniff'], moosecalf: ['stomp', 'sniff'], turkeychick: ['gobble', 'peck'], redsquirrel: ['nibble', 'dig'], polarbear: ['snowdive', 'roll'], gingerpup: ['tailchase', 'jingle'], sasquatch: ['sneak', 'stomp'],
+    harvestmouse: ['nibble', 'sniff'], ferret: ['wardance', 'stash'], owlet: ['lecture', 'read'], crayonsaur: ['scribble', 'stomp'], moosecalf: ['stomp', 'sniff'], turkeychick: ['gobble', 'peck'], redsquirrel: ['nibble', 'dig'], polarbear: ['snowdive', 'roll'], gingerpup: ['tailchase', 'jingle'], sasquatch: ['sneak', 'stomp'],
   };
   const FLYERS = new Set(['darryl', 'hummingbird', 'lanternmoth', 'fairy', 'dragon', 'cloudlet', 'snowyowl', 'bumblebee', 'butterfly', 'cloversprite', 'lovebird', 'phoenix', 'batling', 'frostsprite', 'dragonfly', 'parrot', 'goldfish', 'griffin', 'moonjelly', 'canary', 'pegasus']);
 
@@ -281,6 +288,33 @@
       case 'flighttrail': {     // ten sparkles following behind, in four colors
         const ms = t * ACTS.flight.ms, base = SH - FH - 1;
         for (let i = 10; i > 0; i--) { const q = flightAt(ms - i * 0.13 * 1600 / Math.PI); P(['#ff53bb', '#ffac19', '#00c9c5', '#9845ff'][i % 4], q.x + 15, base + q.y + 22, 2, 2); }
+        break;
+      }
+      case 'chalkmath': {       // writes "2+3=5" on the board, one stroke at a time
+        const D = { 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '111', '001', '111'], 5: ['111', '100', '111', '001', '111'], '+': ['000', '010', '111', '010', '000'], '=': ['000', '111', '000', '111', '000'] };
+        const txt = '2+3=5', n = Math.floor(t * 1.3 * txt.length * 15);
+        let k2 = 0;
+        for (let ci = 0; ci < txt.length; ci++) for (let ry = 0; ry < 5; ry++) for (let rx = 0; rx < 3; rx++) {
+          if (D[txt[ci]][ry][rx] !== '1') continue;
+          if (k2++ < n) P('#f2f2e8', 65 + ci * 5 + rx, 27 + ry);
+        }
+        break;
+      }
+      case 'openbook': {       // an open picture book on the floor beside the pet
+        const bx = x + 25, by = y + 24;
+        c.fillStyle = '#42263a'; c.fillRect(bx - 1, by - 1, 16, 9);
+        c.fillStyle = '#5a9cf0'; c.fillRect(bx, by, 14, 7);
+        c.fillStyle = '#fffaf0'; c.fillRect(bx + 1, by, 6, 6); c.fillRect(bx + 7, by, 6, 6);
+        c.fillStyle = '#c9b8a8'; for (let i = 0; i < 3; i++) { c.fillRect(bx + 2, by + 1 + i * 2, 4, 1); c.fillRect(bx + 8, by + 1 + i * 2, 4, 1); }
+        if (Math.floor(k * 0.7) % 4 === 0) { c.fillStyle = '#e8455e'; c.fillRect(bx + 9, by + 2, 2, 2); }   // a picture on the page
+        break;
+      }
+      case 'worksheet': {      // a worksheet on the floor and a busy pencil
+        const bx = x + 20, by = y + 27;
+        c.fillStyle = '#42263a'; c.fillRect(bx - 1, by - 1, 12, 6);
+        c.fillStyle = '#ffffff'; c.fillRect(bx, by, 10, 4);
+        c.fillStyle = '#9ab0d8'; c.fillRect(bx + 1, by + 1, 7, 1); c.fillRect(bx + 1, by + 3, 5, 1);
+        P('#ffd24a', bx + 4 + Math.round(Math.sin(k * 9) * 3), by - 3, 1, 3); P('#f08a8a', bx + 4 + Math.round(Math.sin(k * 9) * 3), by - 4, 1, 1);
         break;
       }
       case 'grumpcloud': {      // a little storm cloud over a grumpy head
@@ -526,6 +560,7 @@
 
   // Bring older saves up to date: v1 only had Pufflings, v2 had one pet and a 3-day baby stage.
   function migrate() {
+    for (const q of [...(state.pets || []), ...(state.meadow || []), ...(state.pet ? [state.pet] : [])]) if (q && q.personality === 'cuddly') q.personality = 'social';
     const raw = Object.prototype.hasOwnProperty.call(state, 'pet') ? state.pet : null;
     delete state.pet;
     if (!Array.isArray(state.pets)) state.pets = raw ? [raw] : [];
@@ -592,6 +627,7 @@
   const isActive = (p) => p === state.pet;
 
   function simulate(p, dt) {
+    if (p.away && p.away.th) return;      // at a student's house: the student's app takes care of them
     if (p.away) {
       p.away.left -= dt;
       if (p.away.left <= 0) comeHome(p);
@@ -663,7 +699,7 @@
   };
 
   // ---------- feelings: happy, grumpy, lonely … ----------
-  // Two meters sit beside the four needs. Friends drops slowly over time (faster for cuddly pets, slower for shy
+  // Two meters sit beside the four needs. Friends drops slowly over time (faster for social pets, slower for shy
   // ones, and slower when another pet lives in the house); visits, playdates, playing together, walks and cuddles fill it.
   // Cheer drops while needs go unmet (twice as fast for a pet's "cranky" need: a foodie's hunger, a sleepy pet's
   // energy) and comes back once they're met, faster with snacks, baths and play. Grumpy and super hungry pets say no to tricks.
@@ -800,6 +836,7 @@
   const ANIM_SFX = { happy: 'happy', sad: 'sad', eat: 'eat', bath: 'bath', playful: 'play', walk: 'walk', hatch: 'hatch', trick_roll: 'trick', trick_dead: 'trick' };
 
   function play(anim, ms, extra = {}) {
+    if (!extra.hw && !extra.bored && state.pet && state.pet.homework) state.pet.homework = 0;   // doing something else ends homework
     const snd = 'sfx' in extra ? extra.sfx : extra.bored ? null : extra.fx === 'coins' ? 'coins' : ANIM_SFX[anim.replace(/^[a-z]+_/, '')];
     if (snd) sfx(snd);
     if (extra.path && !extra.keepPos) { petPos.x = petPos.tx = HOME_X; petPos.moving = false; petPos.onArrive = null; if (toy.mode === 'carry') { toy.mode = 'rest'; toy.y = FLOOR; } }
@@ -1264,7 +1301,7 @@
     if (quietLeft()) return say(`🤫 Shh… it's quiet time. ${n} is napping.`);
     if (kind === 'sleep') {
       const woken = p.asleep && s.energy < 90;
-      p.asleep = !p.asleep;
+      p.asleep = !p.asleep; p.homework = 0;
       action = null; sfx(p.asleep ? 'night' : 'morning');
       if (woken) cheerUp(p, -(persona(p).wake || 12));
       say(p.asleep ? `Goodnight, ${n}.` : woken && persona(p).wake ? `😠 ${n} is grumpy about being woken up!` : woken ? `${n} yawns. Still a bit sleepy…` : `Good morning, ${n}!`);
@@ -1330,7 +1367,7 @@
     const p = state.pet, F = FOODS[food], n = p.name;
     closeSheet();
     if (p.asleep) return say(`Shh… ${n} is sleeping.`);
-    if (p.stats.hunger >= 95) return say(`${n} is too full!`);
+    if (p.stats.hunger >= 95 && !persona(p).neverFull) return say(`${n} is too full!`);
     ensureTastes(p);
     const yuck = p.tastes && p.tastes.dislikes === food, yum = p.tastes && p.tastes.likes === food;
     bump({ hunger: yuck ? Math.round(F.hunger * 0.8) : F.hunger, fun: yuck ? -3 : F.fun + (persona(p).food || 0) + (yum ? 4 : 0), hygiene: -3 }); earn(1);
@@ -1341,7 +1378,7 @@
       if (!log.d.includes(d)) log.d.push(d);
     }
     const fav = food === SP()[p.species].special;
-    cheerUp(p, yuck ? -10 : fav ? 25 : yum ? 20 : 15);
+    cheerUp(p, yuck ? (persona(p).neverFull ? -30 : -10) : fav ? 25 : yum ? 20 : 15);
     jobDone('feed');
     if (yuck) play(`${p.stage}_sad`, ACT_MS.feed, { msg: `Bleh! ${n} doesn't like ${plural(F.n.toLowerCase())} 😝` });
     else play(`${p.stage}_eat`, ACT_MS.feed, { msg: F.msg || (fav ? `${F.e} ${n}'s favorite!` : yum ? `${F.e} Yum! ${n} likes ${plural(F.n.toLowerCase())}` : `Nom nom ${F.e}`) });
@@ -1397,7 +1434,7 @@
   }
   function petLine(p) {
     if (p.stage === 'egg') return 'Keep me warm! 🥚';
-    if (p.away) return 'Visiting Grandma 💌';
+    if (p.away) return p.away.th ? 'Weekend sleepover 🎒' : 'Visiting Grandma 💌';
     const m = mood(p), f = feeling(p);
     if (f === 'grumpy') return 'Hmph! 😠';
     if (f === 'lonely') return 'I miss my friends 🥺';
@@ -1600,6 +1637,10 @@
     const cell = (k) => `<button class="egg-pick seasonal" data-owner="${k}"><canvas width="32" height="32" data-egg="${k}"></canvas><span>${esc(SP()[k].name)}</span><em>${SP()[k].group === 'secret' ? '🤫 Secret' : '🔑'}</em></button>`;
     return `<h3>🔑 Owner eggs · any time</h3><div class="egg-grid">${keys.map(cell).join('')}</div>`;
   }
+  function classEggs() {
+    if (!isClassroom()) return '';
+    return `<h3>🍎 Classroom pets</h3><p class="small">Only for classrooms!</p><div class="egg-grid">${CLASS_EGGS().map((k) => `<button class="egg-pick seasonal" data-sp="${k}"><canvas width="32" height="32" data-egg="${k}"></canvas><span>${esc(SP()[k].name)}</span><em>🍎</em></button>`).join('')}</div>`;
+  }
   function openEggPicker(first) {
     const cats = atlas.categories || { all: 'Pets' };
     if (!state.seenSeasons) state.seenSeasons = {};
@@ -1624,7 +1665,7 @@
     const adding = state.pets.length > 0;
     openSheet(first ? 'Choose your egg' : adding ? 'A new room, a new egg' : 'Choose a new egg', `
       <p class="small">${adding ? 'Your new pet gets its own room in the house. ' : ''}Each egg hatches into a different pet. Its color is a surprise!</p>
-      ${gifts ? `<h3>🎁 Egg gifts for you</h3><div class="egg-grid">${gifts}</div>` : ''}${ownerEggs()}${seasonal}
+      ${gifts ? `<h3>🎁 Egg gifts for you</h3><div class="egg-grid">${gifts}</div>` : ''}${ownerEggs()}${classEggs()}${seasonal}
       <button class="btn" data-sp="mystery">🎲 Mystery egg: let it be a surprise!</button>
       <button class="btn" id="addMade">🎨 Add a pet you made</button>${groups}`, (b) => {
       b.querySelector('#addMade').onclick = openMadeImport;
@@ -1658,7 +1699,7 @@
     }, first);
   }
 
-  const canAddRoom = () => state.pets.length < maxRooms();
+  const canAddRoom = () => state.pets.filter((q) => !q.guest).length < maxRooms();
   function needsCare(p) {
     if (p.stage === 'egg') return !!p.ready;
     if (p.away) return false;
@@ -1721,7 +1762,14 @@
             x.fillStyle = T.rug; x.fillRect(cx + 10, cy + RH - 4, RW - 20, 2);
             const anim = p.stage === 'egg' ? 'egg_idle' : p.asleep ? `${p.stage}_sleep` : `${p.stage}_${mood(p)}`;
             if (p.away) drawPostcard(x, cx + 18, cy + RH - 16);
-            else drawFrame(x, petFile(p), anim, i * 300, now, cx + 8, cy + RH - FH - 1, false);
+            else if (onHomework(p)) {      // at a little desk, pencil going
+              drawFrame(x, petFile(p), `${p.stage}_idle`, i * 300, now, cx + 8, cy + RH - FH - 8, false);
+              const O = '#42263a', dx = cx + 6, dy = cy + RH - 13;
+              x.fillStyle = O; x.fillRect(dx, dy, 36, 3); x.fillRect(dx + 2, dy + 3, 2, 8); x.fillRect(dx + 32, dy + 3, 2, 8);
+              x.fillStyle = '#c48a5a'; x.fillRect(dx + 1, dy + 1, 34, 1);
+              x.fillStyle = '#ffffff'; x.fillRect(dx + 12, dy - 2, 9, 2);
+              x.fillStyle = '#ffd24a'; x.fillRect(dx + 16 + Math.round(Math.sin(now / 120 + i) * 2), dy - 4, 1, 3);
+            } else drawFrame(x, petFile(p), anim, i * 300, now, cx + 8, cy + RH - FH - 1, false);
             if (p.asleep) { x.fillStyle = 'rgba(25,20,70,.4)'; x.fillRect(cx, cy, RW, RH); }
             if (needsCare(p)) { x.fillStyle = '#ff5a5a'; x.fillRect(cx + RW - 6, cy + 2, 4, 4); }
             if (i === state.active) { x.strokeStyle = '#ffd24a'; x.lineWidth = 1; x.strokeRect(cx + 0.5, cy + 0.5, RW - 1, RH - 1); }
@@ -1815,7 +1863,7 @@
     const f = feeling(p), F = feelOf(p), per = persona(p), fix = feelFix(p, f);
     const bar = (lbl, v) => `<div class="stat"><label>${lbl}</label><div class="bar"><span style="width:${Math.max(3, v)}%;background:${v < 30 ? 'var(--bad)' : v < 55 ? 'var(--warn)' : 'var(--good)'}"></span></div></div>`;
     const traits = [per.cranky ? `gets grumpy fast when ${NEED_WORDS[per.cranky]}` : '', per.lone > 1 ? 'gets lonely faster' : per.lone < 1 ? 'hardly ever gets lonely' : '',
-      per.calm < 1 ? "doesn't get grumpy easily" : '', per.wake ? 'hates being woken up' : ''].filter(Boolean);
+      per.calm < 1 ? "doesn't get grumpy easily" : '', per.wake ? 'hates being woken up' : '', per.social ? 'visits with friends cheer them up most' : '', per.neverFull ? 'never too full for a snack, but a food they dislike makes them really grumpy' : ''].filter(Boolean);
     openSheet(`How ${p.name} feels`, `<p class="feel-big">${FEELINGS[f].e}<strong>${FEELINGS[f].n}</strong></p>
       ${fix ? `<p class="center">${esc(fix)}</p>` : ''}
       <div class="stats">${bar('😊 Cheer', F.cheer)}${bar('💞 Friends', F.friends)}</div>
@@ -1838,12 +1886,16 @@
     }).join('');
     const left = workLeft(), vids = !isMember() && adProvider() && state.adsOk === true;
     const pays = isMember() ? `Earns ${ADS.reward} coins` : vids ? `Earns ${ADS.noAdReward} coins, or ${ADS.reward} after a short video` : `Earns ${ADS.noAdReward} coins`;
-    const work = `<div class="row work"><span class="fe">💻</span><div class="grow"><div><strong>Work on the computer</strong></div>
+    const hw = classroomOn();
+    const work = hw ? `<div class="row work"><span class="fe">📚</span><div class="grow"><div><strong>Homework</strong></div>
+      <div class="sub">${onHomework(p) ? `Studying now: ${Math.ceil((p.homework - Date.now()) / MIN)} min left` : `Up to 30 minutes of study · ${left ? `earns ${isMember() ? ADS.reward : ADS.noAdReward} coins · ${left} of ${ADS.perDay} left today` : 'no more coins today, but practice is good!'}`}</div></div>
+      <button class="btn primary" data-work ${p.asleep || onHomework(p) ? 'disabled' : ''}>Start</button></div>`
+      : `<div class="row work"><span class="fe">💻</span><div class="grow"><div><strong>Work on the computer</strong></div>
       <div class="sub">${pays} · ${left} of ${ADS.perDay} jobs left today</div></div>
       <button class="btn primary" data-work ${left && !p.asleep ? '' : 'disabled'}>Work</button></div>`;
     openSheet('Tricks', `${banner}<h3>✨ Show off</h3><p class="small">Things ${esc(p.name)} already knows how to do. Pick one!</p>${skills}
-      <h3>⭐ Learn tricks</h3><p class="small">Practice a trick 3 times to learn it. Practicing uses a little energy.</p>${rows}<h3>💻 Earn coins</h3>${work}`, (b) => {
-      b.querySelector('[data-work]').onclick = doWork;
+      <h3>⭐ Learn tricks</h3><p class="small">Practice a trick 3 times to learn it. Practicing uses a little energy.</p>${rows}<h3>${hw ? '📚 Homework' : '💻 Earn coins'}</h3>${work}`, (b) => {
+      b.querySelector('[data-work]').onclick = hw ? doHomework : doWork;
       b.querySelectorAll('[data-trick]').forEach((el) => { el.onclick = () => doTrick(el.dataset.trick); });
       b.querySelectorAll('[data-skill]').forEach((el) => { el.onclick = () => doSkill(el.dataset.skill); });
     });
@@ -1854,8 +1906,10 @@
     return Object.keys(state.book).some((x) => x.startsWith(`${k}:`)) || state.pets.some((q) => q.species === k)
       || (state.meadow || []).some((q) => q.species === k);
   }
-  const SPECIAL_GROUPS = ['seasonal', 'secret', 'visiting'];
-  const inBook = (k) => !SPECIAL_GROUPS.includes(SP()[k].group) || hadSpecies(k);
+  const SPECIAL_GROUPS = ['seasonal', 'secret', 'visiting', 'classroom'];
+  // Classroom pets hatch only with the Classroom membership. The Bookworm (a September pet) is a classroom pet all year.
+  const CLASS_EGGS = () => [...Object.keys(SP()).filter((k) => SP()[k].group === 'classroom'), 'bookworm'].filter((k) => SP()[k]);
+  const inBook = (k) => !SPECIAL_GROUPS.includes(SP()[k].group) || hadSpecies(k) || (SP()[k].group === 'classroom' && isClassroom());
   function openBook() {
     const html = Object.entries(SP()).filter(([k]) => inBook(k)).map(([k, sp]) => {
       const cells = Object.entries(sp.coats).map(([ck, c]) => {
@@ -1973,9 +2027,184 @@
   }
   $('openSettings').onclick = () => (classroomOn() && state.classroom.pin ? gate(openSettings) : openSettings());
   $('coins').onclick = openShop;
-  $('openClass').onclick = () => openClass(teacherOpen());
   $('helper').onclick = () => { if (classroomOn()) openClass(teacherOpen()); };
   $('openHouse').onclick = () => { if (state.pets.length) openHouse(); else openEggPicker(true); };
+
+  // ---------- bottom bar: Playroom, House, and Teacher / Parent tools (or the Store on a free account) ----------
+  function toolsKind() { return isClassroom() ? 'teacher' : isMember() ? 'parent' : 'store'; }
+  function syncTabbar() {
+    const k = toolsKind();
+    $('toolsIcon').textContent = { teacher: '🧑‍🏫', parent: '👪', store: '🛍️' }[k];
+    $('toolsLabel').textContent = { teacher: 'Teacher', parent: 'Parents', store: 'Store' }[k];
+    $('tabPlay').classList.toggle('on', !$('playroom').hidden);
+  }
+  // teacher-only things ask for the teacher PIN (or the grown-up question) once every 10 minutes
+  const asTeacher = (fn) => () => (teacherOpen() ? fn() : gate(() => { teacherOk = performance.now() + 10 * MIN; fn(); }));
+  function toolRow(id, e, t, sub) { return `<button class="btn" data-tool="${id}"><span>${e}</span><div>${t}${sub ? `<small>${sub}</small>` : ''}</div></button>`; }
+  function openTools() {
+    const k = toolsKind();
+    if (k === 'store') return gate(openMemberships);
+    const p = state.pet, tools = {};
+    let html = '';
+    if (k === 'teacher') {
+      if (!classroomOn()) {
+        html = `<p class="small">Classroom mode is off. Turn it on to get the star chart, class jobs, homework, quiet time and more.</p>${toolRow('settings', '⚙️', 'Turn on classroom mode', 'In Settings')}`;
+        tools.settings = openSettings;
+      } else {
+        const C = cls(), q = quietLeft();
+        html = [toolRow('class', '🍎', 'Our class', `Star chart ⭐ ${C.stars}/${C.goal} and today's class jobs`), toolRow('view', '📺', 'Class view', 'Every pet at once, for the big screen'),
+          toolRow('hw', '📚', 'Homework time for every pet', '30 minutes at their desks'), toolRow('quiet', '🤫', q ? 'End quiet time' : 'Quiet time', q ? `${Math.ceil(q / MIN)} min left` : 'Every pet naps for 10 minutes'),
+          toolRow('stars', '⭐', 'Give class stars'), toolRow('home', '🎒', 'Send a pet home for the weekend'), toolRow('treat', '🍪', 'Give the class a treat', '+10 coins, happier pets'),
+          toolRow('print', '🖨️', "Print every pet's certificate"), toolRow('break', C.paused ? '▶️' : '🏖️', C.paused ? 'End the school break' : 'Pause for a school break', "Pets don't get hungry or grow while paused"),
+          toolRow('settings', '⚙️', 'Classroom settings', 'PIN, names, school hours, party goal')].join('');
+        Object.assign(tools, { class: () => openClass(teacherOpen()), view: () => { closeSheet(); openClassView(); }, hw: asTeacher(homeworkForAll),
+          quiet: asTeacher(() => (quietLeft() ? (endQuiet(true), closeSheet()) : startQuiet(10))), stars: asTeacher(() => openClass(true)), home: asTeacher(openTakeHome),
+          treat: asTeacher(() => { classTreat(); closeSheet(); }), print: asTeacher(printCertificates),
+          break: asTeacher(() => { tick(); C.paused = !C.paused; for (const x of state.pets) x.last = Date.now(); save(); syncUI(); closeSheet(); toast(C.paused ? '🏖️ Enjoy the break! The pets are paused.' : '▶️ Welcome back! The pets are awake again.', 3000); }),
+          settings: openSettings });
+      }
+    } else {
+      const fam = familyOn() && isPlan('family') && ((state.plans.family && state.plans.family.code) || storeFamily());
+      html = [toolRow('members', '👑', 'Memberships, packs and codes'), fam ? toolRow('family', '👨‍👩‍👧‍👦', 'Family devices', 'Which phones and tablets share the membership') : '',
+        p && p.stage !== 'egg' && !p.guest ? toolRow('grandma', '🧳', `Grandma's House for ${esc(p.name)}`, 'Going on a trip? Time stands still there') : '',
+        toolRow('shop', '🛍️', 'Furniture shop', `🪙 ${state.coins || 0} coins`), toolRow('settings', '⚙️', 'Settings', 'Reminders, sound, backup')].join('');
+      Object.assign(tools, { members: () => gate(openMemberships), family: () => gate(openFamily), grandma: openProfile, shop: openShop, settings: openSettings });
+    }
+    openSheet(k === 'teacher' ? '🧑‍🏫 Teacher tools' : '👪 Parent tools', `<div class="tool-list">${html}</div>`, (b) => {
+      b.querySelectorAll('[data-tool]').forEach((el) => { el.onclick = () => tools[el.dataset.tool](); });
+    });
+  }
+  $('tabTools').onclick = openTools;
+  $('tabPlay').onclick = () => ($('playroom').hidden ? openPlayroom() : closePlayroom());
+
+  // ---------- the playroom: every pet in the house can wander in, show off, hang out and wander off ----------
+  const PW = 128, PR_Y = SH - FH - 2, PR_SPEED = 0.02;   // px per ms
+  const NO_FX_HERE = new Set(['desk', 'chalk', 'chalkmath', 'flighttrail', 'sunbeam', 'toys']);
+  let pr = null;   // { c, x, bg, actors, next, loop, met }
+  function prBackground() {
+    const bg = document.createElement('canvas'); bg.width = PW; bg.height = SH;
+    const r = bg.getContext('2d'), R = (c, x, y, w, h) => { r.fillStyle = c; r.fillRect(x, y, w, h); };
+    const T = { wall: '#fde9c9', stripe: '#f8dcb0', floor: '#cf9f74', line: '#b98a60', rug: '#8fc6e8', edge: '#6aa8d6' };
+    R(T.wall, 0, 0, PW, 44);
+    for (let y = 4; y < 40; y += 8) for (let x = (y % 16 ? 3 : 7); x < PW; x += 8) R(T.stripe, x, y, 2, 2);
+    R('#e9b98a', 0, 40, PW, 4);
+    R(T.floor, 0, 44, PW, SH - 44); R(T.line, 0, 50, PW, 1); R(T.line, 0, 57, PW, 1);
+    for (const [x, y] of [[14, 44], [40, 51], [70, 44], [22, 58], [60, 58], [86, 51], [104, 44], [118, 58]]) R(T.line, x, y, 1, 6);
+    for (let y = 53; y < 63; y++) for (let x = 20; x < 108; x++) {   // round play rug with stripes
+      const d = ((x + 0.5 - 64) / 42) ** 2 + ((y + 0.5 - 58) / 5) ** 2;
+      if (d <= 1) R(d > 0.72 ? T.edge : (Math.floor(x / 6) % 2 ? T.rug : '#b8dcf2'), x, y, 1, 1);
+    }
+    // bunting across the top
+    for (let x = 2; x < PW; x += 9) { const c = ['#e8455e', '#ffd24a', '#5a9cf0', '#7dbb5a'][(x / 9 | 0) % 4]; R('#9a7a6a', x, 3, 9, 1); R(c, x + 1, 4, 6, 2); R(c, x + 2, 6, 4, 1); R(c, x + 3, 7, 2, 1); }
+    // a window, a toy box on the left and a castle on the right
+    R('#8a6152', 44, 12, 26, 18); R('#9fd6ff', 46, 14, 22, 14); R('#8a6152', 56, 14, 2, 14); R('#8a6152', 46, 20, 22, 1); R('#ffffff', 49, 16, 6, 2);
+    drawFurniture(r, 'toybox', 'L', HABITATS.cozy);
+    r.save(); r.translate(PW - SW, 0); drawFurniture(r, 'castle', 'R', T); r.restore();
+    // blocks and a ball on the floor
+    for (const [x, c] of [[36, '#e8455e'], [41, '#5a9cf0'], [38, '#ffd24a']]) { R('#42263a', x - 1, x === 38 ? 48 : 52, 6, 6); R(c, x, x === 38 ? 49 : 53, 4, 4); }
+    return bg;
+  }
+  function openPlayroom() {
+    closeSheet();
+    $('playroom').hidden = false; syncTabbar();
+    const c = $('prScene');
+    pr = { c, x: c.getContext('2d'), bg: prBackground(), actors: [], next: 0, loop: 0, met: {} };
+    pr.x.imageSmoothingEnabled = false;
+    prSay(prPets().length ? '' : 'No one is up for playing right now. Sleeping pets and eggs stay in their rooms.');
+    if (prPets().length) { prSpawn(performance.now()); if (prPets().length > 1) setTimeout(() => pr && prSpawn(performance.now()), 1800); }
+    const loop = (now) => { if (!pr) return; prStep(now); prDraw(now); pr.loop = requestAnimationFrame(loop); };
+    pr.loop = requestAnimationFrame(loop);
+  }
+  function closePlayroom() {
+    if (pr) cancelAnimationFrame(pr.loop);
+    pr = null; $('playroom').hidden = true; syncTabbar(); save();
+  }
+  $('prClose').onclick = closePlayroom;
+  function prPets() { return state.pets.filter((q) => q.stage !== 'egg' && !q.away && !q.asleep && !hatching.has(q.id)); }
+  let prLogAt = 0;
+  function prSay(t) { if (t) { $('prLog').textContent = t; prLogAt = performance.now(); } else if (!$('prLog').textContent.trim() || $('prLog').textContent === '…') $('prLog').textContent = 'The playroom is open!'; }
+  function prSpawn(now) {
+    const here = new Set(pr.actors.map((a) => a.p)), free = prPets().filter((q) => !here.has(q));
+    if (!free.length) return;
+    const p = pick(free), fromLeft = Math.random() < 0.5;
+    pr.actors.push({ p, x: fromLeft ? -FW : PW, tx: 8 + Math.random() * (PW - FW - 16), mode: 'walk', t0: now, until: 0, left: 2 + Math.floor(Math.random() * 3) });
+    prSay(`${p.name} wanders into the playroom`);
+  }
+  function prDecide(a, now) {
+    const p = a.p, others = pr.actors.filter((b) => b !== a && b.mode === 'idle' && Math.abs(b.x - a.x) < 60);
+    if (a.left-- <= 0) { a.mode = 'walk'; a.exit = true; a.tx = a.x < PW / 2 - FW / 2 ? -FW - 4 : PW + 4; prSay(`${p.name} heads back to their room`); return; }
+    const r = Math.random();
+    if (others.length && r < 0.4) {     // hang out with someone nearby
+      const b = pick(others), side = a.x < b.x ? -1 : 1;
+      a.mode = b.mode = 'hang'; a.mate = b; b.mate = a; a.t0 = b.t0 = now; a.until = b.until = now + 5000;
+      a.tx = Math.max(0, Math.min(PW - FW, b.x + side * 20)); a.flip = side > 0; b.flip = side < 0; a.x = a.tx;
+      const key = [a.p.id, b.p.id].sort().join();
+      if (!pr.met[key]) { pr.met[key] = 1; befriend(a.p, 8); befriend(b.p, 8); cheerUp(a.p, 3); cheerUp(b.p, 3); }
+      prSay(pick([`${a.p.name} and ${b.p.name} are hanging out 💞`, `${a.p.name} says hi to ${b.p.name}!`, `${a.p.name} and ${b.p.name} are playing together`]));
+    } else if (r < 0.8 && petSkills(p).length) {    // show off a skill
+      const k = pick(petSkills(p)), act = ACTS[k];
+      a.mode = 'skill'; a.act = act; a.t0 = now; a.until = now + act.ms;
+      prSay(act.t(p.name));
+    } else if (r < 0.9) { a.mode = 'walk'; a.tx = 4 + Math.random() * (PW - FW - 8); }
+    else { a.mode = 'idle'; a.t0 = now; a.until = now + 2500 + Math.random() * 3000; }
+  }
+  function prStep(now) {
+    const dt = Math.min(50, now - (pr.last || now)); pr.last = now;
+    if (now > pr.next) { pr.next = now + 4000 + Math.random() * 5000; if (pr.actors.length < Math.min(4, prPets().length)) prSpawn(now); }
+    for (const a of pr.actors.slice()) {
+      if (!prPets().includes(a.p)) { pr.actors.splice(pr.actors.indexOf(a), 1); continue; }   // fell asleep, went to Grandma's…
+      if (a.mode === 'walk') {
+        const d = a.tx - a.x;
+        a.flip = d < 0;
+        if (Math.abs(d) <= PR_SPEED * dt) {
+          a.x = a.tx;
+          if (a.exit) { pr.actors.splice(pr.actors.indexOf(a), 1); continue; }
+          a.mode = 'idle'; a.t0 = now; a.until = now + 1200 + Math.random() * 2000;
+        } else a.x += Math.sign(d) * PR_SPEED * dt;
+      } else if (now > a.until) {
+        if (a.mode === 'hang' && a.mate && a.mate.mate === a) { a.mate.mate = null; a.mate.mode = 'idle'; a.mate.until = now + 800; }
+        a.mate = null; a.act = null;
+        prDecide(a, now);
+      }
+    }
+    if (now - prLogAt > 6000) { prSay(prPets().length ? `${pr.actors.map((a) => a.p.name).join(', ') || 'Nobody'} ${pr.actors.length === 1 ? 'is' : 'are'} in the playroom` : 'Everyone is resting.'); prLogAt = now; }
+  }
+  function prDraw(now) {
+    const x = pr.x;
+    x.drawImage(pr.bg, 0, 0);
+    for (const a of pr.actors.slice().sort((m, n) => m.x - n.x)) {
+      const p = a.p, file = petFile(p), st = p.stage;
+      let anim = `${st}_idle`, px = a.x, py = PR_Y, flip = !!a.flip, t = 0;
+      if (a.mode === 'walk') anim = `${st}_walk`;
+      else if (a.mode === 'hang') anim = `${st}_happy`;
+      else if (a.mode === 'idle') anim = `${st}_${mood(p) === 'sad' ? 'sad' : 'idle'}`;
+      else if (a.mode === 'skill' && a.act) {
+        anim = `${st}_${a.act.anim}`; t = Math.min(1, (now - a.t0) / a.act.ms);
+        const pt = a.act.path ? a.act.path(t) : a.act.at ? { x: 32, y: 0 } : null;
+        if (pt) { px = a.x + (pt.x - 32); py = PR_Y + (pt.y || 0); if (pt.flip != null) flip = pt.flip; if (pt.hide) continue; }
+        px = Math.max(-8, Math.min(PW - FW + 8, px));
+      }
+      drawFrame(x, file, anim, a.t0, now, Math.round(px), Math.round(py), flip);
+      if (a.mode === 'skill' && a.act && a.act.fx && !NO_FX_HERE.has(a.act.fx)) { try { drawFx(x, a.act.fx, t, Math.round(px), Math.round(py), now); } catch {} }
+      if (a.mode === 'hang' && a.mate && a.x < a.mate.x) {
+        const hx = Math.round((a.x + a.mate.x) / 2 + FW / 2), k = Math.floor((now - a.t0) / 600) % 3;
+        drawHeartOn(x, hx - 2, PR_Y + 6 - k * 3);
+      }
+    }
+  }
+  function drawHeartOn(c, hx, hy) {
+    c.fillStyle = '#f0566e';
+    c.fillRect(hx, hy, 2, 1); c.fillRect(hx + 3, hy, 2, 1); c.fillRect(hx - 1, hy + 1, 7, 1); c.fillRect(hx, hy + 2, 5, 1); c.fillRect(hx + 1, hy + 3, 3, 1); c.fillRect(hx + 2, hy + 4, 1, 1);
+  }
+  $('prScene').addEventListener('click', (e) => {
+    if (!pr) return;
+    const r = pr.c.getBoundingClientRect(), px = (e.clientX - r.left) * (PW / r.width), py = (e.clientY - r.top) * (SH / r.height);
+    const hit = pr.actors.find((a) => px >= a.x + 4 && px <= a.x + FW - 4 && py >= PR_Y);
+    if (!hit) return;
+    const i = state.pets.indexOf(hit.p);
+    closePlayroom();
+    if (i >= 0) switchTo(i);
+  });
 
   // ---------- UI sync ----------
   let msgUntil = 0, msgText = '';
@@ -2004,7 +2233,8 @@
     let stage = !p ? 'Pick an egg to begin' : egg ? 'Egg' : `${STAGE_LABEL[p.stage]} ${spName}`;
     if (p && p.stage === 'adult' && p.adultCoat) stage = `${SP()[p.species].coats[p.adultCoat].name} ${spName}`;
     if (p && p.asleep) stage += ' · sleeping';
-    if (p && p.away) stage += " · at Grandma's";
+    if (p && p.away) stage += ` · ${awayAt(p)}`;
+    if (p && p.guest) stage += ' · 🎒 guest';
     $('petStage').textContent = stage;
     $('eggPanel').hidden = !p || !egg;
     $('petPanel').hidden = egg;
@@ -2014,11 +2244,11 @@
     document.querySelectorAll('[data-vmode]').forEach((b) => b.classList.toggle('on', !!visit && visit.mode === b.dataset.vmode));
     bumpCoins();
     classLineAt = 0;
-    $('openClass').hidden = !classroomOn();
+    syncTabbar();
     renderChips();
     if (!p) return;
     $('sleepBtn').innerHTML = p.asleep ? '<span>☀️</span>Wake' : '<span>🌙</span>Sleep';
-    document.querySelectorAll('.actions button').forEach((b) => b.classList.toggle('dim', (p.asleep && !['sleep', 'book'].includes(b.dataset.act)) || (p.away && b.dataset.act !== 'book')));
+    document.querySelectorAll('.actions button').forEach((b) => b.classList.toggle('dim', !!((p.asleep && !['sleep', 'book'].includes(b.dataset.act)) || (p.away && b.dataset.act !== 'book'))))   // !!: toggle(x, undefined) flips instead of setting);
     const hint = $('installHint');
     let framed = false; try { framed = window.self !== window.top; } catch { framed = true; }
     hint.hidden = isStandalone() || state.hintDismissed || framed;
@@ -2077,6 +2307,7 @@
     else if (action && action.msg) t = action.msg;
     else if (now < msgUntil) t = msgText;
     else if (!p) t = 'Pick an egg to begin!';
+    else if (p.away && p.away.th) t = `🎒 ${p.name} is ${awayAt(p)} for the weekend.`;
     else if (p.away) t = `${p.name} is at Grandma's House. Back in ${fmtLeft(Math.max(0, p.away.left) / state.speed)}.`;
     else if (p.stage === 'egg') t = '…';
     else {
@@ -2087,6 +2318,57 @@
     if (el.textContent !== t) el.textContent = t;
   }
 
+
+  // ---------- homework (classroom mode) ----------
+  // In a classroom, the computer job becomes homework: the pet studies for up to 30 minutes, or until it's asked to do
+  // something else. With a school desk it works at the desk, with a chalkboard it sometimes solves a problem on the board,
+  // and with the class library it opens a book for reading time. The teacher can start homework for every pet at once.
+  const HW_MS = 30 * MIN;
+  const onHomework = (p) => !!(p && p.homework && Date.now() < p.homework && !p.asleep && !p.away && p.stage !== 'egg');
+  const hasFurn = (p, key) => { const f = placed(p); return f.L === key || f.R === key; };
+  function startHomework(p) { if (p && p.stage !== 'egg' && !p.away) { p.asleep = false; p.homework = Date.now() + HW_MS; } }
+  function endHomeworkByTouch() { const p = state.pet; if (p && p.homework) { p.homework = 0; save(); } }
+  function homeworkAct(p) {
+    const n = p.name, r = Math.random(), desk = hasFurn(p, 'desk');
+    if (hasFurn(p, 'chalkboard') && r < 0.25) return { t: `${n} solves a problem on the chalkboard`, anim: 'playful', ms: 5500, at: { x: 50, y: 0 }, fx: 'chalkmath' };
+    if (hasFurn(p, 'bookshelf') && r < 0.5) return { t: `📖 Reading time! ${n} opens a book`, anim: 'idle', ms: 7000, at: { x: desk ? 40 : 30, y: 0 }, front: 'openbook' };
+    if (desk) return { t: `${n} is doing homework at the desk ✏️`, anim: 'idle', ms: 8000, at: { x: 2, y: -14 }, front: 'desk' };
+    return { t: `${n} is doing homework ✏️`, anim: 'idle', ms: 8000, at: { x: 30, y: 0 }, front: 'worksheet' };
+  }
+  function homeworkTick() {
+    const p = state.pet;
+    if (!p || !p.homework) return;
+    if (!onHomework(p)) {
+      if (Date.now() >= p.homework) { p.homework = 0; cheerUp(p, 5); say(`📚 ${p.name} finished their homework! Great work!`, 3500); save(); }
+      return;
+    }
+    if (action || visit || touchBusy() || !sheetWrap.hidden || document.hidden) return;
+    const a = homeworkAct(p), left = Math.max(1, Math.ceil((p.homework - Date.now()) / MIN));
+    play(`${p.stage}_${a.anim}`, a.ms, { msg: `${a.t} · ${left} min left`, at: a.at, fx: a.fx, front: a.front, hw: true, sfx: null });
+  }
+  function doHomework() {
+    const p = state.pet, n = p.name;
+    closeSheet();
+    if (p.asleep) return say(`Shh… ${n} is sleeping.`);
+    const no = trickRefusal(p);
+    if (no) return refuse(p, no.replace('tricks', 'homework'));
+    if (p.stats.energy < 8) return say(`${n} is too tired for homework. Try a nap.`);
+    action = null;
+    if (workLeft()) {
+      state.workDay.n++;
+      const c = earn(isMember() ? ADS.reward : ADS.noAdReward, true);
+      toast(`📚 Homework time! +${c} coins`, 3000);
+    } else toast(`📚 Extra practice! (No more coins from homework today.)`, 3000);
+    bump({ energy: -6, fun: 4 });
+    startHomework(p);
+    save(); syncUI();
+  }
+  function homeworkForAll() {
+    let n = 0;
+    for (const q of state.pets) if (q.stage !== 'egg' && !q.away) { startHomework(q); n++; }
+    action = null; save(); syncUI(); closeSheet();
+    toast(`📚 Homework time! ${n} pet${n === 1 ? ' is' : 's are'} studying for 30 minutes.`, 3500);
+  }
 
   // ---------- boredom: pets entertain themselves when left alone ----------
   let lastTouch = performance.now(), nextBored = 9000;
@@ -2130,13 +2412,13 @@
     if (!p || p.stage === 'egg' || p.away) return;
     if (p.asleep) { if (opts.playdate) p.asleep = false; else return say(`Shh… ${p.name} is sleeping.`); }
     if (p.stats.energy < 6 && !opts.playdate) return say(`${p.name} is too tired for a visit. Try a nap first.`);
-    action = null; resetTouch();
+    action = null; resetTouch(); p.homework = 0;
     const now = performance.now();
     visit = { friend, mate: opts.mate || null, playdate: !!opts.playdate, go: opts.go || 0, mode: opts.mode || 'hang', start: now, modeStart: now, lastBump: now, onEnd: opts.onEnd,
       game: opts.game && opts.go && GAMES[opts.game] ? newGame(opts.game, opts.go) : null, fx: [] };
     if (opts.room) liveStart(opts.room);
     bump({ fun: 10 + (persona(p).visit || 0) });
-    befriend(p, 35 + (persona(p).visit || 0)); cheerUp(p, 5);
+    befriend(p, persona(p).social ? 60 : 35 + (persona(p).visit || 0)); cheerUp(p, persona(p).social ? 15 : 5);
     if (visit.mate) { visit.mate.stats.fun = clamp(visit.mate.stats.fun + 10); befriend(visit.mate, 35); }
     save(); syncUI();
   }
@@ -2186,7 +2468,7 @@
     if (now - visit.lastBump > 5000) {
       visit.lastBump = now;
       const b = VISIT_MODES[visit.mode].bump;
-      for (const pet of [p, visit.mate].filter(Boolean)) { for (const k in b) pet.stats[k] = clamp(pet.stats[k] + b[k]); befriend(pet, 4); }
+      for (const pet of [p, visit.mate].filter(Boolean)) { for (const k in b) pet.stats[k] = clamp(pet.stats[k] + b[k]); befriend(pet, persona(pet).social && !visit.mate ? 7 : 4); }
       if (p.stats.energy < 5) say(`${p.name} is getting sleepy. Time to say goodbye?`, 3500);
     }
   }
@@ -2850,6 +3132,8 @@
       <p class="small">Every pet naps, and the pets can't be woken until the timer ends.</p>
       <button class="btn" id="clsPause">${C.paused ? '▶️ End the school break' : '🏖️ Pause for a school break'}</button>
       <p class="small">${C.paused ? 'The pets are paused: they stay just as they are until you end the break.' : "For holidays and long breaks: the pets won't get hungry or grow until you come back."}</p>
+      <button class="btn" id="clsHome">🎒 Send a pet home for the weekend</button>
+      <button class="btn" id="clsHw">📚 Homework time for every pet (30 min)</button>
       <button class="btn" id="clsTreat2">🍪 Give the class a treat (+10 coins, happier pets)</button>
       <button class="btn" id="clsPrint">🖨️ Print every pet's certificate</button>`
       : '<button class="btn" id="clsTeacher">🔒 Teacher tools</button>';
@@ -2867,6 +3151,8 @@
       const qe = b.querySelector('#quietEnd'); if (qe) qe.onclick = () => { endQuiet(true); openClass(true); };
       const ps = b.querySelector('#clsPause');
       if (ps) ps.onclick = () => { tick(); C.paused = !C.paused; for (const x of state.pets) x.last = Date.now(); save(); syncUI(); toast(C.paused ? '🏖️ Enjoy the break! The pets are paused.' : '▶️ Welcome back! The pets are awake again.', 3000); openClass(true); };
+      const thb = b.querySelector('#clsHome'); if (thb) thb.onclick = openTakeHome;
+      const hwb = b.querySelector('#clsHw'); if (hwb) hwb.onclick = homeworkForAll;
       const tr = b.querySelector('#clsTreat2'); if (tr) tr.onclick = () => { classTreat(); openClass(true); };
       const pr = b.querySelector('#clsPrint'); if (pr) pr.onclick = printCertificates;
     });
@@ -2911,7 +3197,7 @@
       const q = pets[+el.dataset.i]; if (!q) return;
       const m = q.stage === 'egg' ? 'idle' : mood(q);
       thumb(el.querySelector('canvas'), petFile(q), q.stage === 'egg' ? 'egg_idle' : `${q.stage}_${m === 'sleep' ? 'sleep' : m}`);
-      el.querySelector('small').textContent = q.stage === 'egg' ? 'Egg' : q.away ? "At Grandma's" : q.asleep ? '💤 Sleeping' : (m === 'dirty' ? '🛁 Needs a bath!' : m === 'hungry' && feeling(q) !== 'starving' ? '🍓 Hungry!' : `${FEELINGS[feeling(q)].e} ${FEELINGS[feeling(q)].n}`);
+      el.querySelector('small').textContent = q.stage === 'egg' ? 'Egg' : q.away ? (q.away.th ? `🎒 ${awayAt(q).replace(/^at/, 'At')}` : "At Grandma's") : q.asleep ? '💤 Sleeping' : onHomework(q) ? '📚 Doing homework' : (m === 'dirty' ? '🛁 Needs a bath!' : m === 'hungry' && feeling(q) !== 'starving' ? '🍓 Hungry!' : `${FEELINGS[feeling(q)].e} ${FEELINGS[feeling(q)].n}`);
       el.classList.toggle('need', q.stage !== 'egg' && NEEDS.some(([k]) => q.stats[k] < 25));
       el.querySelectorAll('[data-k]').forEach((bar) => {
         const v = Math.round(q.stats[bar.dataset.k]);
@@ -3022,7 +3308,7 @@
         else if (p && p.stage !== 'egg' && !p.asleep && !p.away) say(`${p.name} is too tired to chase it.`);
       }
     }
-    if (p && p.stage !== 'egg' && !p.asleep && !p.away && !(action && !action.bored)) {
+    if (p && p.stage !== 'egg' && !p.asleep && !p.away && !(action && !action.bored && !action.hw)) {
       const d = petPos.tx - petPos.x;
       if (Math.abs(d) > 0.5) {
         if (!petPos.moving) { petPos.moving = true; petPos.moveT0 = now; if (action) action = null; }
@@ -3106,16 +3392,16 @@
     });
     save();
   }
-  const RUB_LIMIT = { cuddly: 99, silly: 12, shy: 3 };
+  const RUB_LIMIT = { social: 10, silly: 12, shy: 3 };
   function startHold(kind) {
     const p = state.pet;
     if (!canTouchPlay()) return;
-    stopWalking(); if (action && action.bored) action = null;
+    stopWalking(); if (action && (action.bored || action.hw)) action = null; endHomeworkByTouch();
     if (ptr) ptr.kind = kind;
     tried(kind);
     hold = { kind, start: performance.now(), rubs: 0, sleepy: false };
     if (kind === 'cuddle') say(persona(p).pet ? `${p.name} snuggles right in 🤗` : `Aww, a cuddle for ${p.name}`, 1800);
-    else say(p.personality === 'cuddly' ? `${p.name} loves belly rubs! 🥰` : p.personality === 'silly' ? `${p.name} giggles and wiggles! 🤪` : 'Hee hee, that tickles!', 1800);
+    else say(p.personality === 'social' ? `${p.name} loves the attention! 🥰` : p.personality === 'silly' ? `${p.name} giggles and wiggles! 🤪` : 'Hee hee, that tickles!', 1800);
   }
   function rubOnce() {
     const p = state.pet;
@@ -3131,13 +3417,13 @@
     const p = state.pet, h = hold; hold = null;
     if (!h || !p) return;
     const secs = (performance.now() - h.start) / 1000;
-    befriend(p, h.kind === 'cuddle' ? (p.personality === 'cuddly' ? 10 : 6) : 3); cheerUp(p, 3);
+    befriend(p, h.kind === 'cuddle' ? 6 : 3); cheerUp(p, 3);   // cuddles help with loneliness, but friends help more
     if (h.kind === 'cuddle') {
       bump({ fun: Math.min(10, 2 + Math.floor(secs * 1.5)) + Math.round((persona(p).pet || 0) / 2) });
       if (h.sleepy) { p.asleep = true; action = null; say(`${p.name} fell asleep in your arms 💤`, 3000); }
       else play(`${p.stage}_happy`, 900, { msg: `${p.name} feels so loved ❤️` });
     } else {
-      bump({ fun: Math.min(p.personality === 'cuddly' ? 12 : 8, Math.max(1, h.rubs)) });
+      bump({ fun: Math.min(8, Math.max(1, h.rubs)) });
       play(`${p.stage}_happy`, 900, { msg: `${p.name} is all giggly!` });
     }
     save(); syncUI();
@@ -3174,7 +3460,7 @@
     const p = state.pet, n = p.name, F = FOODS[food];
     closeSheet();
     if (p.asleep) return say(`Shh… ${n} is sleeping.`);
-    if (p.stats.hunger >= 95) return say(`${n} is too full!`);
+    if (p.stats.hunger >= 95 && !persona(p).neverFull) return say(`${n} is too full!`);
     clearOffer();
     const el = document.createElement('button');
     el.type = 'button'; el.className = 'hand-food'; el.textContent = F.e;
@@ -3245,7 +3531,7 @@
     try { canvas.setPointerCapture(e.pointerId); } catch {}
     if (!canTouchPlay()) return;          // taps on eggs and sleeping pets still work when the finger lifts
     if (toy.mode !== 'carry' && Math.hypot(pt.x - toy.x, pt.y - toy.y) <= 7) {
-      ptr.kind = 'ball'; toy.mode = 'held'; toy.thrown = false; if (action && action.bored) action = null;
+      ptr.kind = 'ball'; toy.mode = 'held'; toy.thrown = false; if (action && (action.bored || action.hw)) action = null; endHomeworkByTouch();
       return;
     }
     ptr.onPet = onPet(pt, 2);
@@ -3271,7 +3557,7 @@
     if (ptr.kind === 'pending' && Math.abs(dx) >= (ptr.onPet ? 14 : 4) && Math.abs(dx) > Math.abs(dy)) {
       clearTimeout(ptr.holdTimer);
       if (state.pet.stats.energy < 5) { ptr.kind = 'done'; say(`${state.pet.name} is too tired to walk around.`); return; }
-      ptr.kind = 'walk'; tried('walk'); if (action && action.bored) action = null;
+      ptr.kind = 'walk'; tried('walk'); if (action && (action.bored || action.hw)) action = null; endHomeworkByTouch();
     }
     if (ptr.kind === 'walk') {
       const old = ptr.hist[0], speed = Math.abs(pt.x - old[1]) / Math.max(16, now - old[0]) * 1000;
@@ -3609,8 +3895,8 @@
   const dislikedTraits = (sp) => { const d = spInfo(sp).dislikes; return (d && d.rooms) || HOME_DISLIKES[habitatFor(sp)] || []; };
   const roomBad = (sp, k) => roomTraits(k).filter((t) => dislikedTraits(sp).includes(t));
   const badRoomsFor = (sp) => Object.keys(HABITATS).filter((k) => roomBad(sp, k).length);
-  const PERSONA_LIKES = { playful: '🎾 Playing fetch', sleepy: '😴 Long naps', curious: '🔍 Exploring every corner', shy: '🤝 Quiet visits with friends', cuddly: '🤗 Cuddles and belly rubs', brave: '⭐ Learning new tricks', silly: '🤪 Being goofy', foodie: '🍪 Snacks, snacks, snacks' };
-  const PERSONA_DISLIKES = { playful: '🪑 Sitting still', sleepy: '⏰ Being woken up', curious: '🥱 Being bored', shy: '🙈 Too many belly rubs', cuddly: '🥺 Being alone', brave: '🐢 Going slow', silly: '😐 Being serious', foodie: '🍽️ An empty bowl' };
+  const PERSONA_LIKES = { playful: '🎾 Playing fetch', sleepy: '😴 Long naps', curious: '🔍 Exploring every corner', shy: '🤝 Quiet visits with friends', social: '💌 Visits from friends', brave: '⭐ Learning new tricks', silly: '🤪 Being goofy', foodie: '🍪 Snacks, snacks, snacks' };
+  const PERSONA_DISLIKES = { playful: '🪑 Sitting still', sleepy: '⏰ Being woken up', curious: '🥱 Being bored', shy: '🙈 Too many belly rubs', social: '🥺 Being alone', brave: '🐢 Going slow', silly: '😐 Being serious', foodie: '🍽️ An empty bowl' };
   const plural = (n) => (/(s|sh|ch|x)$/i.test(n) ? n : /[^aeiou]y$/i.test(n) ? `${n.slice(0, -1)}ies` : `${n}s`);
   const foodWord = (k) => { const F = FOODS[k]; return F ? `${F.e} ${plural(F.n)}` : ''; };
   // Each pet also likes one snack and dislikes one, picked when it hatches.
@@ -3651,6 +3937,7 @@
     if (p.gift) extra.push(`🎁 A gift from ${esc(p.gift.from)}`);
     if (rebirthOf(p.species)) extra.push('🔥 Reborn from its own flames, again and again');
     if (sp.group === 'seasonal') extra.push('📅 A seasonal pet');
+    if (sp.group === 'classroom') extra.push('🍎 A classroom pet');
     if (p.meadow) extra.push('🌼 Resting in the Meadow');
     const confetti = fresh ? `<div class="confetti">${['🎉', '✨', '🎊', '💖', '⭐', '🎈', '🎉', '✨', '💖', '⭐'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</div>` : '';
     return `<div class="cert ${fresh ? 'fresh' : ''}">${confetti}
@@ -3898,6 +4185,10 @@
     });
   }
   function readFriendLink() {
+    for (const [k, fn] of [['home', receiveHome], ['back', receiveBack]]) {
+      const o = codeIn(location.hash, k);
+      if (o) { history.replaceState(null, '', location.href.split('#')[0]); setTimeout(() => fn(o), 500); return; }
+    }
     if (/move=/.test(location.hash)) {
       const code = location.hash.replace(/^.*move=/, '');
       history.replaceState(null, '', location.href.split('#')[0]);
@@ -3945,7 +4236,7 @@
   }
 
   function qrFor(text) {
-    const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
+    const qr = window.qrcode(0, text.length > 300 ? 'L' : 'M'); qr.addData(text); qr.make();   // long codes: less error correction, so the squares stay big
     const n = qr.getModuleCount(), q = 4, size = n + q * 2;
     const paint = (cv) => {
       const c = cv.getContext('2d');
@@ -4012,6 +4303,10 @@
           if (madeCode(hit.data) && !/friend=/.test(hit.data)) { stopScanner(); importMade(hit.data); return; }
           const egg = parseEgg(hit.data);
           if (egg) { stopScanner(); receiveEgg(egg); return; }
+          const home = codeIn(hit.data, 'home');
+          if (home) { stopScanner(); receiveHome(home); return; }
+          const back = codeIn(hit.data, 'back');
+          if (back) { stopScanner(); receiveBack(back); return; }
           const got = parseFriend(hit.data);
           if (got) { stopScanner(); gotPlaydate(got); return; }
           if (!warned) { msg.textContent = "That's not a Pufflings playdate code."; warned = true; }
@@ -4103,7 +4398,15 @@
     const egg = p.stage === 'egg';
     const giftWait = p.lastGift ? Math.max(0, p.lastGift + GIFT_EVERY - (p.age || 0)) : 0;
     let away = '';
-    if (!egg) {
+    if (p.guest) {
+      const due = Date.now() >= p.guest.back;
+      away = `<p class="small">🎒 ${esc(p.name)} is visiting from ${esc(p.guest.cl)} until ${new Date(p.guest.back).toLocaleDateString(undefined, { weekday: 'long' })}.${due ? ` It's time to go back to class!` : ' Take good care of them!'}</p>
+        <button class="btn ${due ? 'primary' : ''}" id="goBack">🏫 Go back to class</button>`;
+    } else if (p.away && p.away.th) {
+      away = `<p class="small">${esc(p.name)} is ${esc(awayAt(p))} for the weekend. When they come back, scan the return code on the student's app.</p>
+        <button class="btn primary" id="thScan">📷 Scan the return code</button><button class="btn" id="thShow">🎒 Show the take-home code again</button>
+        <button class="btn" id="thNow">🏫 ${esc(p.name)} is back without a code</button>`;
+    } else if (!egg) {
       away = p.away
         ? `<p class="small">${esc(p.name)} is having a lovely time at Grandma's House. Time stands still there, so nothing changes while they're away.</p>
            <button class="btn primary" id="pickUp">🚗 Pick up ${esc(p.name)} now</button>`
@@ -4117,7 +4420,8 @@
         ${p.gift ? `<div class="sub">🎁 A gift from ${esc(p.gift.from)}</div>` : ''}
         ${egg ? '' : `<div class="sub">${persona(p).e} ${persona(p).n}: ${esc(persona(p).d)}</div>`}
       </div>${egg ? '' : '<span class="cert-hint">📜</span>'}</div>
-      ${egg ? '' : `<div class="seg"><button class="btn" id="certBtn">📜 Certificate</button><button class="btn" id="rename">✏️ Rename</button></div>`}
+      ${egg ? '' : `<div class="seg"><button class="btn" id="certBtn">📜 Certificate</button>${p.guest ? '' : '<button class="btn" id="rename">✏️ Rename</button>'}</div>`}
+      ${p.guest ? `<p class="small">${esc(p.name)} brought their own room from class.</p>` : `
       <h3>Room</h3>
       <p class="small">${esc(spInfo(p.species).defaultName ? p.name : plural(SP()[p.species].name))} ${spInfo(p.species).defaultName ? 'feels' : 'feel'} most at home in the ${esc(HABITATS[habitatFor(p.species)].n)} ❤️${dislikedTraits(p.species).length ? `, and ${spInfo(p.species).defaultName ? "doesn't" : "don't"} like ${dislikedTraits(p.species).map((t) => (TRAIT_WORDS[t] || t).toLowerCase()).join(' or ')} 👎` : ''}.</p>
       <div class="themes">${[habitatFor(p.species), ...Object.keys(HABITATS).filter((k) => k !== habitatFor(p.species))].map((k) => { const T = HABITATS[k], bad = roomBad(p.species, k).length; return `<button class="theme ${p.room === k ? 'on' : ''} ${darkColor(T.wall) ? 'dark' : ''}" data-theme="${k}" style="background:${T.wall};border-color:${T.rug}"><span style="background:${T.floor}"></span>${k === habitatFor(p.species) ? '<b class="mark">❤️</b>' : bad ? '<b class="mark">👎</b>' : ''}${esc(T.n)}</button>`; }).join('')}</div>
@@ -4127,8 +4431,9 @@
         return `<label>${side === 'L' ? 'Left side' : 'Right side'}<select data-slot="${side}"><option value="">Empty</option>${opts.map((k) => `<option value="${k}" ${placed(p)[side] === k ? 'selected' : ''}>${FURN[k].e} ${esc(FURN[k].n)}</option>`).join('')}</select></label>`;
       }).join('')}</div>
       <button class="btn" id="toShop">🛍️ Furniture shop (🪙 ${state.coins || 0})</button>
-      ${egg ? '' : `<h3>Grandma's House</h3>${away}`}
-      ${grownUp(p) && !p.away ? `<h3>Gift an egg</h3>
+      `}
+      ${egg ? '' : `<h3>${p.guest || (p.away && p.away.th) ? '🎒 Weekend sleepover' : "Grandma's House"}</h3>${away}`}
+      ${grownUp(p) && !p.away && !p.guest ? `<h3>Gift an egg</h3>
         <p class="small">Give a friend a ${esc(sp.name)} egg from ${esc(p.name)}.${coat.kind !== 'normal' ? ` If they raise it well, it may grow up with ${esc(p.name)}'s ${esc(coat.name)} coat!` : ''}</p>
         ${giftWait ? `<p class="small">${esc(p.name)} can give another egg in ${fmtLeft(giftWait / state.speed)}.</p>` : `<button class="btn primary" id="giftEgg">🥚 Make a gift egg</button>`}
         <h3>The Meadow</h3>
@@ -4140,10 +4445,18 @@
       if (cb) cb.onclick = () => openCertificate(p);
       if (card && !egg) { card.onclick = () => openCertificate(p); card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCertificate(p); } }; }
       b.querySelectorAll('[data-slot]').forEach((sel) => { sel.onchange = () => { p.furn = p.furn || {}; p.furn[sel.dataset.slot] = sel.value || null; roomKey = ''; save(); openProfile(); }; });
-      b.querySelector('#toShop').onclick = openShop;
+      const ts0 = b.querySelector('#toShop'); if (ts0) ts0.onclick = openShop;
       b.querySelectorAll('[data-theme]').forEach((el) => { el.onclick = () => { p.room = el.dataset.theme; roomKey = ''; save(); openProfile(); }; });
       b.querySelectorAll('[data-grandma]').forEach((el) => { el.onclick = () => sendToGrandma(p, +el.dataset.grandma); });
       const pu = b.querySelector('#pickUp'); if (pu) pu.onclick = () => { comeHome(p); closeSheet(); };
+      const gb = b.querySelector('#goBack'); if (gb) gb.onclick = () => openGoBack(p);
+      const ts = b.querySelector('#thScan'); if (ts) ts.onclick = openScanner;
+      const tw = b.querySelector('#thShow'); if (tw) tw.onclick = () => sendHomeSheet(p);
+      const tn = b.querySelector('#thNow');
+      if (tn) tn.onclick = () => {
+        if (!tn.dataset.armed) { tn.dataset.armed = '1'; tn.textContent = `Tap again: ${p.name} comes back just as they left`; return; }
+        p.away = null; p.last = Date.now(); save(); closeSheet(); syncUI(); toast(`🏫 Welcome back, ${p.name}!`, 3000);
+      };
       const g = b.querySelector('#giftEgg'); if (g) g.onclick = () => openGiftEgg(p);
       const ret = b.querySelector('#retire');
       if (ret) ret.onclick = () => {
@@ -4153,6 +4466,121 @@
     });
   }
   $('openProfile').onclick = openProfile;
+
+  const awayAt = (p) => (p.away && p.away.th ? `at ${p.away.th.kid ? `${p.away.th.kid}'s` : 'a student\'s'} house` : "at Grandma's");
+
+  // ---------- take-home pets (classroom) ----------
+  // The teacher sends a class pet home with a student for the weekend. The classroom device shows a QR code holding
+  // the pet; the student's app scans it and gives the pet a guest room. When the weekend is over, the student's app
+  // shows a return code; the teacher scans it and the pet comes back with whatever care it got at home. No server needed.
+  function nextMonday() {
+    const d = new Date(); d.setHours(8, 0, 0, 0);
+    do d.setDate(d.getDate() + 1); while (d.getDay() !== 1);
+    return d.getTime();
+  }
+  const statArr = (q) => ['hunger', 'energy', 'hygiene', 'fun'].map((k) => Math.round(q.stats[k]));
+  const statObj = (a) => ({ hunger: +a[0] || 50, energy: +a[1] || 50, hygiene: +a[2] || 50, fun: +a[3] || 50 });
+  function homeCode(q, th) {
+    const F = feelOf(q);
+    return `${shareBase()}#home=${enc({ v: 1, k: th.key, id: q.id, n: q.name, s: q.species, c: q.coat, a: q.adultCoat, g: q.stage, t: Math.round(q.age), ga: Math.round(q.growAge || 0),
+      sl: Math.round(q.stageLen || 0), cs: [Math.round(q.care.sum / 1000), Math.round(q.care.time / 1000)], st: statArr(q), tr: q.tricks, ta: q.tastes, pe: q.personality,
+      fe: [Math.round(F.friends), Math.round(F.cheer)], r: q.room, fu: q.furn, bo: q.born, h: q.hatched, b: th.back, kid: th.kid, cl: th.cl })}`;
+  }
+  function backCode(q) {
+    const F = feelOf(q);
+    return `${shareBase()}#back=${enc({ v: 1, k: q.guest.key, id: q.id, g: q.stage, a: q.adultCoat, t: Math.round(q.age), ga: Math.round(q.growAge || 0), sl: Math.round(q.stageLen || 0),
+      cs: [Math.round(q.care.sum / 1000), Math.round(q.care.time / 1000)], st: statArr(q), tr: q.tricks, fe: [Math.round(F.friends), Math.round(F.cheer)] })}`;
+  }
+  const codeIn = (text, key) => { const m = String(text).match(new RegExp(`${key}=([\\w-]+)`)); if (!m) return null; try { const o = dec(m[1]); return o && o.v === 1 && o.k && o.id ? o : null; } catch { return null; } };
+  async function showQrSheet(title, link, html, bind) {
+    try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
+    openSheet(title, `<div class="qr-wrap"><canvas id="qrc" width="64" height="64" aria-label="QR code"></canvas></div>${html}`, (b) => {
+      const { size, paint } = qrFor(link); const c = b.querySelector('#qrc'); c.width = c.height = size; paint(c);
+      if (bind) bind(b);
+    });
+  }
+  function openTakeHome() {
+    const C = cls(), pets = state.pets.filter((q) => q.stage !== 'egg' && !q.away && !q.guest);
+    if (!pets.length) return toast('No pets can go home right now.');
+    const names = (C.names || []).filter(Boolean);
+    openSheet('🎒 Take-home pet', `<p class="small">A student takes a class pet home for the weekend and looks after it in their own Pufflings app. The pet comes back on Monday with a return code.</p>
+      <h3>Which pet?</h3><div class="seg wrap">${pets.map((q) => `<button class="btn" data-thp="${q.id}">${esc(q.name)}</button>`).join('')}</div>
+      <h3>Who is taking them home?</h3>
+      ${names.length ? `<select class="field" id="thKid">${names.map((n) => `<option>${esc(n)}</option>`).join('')}</select>` : '<input class="field" id="thKid" maxlength="20" placeholder="First name">'}
+      <button class="btn primary" id="thGo" disabled>Make the take-home code</button>`, (b) => {
+      let pick1 = null;
+      b.querySelectorAll('[data-thp]').forEach((el) => { el.onclick = () => { pick1 = el.dataset.thp; b.querySelectorAll('[data-thp]').forEach((x) => x.classList.toggle('on', x === el)); b.querySelector('#thGo').disabled = false; }; });
+      b.querySelector('#thGo').onclick = () => {
+        const q = state.pets.find((x) => x.id === pick1), kid = (b.querySelector('#thKid').value || '').trim().slice(0, 20);
+        if (!q) return;
+        tick();
+        const th = { key: newId(), kid, back: nextMonday(), cl: C.title || 'class', at: Date.now() };
+        q.away = { left: 0, th }; q.asleep = false; q.homework = 0; action = null;
+        save(); syncUI();
+        sendHomeSheet(q);
+      };
+    });
+  }
+  function sendHomeSheet(q) {
+    const th = q.away.th;
+    showQrSheet(`🎒 ${q.name} is going home`, homeCode(q, th), `<p class="center"><strong>${th.kid ? esc(th.kid) : 'The student'}</strong>: open Pufflings on your phone or tablet, tap 💌 Visit, then 📷 Scan code.</p>
+      <p class="small center">${esc(q.name)} gets a guest room in your app until Monday. Take good care of them!</p>
+      <button class="btn primary" id="thDone">Done</button><button class="btn" id="thCancel">Cancel: ${esc(q.name)} stays in class</button>`, (b) => {
+      b.querySelector('#thDone').onclick = () => { closeSheet(); toast(`🎒 Have fun, ${q.name}! See you Monday.`, 3000); };
+      b.querySelector('#thCancel').onclick = () => { q.away = null; q.last = Date.now(); save(); syncUI(); closeSheet(); };
+    });
+  }
+  // the student's app: a class pet arrives for the weekend
+  function receiveHome(o) {
+    if (!SP()[o.s]) return toast("This app doesn't have that kind of pet yet. Update Pufflings and try again.", 4500);
+    if (state.pets.some((q) => q.id === o.id && !q.guest)) return toast("That's your own pet's code!");
+    const old = state.pets.findIndex((q) => q.id === o.id);
+    const q = Object.assign(newEgg(o.s), {
+      id: o.id, name: String(o.n || 'Class pet').slice(0, 20), coat: o.c, adultCoat: o.a || null, stage: o.g, age: +o.t || 0, growAge: +o.ga || 0, stageLen: +o.sl || stageLength(o.g),
+      care: { sum: (+(o.cs && o.cs[0]) || 0) * 1000, time: (+(o.cs && o.cs[1]) || 0) * 1000 }, stats: statObj(o.st || []), tricks: Object.assign({ roll: 0, dead: 0 }, o.tr || {}),
+      tastes: o.ta, personality: PERSONALITIES[o.pe] ? o.pe : 'curious', feel: { friends: +(o.fe && o.fe[0]) || 70, cheer: +(o.fe && o.fe[1]) || 70 },
+      room: HABITATS[o.r] ? o.r : habitatFor(o.s), furn: o.fu || {}, born: +o.bo || Date.now(), hatched: +o.h || Date.now(), last: Date.now(),
+      guest: { key: o.k, back: +o.b || nextMonday(), kid: o.kid || '', cl: o.cl || 'class' },
+    });
+    if (!SP()[q.species].coats[q.coat]) q.coat = normalCoats(q.species)[0];
+    if (old >= 0) state.pets[old] = q; else state.pets.push(q);
+    state.active = state.pets.indexOf(q); roomKey = ''; action = null;
+    save(); closeSheet(); syncUI();
+    play(`${q.stage}_happy`, 3000, { msg: `🎒 ${q.name} is here for the weekend!` });
+    toast(`🎒 ${q.name} is staying in a guest room until ${new Date(q.guest.back).toLocaleDateString(undefined, { weekday: 'long' })}. Take good care of them!`, 5000);
+  }
+  function openGoBack(q) {
+    tick();
+    showQrSheet(`🏫 ${q.name} goes back to class`, backCode(q), `<p class="center">Show this code to your teacher. They scan it in the class app.</p>
+      <p class="small center">After your teacher scans it, say goodbye here. ${esc(q.name)} will tell the class all about their weekend!</p>
+      <button class="btn primary" id="gbBye">👋 Say goodbye to ${esc(q.name)}</button>`, (b) => {
+      const bye = b.querySelector('#gbBye');
+      bye.onclick = () => {
+        if (!bye.dataset.armed) { bye.dataset.armed = '1'; bye.textContent = 'Tap again once your teacher has scanned it'; return; }
+        const i = state.pets.indexOf(q);
+        if (i >= 0) state.pets.splice(i, 1);
+        state.active = Math.max(0, Math.min(state.active, state.pets.length - 1)); roomKey = ''; action = null;
+        save(); closeSheet(); syncUI();
+        toast(`👋 Bye, ${q.name}! Thanks for taking such good care of them.`, 3500);
+        if (!state.pets.length) openEggPicker(true);
+      };
+    });
+  }
+  // the classroom device: the pet comes back with its weekend care
+  function receiveBack(o) {
+    const q = state.pets.find((x) => x.id === o.id && x.away && x.away.th);
+    if (!q) return toast("That pet isn't away from this class right now.", 3500);
+    if (q.away.th.key !== o.k) return toast("That return code is from a different trip. Ask for the newest code.", 4000);
+    const kid = q.away.th.kid;
+    Object.assign(q, { stage: o.g || q.stage, adultCoat: o.a || q.adultCoat, age: Math.max(q.age, +o.t || 0), growAge: +o.ga || q.growAge, stageLen: +o.sl || q.stageLen,
+      care: { sum: (+(o.cs && o.cs[0]) || 0) * 1000, time: (+(o.cs && o.cs[1]) || 0) * 1000 }, stats: statObj(o.st || []), tricks: Object.assign(q.tricks || {}, o.tr || {}),
+      feel: { friends: Math.max(60, +(o.fe && o.fe[0]) || 60), cheer: +(o.fe && o.fe[1]) || 60 }, away: null, last: Date.now(), asleep: false });
+    befriend(q, 30);
+    state.active = state.pets.indexOf(q); roomKey = ''; action = null;
+    save(); closeSheet(); syncUI();
+    play(`${q.stage}_happy`, 3000, { msg: `🏫 ${q.name} is back from ${kid ? `${kid}'s` : 'a'} house!` });
+    toast(`🎒 Welcome back, ${q.name}!${kid ? ` Thank you for looking after them, ${kid}!` : ''}`, 4000);
+  }
 
   // ---------- Grandma's House ----------
   function sendToGrandma(p, days) {
@@ -4353,6 +4781,8 @@
     if (state.pet) sheet(petFile(state.pet));
     readFriendLink();
     tick(); save(); syncUI();
+    const due = state.pets.find((q) => q.guest && Date.now() >= q.guest.back);
+    if (due) setTimeout(() => toast(`🏫 ${due.name} needs to go back to class! Tap ${due.name}'s name at the top, then 🏫 Go back to class.`, 6500), 2500);
     if (OLD_HOME && state.pets.length) setTimeout(() => offerMove(false), 1500);
     else if (!state.pet) openEggPicker(true);
     else if (state.pet.certPending && !hatching.has(state.pet.id)) setTimeout(() => { if (sheetWrap.hidden) showCertIfPending(state.pet); }, 1200);
@@ -4365,6 +4795,7 @@
     const loop = (now) => {
       tick();
       visitTick(now);
+      homeworkTick();
       maybeBored(now);
       render(now);
       updateStatus(now);

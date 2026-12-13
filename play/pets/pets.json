@@ -4009,6 +4009,144 @@
     "label": "🤹 Toy toss",
     "msg": "Darryl juggles all his toys at once! 🤹"
    }
+  },
+  "ferret": {
+   "name": "Ferret",
+   "group": "classroom",
+   "special": "sandwich",
+   "coats": {
+    "sable": {
+     "name": "Sable",
+     "kind": "normal",
+     "file": "ferret_sable.png"
+    },
+    "champagne": {
+     "name": "Champagne",
+     "kind": "normal",
+     "file": "ferret_champagne.png"
+    },
+    "snow": {
+     "name": "Snow",
+     "kind": "normal",
+     "file": "ferret_snow.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "ferret_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "ferret_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "ferret_lemon.png",
+     "food": "lemon"
+    },
+    "starstripe": {
+     "name": "Starry Stripe",
+     "kind": "signature",
+     "file": "ferret_starstripe.png",
+     "food": "sandwich"
+    }
+   }
+  },
+  "owlet": {
+   "name": "Professor Owlet",
+   "group": "classroom",
+   "special": "juicebox",
+   "coats": {
+    "tawny": {
+     "name": "Tawny",
+     "kind": "normal",
+     "file": "owlet_tawny.png"
+    },
+    "slate": {
+     "name": "Slate",
+     "kind": "normal",
+     "file": "owlet_slate.png"
+    },
+    "cocoa": {
+     "name": "Cocoa",
+     "kind": "normal",
+     "file": "owlet_cocoa.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "owlet_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "owlet_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "owlet_lemon.png",
+     "food": "lemon"
+    },
+    "chalkdust": {
+     "name": "Chalk Dust",
+     "kind": "signature",
+     "file": "owlet_chalkdust.png",
+     "food": "juicebox"
+    }
+   }
+  },
+  "crayonsaur": {
+   "name": "Crayonsaur",
+   "group": "classroom",
+   "special": "pizza",
+   "coats": {
+    "red": {
+     "name": "Red Crayon",
+     "kind": "normal",
+     "file": "crayonsaur_red.png"
+    },
+    "blue": {
+     "name": "Blue Crayon",
+     "kind": "normal",
+     "file": "crayonsaur_blue.png"
+    },
+    "green": {
+     "name": "Green Crayon",
+     "kind": "normal",
+     "file": "crayonsaur_green.png"
+    },
+    "blueberry": {
+     "name": "Blueberry",
+     "kind": "rare",
+     "file": "crayonsaur_blueberry.png",
+     "food": "blueberry"
+    },
+    "strawberry": {
+     "name": "Rosy",
+     "kind": "rare",
+     "file": "crayonsaur_strawberry.png",
+     "food": "strawberry"
+    },
+    "lemon": {
+     "name": "Sunny",
+     "kind": "rare",
+     "file": "crayonsaur_lemon.png",
+     "food": "lemon"
+    },
+    "rainbowbox": {
+     "name": "Rainbow Box",
+     "kind": "signature",
+     "file": "crayonsaur_rainbowbox.png",
+     "food": "pizza"
+    }
+   }
   }
  },
  "columns": 4,
@@ -4344,7 +4482,8 @@
   "wild": "Wild friends",
   "magical": "Magical pets",
   "seasonal": "Seasonal eggs",
-  "secret": "Secret pets"
+  "secret": "Secret pets",
+  "classroom": "Classroom pets"
  },
  "foods": {
   "moonpie": {
