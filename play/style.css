@@ -401,3 +401,8 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 .demo-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .demo-chips .feel-chip { margin: 0; cursor: default; }
 .room-tag.inline { position: static; display: inline-flex; vertical-align: middle; font-size: 13px; }
+
+.mood-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mood-grid .btn { margin: 0; font-size: 14px; padding: 10px 6px; }
+.seg.wrap { flex-wrap: wrap; }
+.seg.wrap .btn { flex: 1 1 45%; margin: 0; }

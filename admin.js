@@ -56,6 +56,7 @@
     if (kind === 'coins') return `<label for="qty">How many coins</label><input id="qty" type="number" min="1" max="1000000" value="100">`;
     if (kind === 'egg') return `<label for="sp">Which pet</label><select id="sp">${Object.entries(pets.species).map(([k, s]) => `<option value="${k}">${esc(s.name)}${s.group === 'seasonal' ? ' (seasonal)' : s.group === 'secret' ? ' (secret)' : ''}</option>`).join('')}</select><p class="muted">Secret pets aren't inside the App Store and Google Play apps. Redeeming this code in the app downloads the pet from the website (needs internet once), then it stays on that phone.</p>`;
     if (kind === 'furn') return `<div class="grid2"><div><label for="item">Which piece</label><select id="item">${Object.entries(CFG.furniture).map(([k, f]) => `<option value="${k}">${f.e} ${esc(f.n)}</option>`).join('')}</select></div><div><label for="qty">How many</label><input id="qty" type="number" min="1" max="10" value="1"></div></div>`;
+    if (kind === 'admin') return '<label>&nbsp;</label><p class="muted">Just for you. Adds a 🛠️ Admin button to the game\'s bottom bar: speed up time to test growing up, put a pet in any mood, and see the game as a free player, a parent, a family member or a teacher. Don\'t share it; revoke it if it leaks.</p>';
     if (kind === 'owner') return '<label>&nbsp;</label><p class="muted">Just for you. Unlocks every seasonal egg (any season, any year) and every secret pet, anytime, on the device that redeems it. Don\'t share it; revoke it if it leaks.</p>';
     return '<label>&nbsp;</label><p class="muted">Forever, on the device that redeems it.</p>';
   }
@@ -74,6 +75,7 @@
     if (c.k === 'coins') return `🪙 ${c.q} coins`;
     if (c.k === 'egg') return `🥚 ${(pets.species[c.p] || {}).name || c.p} egg`;
     if (c.k === 'owner') return '🔑 Owner pass';
+    if (c.k === 'admin') return '🛠️ Admin tools pass';
     if (c.k === 'furn') return `${CFG.furniture[c.p].e} ${CFG.furniture[c.p].n} ×${c.q}`;
     return c.k;
   }

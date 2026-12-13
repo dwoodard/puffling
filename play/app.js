@@ -1693,7 +1693,8 @@
 
   // Pets are grouped into categories (pets.json "categories"), so new groups can be added over time.
   // The owner pass (a code made on the admin page) can hatch any seasonal or secret pet, anytime.
-  const isOwner = () => !!(state.owner && state.owner.id);
+  const isOwner = () => (!!(state.owner && state.owner.id) || isAdmin()) && !viewAs();   // viewing as another plan hides owner extras too
+  const isAdmin = () => !!(state.admin && state.admin.id);
   function ownerEggs() {
     if (!isOwner()) return '';
     const keys = Object.keys(SP()).filter((k) => ['seasonal', 'secret'].includes(SP()[k].group));
@@ -2116,7 +2117,7 @@
       ${hatched.length && !NATIVE ? `<h3>📱 App icon</h3>
       <p class="small">Pick a pet for the Pufflings icon. ${isStandalone() ? 'To see it on your Home Screen, add Pufflings to the Home Screen again (Share → Add to Home Screen) and delete the old icon.' : 'It is used when you add Pufflings to your Home Screen.'}</p>
       <div class="icon-picks"><button class="icon-pick ${!state.appIcon ? 'on' : ''}" data-icon=""><img src="icons/icon-192.png" alt=""><span>Classic</span></button>${hatched.map((q) => `<button class="icon-pick ${state.appIcon === q.id ? 'on' : ''}" data-icon="${q.id}"><canvas width="72" height="72" data-iconpet="${q.id}"></canvas><span>${esc(q.name)}</span></button>`).join('')}</div>` : ''}
-      ${familyOn() && isPlan('family') && ((state.plans.family && state.plans.family.code) || storeFamily()) ? '<button class="btn" id="toFamily">👨‍👩‍👧‍👦 Family devices</button>' : ''}
+      ${familyOn() && isPlan('family') && (viewAs() === 'familyParent' || (!viewAs() && ((state.plans.family && state.plans.family.code) || storeFamily()))) ? '<button class="btn" id="toFamily">👨‍👩‍👧‍👦 Family devices</button>' : ''}
       ${classroomSettings()}
       ${phoneSettings()}
       ${adProvider() ? `<h3>Reward videos</h3><p class="small">Optional short videos after the computer job, for extra coins. Currently <strong>${state.adsOk ? 'allowed' : 'off'}</strong>.${isMember() ? ' Members never see them.' : ''}</p>
@@ -2273,6 +2274,7 @@
     $('toolsIcon').textContent = { teacher: '🧑‍🏫', parent: '👪', store: '🛍️' }[k];
     $('toolsLabel').textContent = { teacher: 'Teacher', parent: 'Parents', store: 'Store' }[k];
     $('tabPlay').classList.toggle('on', !$('playroom').hidden);
+    $('tabAdmin').hidden = !isAdmin();
   }
   // teacher-only things ask for the teacher PIN (or the grown-up question) once every 10 minutes
   const asTeacher = (fn) => () => (teacherOpen() ? fn() : gate(() => { teacherOk = performance.now() + 10 * MIN; fn(); }));
@@ -2300,7 +2302,7 @@
           settings: openSettings });
       }
     } else {
-      const fam = familyOn() && isPlan('family') && ((state.plans.family && state.plans.family.code) || storeFamily());
+      const fam = familyOn() && isPlan('family') && (viewAs() === 'familyParent' || (!viewAs() && ((state.plans.family && state.plans.family.code) || storeFamily())));
       html = [toolRow('members', '👑', 'Memberships, packs and codes'), fam ? toolRow('family', '👨‍👩‍👧‍👦', 'Family devices', 'Which phones and tablets share the membership') : '',
         p && p.stage !== 'egg' && !p.guest ? toolRow('grandma', '🧳', `Grandma's House for ${esc(p.name)}`, 'Going on a trip? Time stands still there') : '',
         toolRow('shop', '🛍️', 'Furniture shop', `🪙 ${state.coins || 0} coins`), toolRow('settings', '⚙️', 'Settings', 'Reminders, sound, backup')].join('');
@@ -2311,6 +2313,52 @@
     });
   }
   $('tabTools').onclick = openTools;
+  $('tabAdmin').onclick = openAdmin;
+  // ---------- admin tools (admin pass only) ----------
+  const MOOD_SET = {
+    overjoyed: { s: [95, 95, 95, 95], f: [95, 95] }, happy: { s: [70, 70, 70, 70], f: [70, 75] }, okay: { s: [45, 45, 45, 45], f: [55, 45] },
+    bored: { s: [75, 75, 75, 10], f: [70, 70] }, lonely: { s: [80, 80, 80, 80], f: [10, 80] }, grumpy: { s: [60, 60, 60, 60], f: [70, 10] },
+    starving: { s: [5, 70, 70, 70], f: [70, 60] }, sleepy: { s: [70, 30, 70, 70], f: [70, 70], asleep: true },
+    hungry: { s: [20, 70, 70, 70], f: [70, 60] }, dirty: { s: [70, 70, 15, 70], f: [70, 60] },
+  };
+  function setMood(k) {
+    const p = state.pet, m = MOOD_SET[k];
+    if (!p || p.stage === 'egg' || p.away || !m) return toast('Pick a hatched pet first.');
+    tick();
+    ['hunger', 'energy', 'hygiene', 'fun'].forEach((x, i) => { p.stats[x] = m.s[i]; });
+    p.feel = { friends: m.f[0], cheer: m.f[1] }; p.asleep = !!m.asleep; p.homework = 0; action = null;
+    save(); syncUI(); updateBars();
+  }
+  function openAdmin() {
+    if (!isAdmin()) return;
+    const p = state.pet, cur = viewAs(), speeds = [1, 60, 600, 3600];
+    const feels = [['overjoyed', '🤩 Super happy'], ['happy', '😊 Happy'], ['okay', '🙂 Okay'], ['bored', '🥱 Bored'], ['lonely', '🥺 Lonely'], ['grumpy', '😠 Grumpy'],
+      ['starving', '😫 Super hungry'], ['hungry', '🍓 Hungry'], ['dirty', '🛁 Dirty'], ['sleepy', '😴 Asleep']];
+    openSheet('🛠️ Admin', `<p class="small">Only on this device (admin pass). Changes here are for testing.</p>
+      <h3>👀 View as</h3>
+      <div class="seg wrap"><button class="btn ${!cur ? 'on' : ''}" data-view="">🔑 Real plans</button>${Object.entries(VIEW_AS).map(([k, v]) => `<button class="btn ${cur === k ? 'on' : ''}" data-view="${k}">${v.n}</button>`).join('')}</div>
+      <p class="small">${cur ? `Showing what a <b>${VIEW_AS[cur].n.replace(/^\S+ /, '')}</b> sees: menus, prices, furniture, eggs and rooms. Your real plans and packs come back with “Real plans”.` : 'Your real plans and packs.'}</p>
+      <h3>⏩ Time speed</h3>
+      <div class="seg">${speeds.map((x) => `<button class="btn ${state.speed === x ? 'on' : ''}" data-aspeed="${x}">${x}×</button>`).join('')}</div>
+      <p class="small">At 3600×, a game hour passes every second: babies become teens in under 3 minutes of real time.</p>
+      ${p && p.stage !== 'egg' && !p.away ? `<h3>🎭 Put ${esc(p.name)} in a mood</h3>
+      <div class="mood-grid">${feels.map(([k, n]) => `<button class="btn" data-amood="${k}">${n}</button>`).join('')}</div>` : ''}
+      ${p ? `<h3>🌱 Growing</h3><div class="seg wrap">${p.stage === 'egg' ? '<button class="btn" data-agrow="hatch">🐣 Hatch now</button>' : ''}${GROWING.includes(p.stage) ? '<button class="btn" data-agrow="next">⏩ Next stage now</button>' : ''}</div>` : ''}
+      <h3>🪙 Coins</h3><div class="seg"><button class="btn" data-acoins="1000">+1,000</button><button class="btn" data-acoins="10000">+10,000</button><button class="btn" data-acoins="0">Set to 0</button></div>
+      <h3>Done testing?</h3><button class="btn danger" id="adminOff">Turn off admin tools on this device</button>`, (b) => {
+      b.querySelectorAll('[data-view]').forEach((el) => { el.onclick = () => { state.viewAs = el.dataset.view || null; if (state.viewAs === 'teacher') cls().on = true; save(); roomKey = ''; syncUI(); openAdmin(); toast(state.viewAs ? `👀 Viewing as ${VIEW_AS[state.viewAs].n}` : '🔑 Back to your real plans', 2500); }; });
+      b.querySelectorAll('[data-aspeed]').forEach((el) => { el.onclick = () => { tick(); state.speed = +el.dataset.aspeed; save(); openAdmin(); }; });
+      b.querySelectorAll('[data-amood]').forEach((el) => { el.onclick = () => { setMood(el.dataset.amood); closeSheet(); }; });
+      b.querySelectorAll('[data-agrow]').forEach((el) => { el.onclick = () => {
+        const q = state.pet; tick();
+        if (el.dataset.agrow === 'hatch') { q.age = EGG_MS; }
+        else if (GROWING.includes(q.stage)) { q.age = Math.max(q.age, q.stageLen); }
+        save(); closeSheet(); tick(); syncUI();
+      }; });
+      b.querySelectorAll('[data-acoins]').forEach((el) => { el.onclick = () => { const n = +el.dataset.acoins; state.coins = n ? (state.coins || 0) + n : 0; save(); bumpCoins(); openAdmin(); }; });
+      b.querySelector('#adminOff').onclick = () => { delete state.admin; delete state.viewAs; state.speed = 1; save(); closeSheet(); syncUI(); toast('🛠️ Admin tools are off. Redeem the admin code again to bring them back.', 3500); };
+    });
+  }
   $('tabPlay').onclick = () => ($('playroom').hidden ? openPlayroom() : closePlayroom());
 
   // ---------- the playroom: every pet in the house can wander in, show off, hang out and wander off ----------
@@ -2794,11 +2842,16 @@
       return ok ? JSON.parse(new TextDecoder().decode(b64uBytes(m[1]))) : null;
     } catch { return null; }
   }
-  const planUntil = (k) => Math.max((state.plans && state.plans[k] && state.plans[k].until) || 0, (state.storePlans && state.storePlans[k]) || 0);
+  // Admin "view as": pretend to be a free player, a parent (Individual), a family parent or member, or a teacher.
+  const VIEW_AS = { free: { n: '🆓 Free player', plans: [] }, individual: { n: '👤 Parent (Individual)', plans: ['individual'] },
+    familyParent: { n: '👪 Family: parent', plans: ['family'] }, familyMember: { n: '🧒 Family: member device', plans: ['family'] }, teacher: { n: '🧑‍🏫 Teacher (Classroom)', plans: ['classroom'] } };
+  const viewAs = () => (isAdmin() && VIEW_AS[state.viewAs] ? state.viewAs : '');
+  const planUntil = (k) => (viewAs() ? (VIEW_AS[viewAs()].plans.includes(k) ? Date.now() + 365 * DAY : 0)
+    : Math.max((state.plans && state.plans[k] && state.plans[k].until) || 0, (state.storePlans && state.storePlans[k]) || 0));
   const isPlan = (k) => planUntil(k) > Date.now();
   const isMember = () => isPlan('individual') || isPlan('family') || isPlan('classroom');
   const isClassroom = () => isPlan('classroom');
-  const hasPack = (k) => !!((state.packs && state.packs[k]) || (state.storePacks && state.storePacks[k]));
+  const hasPack = (k) => (viewAs() === 'free' ? false : !!((state.packs && state.packs[k]) || (state.storePacks && state.storePacks[k])));
   const hasDeluxe = () => isMember() || hasPack('deluxe');
   // A classroom gets the whole house (8 rooms); other memberships add 2 rooms.
   const maxRooms = () => isClassroom() ? MAX_ROOMS : Math.min(MAX_ROOMS, BASE_ROOMS + (isMember() ? 2 : 0) + (hasPack('rooms2') ? 2 : 0) + (hasPack('rooms4') ? 4 : 0));
@@ -2810,6 +2863,7 @@
       for (const [k, v] of Object.entries(state.plans)) if (revoked.has(v.id)) delete state.plans[k];
       for (const [k, v] of Object.entries(state.packs)) if (revoked.has(v)) delete state.packs[k];
       if (state.owner && revoked.has(state.owner.id)) delete state.owner;
+      if (state.admin && revoked.has(state.admin.id)) { delete state.admin; delete state.viewAs; syncUI(); }
       save(); syncUI();
     } catch { /* offline: keep what we have */ }
   }
@@ -2866,10 +2920,12 @@
       earn(Math.min(1000000, c.q | 0), true); msg = `🪙 ${Math.min(1000000, c.q | 0)} coins added!`;
     } else if (c.k === 'egg' && SP()[c.p]) {
       state.eggGifts.push({ sp: c.p, id: c.id }); msg = `🎁 A ${SP()[c.p].name} egg is waiting! Add a room in the 🏠 house to hatch it.`;
+    } else if (c.k === 'admin') {
+      state.admin = { id: c.id, at: Date.now() }; msg = '🛠️ Admin tools on! Look for 🛠️ Admin in the bottom bar.';
     } else if (c.k === 'owner') {
       state.owner = { id: c.id, at: Date.now() }; msg = '🔑 Owner pass on! Every seasonal and secret egg is yours to hatch, anytime.';
     } else if (c.k === 'furn' && FURN[c.p]) {
-      state.furn[c.p] = (state.furn[c.p] || 0) + Math.max(1, c.q | 0); msg = `${FURN[c.p].e} ${FURN[c.p].n} added to your furniture!`;
+      state.furn[vkey(c.p, '')] = (state.furn[vkey(c.p, '')] || 0) + Math.max(1, c.q | 0); msg = `${FURN[c.p].e} ${FURN[c.p].n} added to your furniture!`;
     } else {
       return toast("That code isn't for this version of Pufflings. Try updating the app.", 3500);
     }
@@ -5144,7 +5200,7 @@
     stashMissing();
     migrate();
     migrateFurn();
-    if (state.speed !== 1 && !isOwner()) state.speed = 1;   // fast-forward is for owners testing, not for play
+    if (state.speed !== 1 && !isOwner() && !isAdmin()) state.speed = 1;   // fast-forward is for owners testing, not for play
     loadRevoked();
     setTimeout(refetchChars, 2500);
     setTimeout(() => { renewFamilyCode().then(checkFamilySeat); }, 4000);
