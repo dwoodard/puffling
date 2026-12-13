@@ -11,15 +11,14 @@ A family membership comes with **6 family codes**, one per family member's phone
 
 The whole site (website, game, pet maker and this code server) runs from one Forge site. `server/build-public.sh` copies everything Forge serves into `public/`.
 
-1. **New site:** project type **Generic PHP** (not Laravel), repository `dwoodard/puffling`, branch `main`, web directory `/public`, PHP 8.x. Turn off "Install Composer dependencies" and turn off zero-downtime deployments. No database.
+1. **New site:** project type **Generic PHP** (not Laravel), repository `dwoodard/puffling`, branch **`production`**, web directory `/public`, PHP 8.x. Turn off "Install Composer dependencies" and turn off zero-downtime deployments. No database.
 2. **Deploy script** (Settings → Deployments):
    ```bash
    cd $FORGE_SITE_PATH
    git pull origin $FORGE_SITE_BRANCH
    bash server/build-public.sh
    ```
-   Turn **off** "Push to deploy" (quick deploy). GitHub deploys instead, and only after the checks pass (`.github/workflows/website.yml`).
-3. **Deploy hook:** copy the site's deploy hook URL into GitHub → repo Settings → Secrets and variables → Actions → New repository secret named `FORGE_DEPLOY_URL`.
+3. **Push to deploy: on.** Nobody pushes to `production` by hand. Push to `main`; GitHub checks it (`.github/workflows/website.yml`) and, only if the checks pass, moves `production` to that commit, which makes Forge deploy.
 4. **Environment** (Forge → site → Environment). `lib.php` reads this `.env` file:
    ```
    PUFFLING_PRIVATE_JWK=/home/forge/puffling-private.jwk.json

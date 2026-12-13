@@ -1,6 +1,6 @@
-# Checks the website, game and family code server on every push to main,
-# then tells Forge to deploy (only if every check passed).
-# Needs the repository secret FORGE_DEPLOY_URL: Forge → site → Settings → Deployments → Deploy hook URL.
+# Checks the website, game and family code server on every push to main.
+# If every check passes, main is copied to the production branch, and Forge
+# (watching production with Push to deploy on) deploys it.
 name: Website check and deploy
 on:
   push:
@@ -43,14 +43,9 @@ jobs:
   deploy:
     needs: check
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Deploy on Forge
-        env:
-          FORGE_DEPLOY_URL: ${{ secrets.FORGE_DEPLOY_URL }}
-        run: |
-          if [ -z "$FORGE_DEPLOY_URL" ]; then
-            echo "::warning::FORGE_DEPLOY_URL secret isn't set, so nothing was deployed."
-            exit 0
-          fi
-          curl -fsS -X POST "$FORGE_DEPLOY_URL"
-          echo "Forge deployment started."
+      - uses: actions/checkout@v7
+      - name: Move production to this commit
+        run: git push origin "$GITHUB_SHA:refs/heads/production"
