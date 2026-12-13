@@ -3646,10 +3646,11 @@
      "file": "john_lemon.png",
      "food": "lemon"
     },
-    "goldrush": {
-     "name": "Gold Rush",
+    "blackgold": {
+     "name": "Black Gold",
      "kind": "signature",
-     "file": "john_goldrush.png",
+     "file": "john_blackgold.png",
+     "edited": true,
      "food": "gold"
     }
    }
@@ -3714,24 +3715,28 @@
      "name": "Blueberry",
      "kind": "rare",
      "file": "sam_blueberry.png",
+     "edited": true,
      "food": "blueberry"
     },
     "strawberry": {
      "name": "Rosy",
      "kind": "rare",
      "file": "sam_strawberry.png",
+     "edited": true,
      "food": "strawberry"
     },
     "lemon": {
      "name": "Sunny",
      "kind": "rare",
      "file": "sam_lemon.png",
+     "edited": true,
      "food": "lemon"
     },
-    "starry": {
-     "name": "Starry Wizard",
+    "starlight": {
+     "name": "Starlight",
      "kind": "signature",
-     "file": "sam_starry.png",
+     "file": "sam_starlight.png",
+     "edited": true,
      "food": "frosttea"
     }
    }
@@ -3751,40 +3756,44 @@
      "file": "larry_moonlight.png",
      "edited": true
     },
-    "sage": {
-     "name": "Sage",
+    "slate": {
+     "name": "Slate",
      "kind": "normal",
-     "file": "larry_sage.png",
+     "file": "larry_slate.png",
      "edited": true
     },
-    "orchid": {
-     "name": "Orchid",
+    "storm": {
+     "name": "Storm",
      "kind": "normal",
-     "file": "larry_orchid.png",
+     "file": "larry_storm.png",
      "edited": true
     },
     "blueberry": {
-     "name": "Blueberry",
+     "name": "Blue Moon",
      "kind": "rare",
      "file": "larry_blueberry.png",
+     "edited": true,
      "food": "blueberry"
     },
     "strawberry": {
-     "name": "Rosy",
+     "name": "Pink Moon",
      "kind": "rare",
      "file": "larry_strawberry.png",
+     "edited": true,
      "food": "strawberry"
     },
     "lemon": {
-     "name": "Sunny",
+     "name": "Harvest Moon",
      "kind": "rare",
      "file": "larry_lemon.png",
+     "edited": true,
      "food": "lemon"
     },
-    "disco": {
-     "name": "Disco Moon",
+    "fullmoon": {
+     "name": "Full Moon",
      "kind": "signature",
-     "file": "larry_disco.png",
+     "file": "larry_fullmoon.png",
+     "edited": true,
      "food": "moonpie"
     }
    },
@@ -3838,40 +3847,44 @@
      "file": "david_fern.png",
      "edited": true
     },
-    "autumn": {
-     "name": "Autumn",
-     "kind": "normal",
-     "file": "david_autumn.png",
-     "edited": true
-    },
     "willow": {
      "name": "Willow",
      "kind": "normal",
      "file": "david_willow.png",
      "edited": true
     },
+    "moss": {
+     "name": "Moss",
+     "kind": "normal",
+     "file": "david_moss.png",
+     "edited": true
+    },
     "blueberry": {
-     "name": "Blueberry",
+     "name": "Blue Spruce",
      "kind": "rare",
      "file": "david_blueberry.png",
+     "edited": true,
      "food": "blueberry"
     },
     "strawberry": {
-     "name": "Rosy",
+     "name": "Red Maple",
      "kind": "rare",
      "file": "david_strawberry.png",
+     "edited": true,
      "food": "strawberry"
     },
     "lemon": {
-     "name": "Sunny",
+     "name": "Golden Aspen",
      "kind": "rare",
      "file": "david_lemon.png",
+     "edited": true,
      "food": "lemon"
     },
-    "blossom": {
-     "name": "Cherry Blossom",
+    "autumn": {
+     "name": "Autumn",
      "kind": "signature",
-     "file": "david_blossom.png",
+     "file": "david_autumn.png",
+     "edited": true,
      "food": "worms"
     }
    },

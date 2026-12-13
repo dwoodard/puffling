@@ -527,6 +527,13 @@
       if (!p.id) p.id = newId();
       if (!p.personality && p.stage !== 'egg') p.personality = pick(Object.keys(PERSONALITIES));
       ensureTastes(p);
+      // a coat that was renamed or retired (Larry's sage/orchid, etc.): use the kind's first coat instead
+      const S = SP()[p.species];
+      if (S) {
+        const first = Object.keys(S.coats).find((k) => S.coats[k].kind === 'normal') || Object.keys(S.coats)[0];
+        if (p.coat && !S.coats[p.coat]) p.coat = first;
+        if (p.adultCoat && !S.coats[p.adultCoat]) p.adultCoat = first;
+      }
       if (!p.furn) p.furn = {};
       if (p.room == null || typeof p.room === 'number' || !HABITATS[p.room]) p.room = habitatFor(p.species);   // rooms now match the pet
       if (p.growAge == null) p.growAge = p.stage === 'baby' ? p.age : 0;
