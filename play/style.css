@@ -67,9 +67,9 @@ h1, .title { font-size: 24px; margin: 0; line-height: 1.1; font-weight: 700; dis
 }
 .sheet {
   background: var(--bg); width: 100%; max-width: 460px; border-radius: 22px 22px 0 0;
-  padding: 16px 16px calc(env(safe-area-inset-bottom) + 18px); max-height: 85vh; overflow: auto;
+  padding: 0 16px calc(env(safe-area-inset-bottom) + 18px); max-height: 85vh; overflow: auto;   /* the head carries the top padding so it can stay put while scrolling */
 }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin: 0 -16px 10px; padding: 16px 16px 8px; position: sticky; top: 0; z-index: 3; background: var(--bg); }
 .sheet-head h2 { margin: 0; font-size: 18px; }
 .row { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
 .row .grow { flex: 1; }

@@ -1665,10 +1665,20 @@
     const adding = state.pets.length > 0;
     openSheet(first ? 'Choose your egg' : adding ? 'A new room, a new egg' : 'Choose a new egg', `
       <p class="small">${adding ? 'Your new pet gets its own room in the house. ' : ''}Each egg hatches into a different pet. Its color is a surprise!</p>
+      <div class="seg"><button class="btn" id="eggRedeem">🔑 Redeem a code</button><button class="btn" id="eggScan">📷 Scan a QR code</button></div>
       ${gifts ? `<h3>🎁 Egg gifts for you</h3><div class="egg-grid">${gifts}</div>` : ''}${ownerEggs()}${classEggs()}${seasonal}
       <button class="btn" data-sp="mystery">🎲 Mystery egg: let it be a surprise!</button>
       <button class="btn" id="addMade">🎨 Add a pet you made</button>${groups}`, (b) => {
       b.querySelector('#addMade').onclick = openMadeImport;
+      b.querySelector('#eggScan').onclick = openScanner;
+      b.querySelector('#eggRedeem').onclick = () => openSheet('🔑 Redeem a code', `<p class="small">Got a gift, a secret pet or a membership code? Paste it here, or scan its QR code.</p>
+        <textarea class="field" id="code" placeholder="Paste a code or link" autocomplete="off"></textarea>
+        <div class="seg"><button class="btn primary" id="redeem">Redeem</button><button class="btn" id="scanRedeem">📷 Scan</button></div>
+        <button class="btn" id="backEggs">← Back to the eggs</button>`, (b2) => {
+        b2.querySelector('#redeem').onclick = () => redeem(b2.querySelector('#code').value);
+        b2.querySelector('#scanRedeem').onclick = openScanner;
+        b2.querySelector('#backEggs').onclick = () => openEggPicker(first);
+      });
       const add = (e) => { state.pets.push(e); state.active = state.pets.length - 1; action = null; save(); closeSheet(); syncUI(); };
       b.querySelectorAll('[data-owner]').forEach((el) => { el.onclick = () => {
         const k = el.dataset.owner; add(newEgg(k)); say(`🔑 A ${SP()[k].name} egg! Keep it warm.`, 3000);
@@ -4386,7 +4396,7 @@
       if (el) el.textContent = left;
     }, 250);
   }
-  $('scanCancel').onclick = stopScanner;
+  $('scanCancel').onclick = () => { stopScanner(); if (!state.pets.length) openEggPicker(true); };
 
   // ---------- pet profile ----------
   const ageText = (p) => { const d = Math.floor((Date.now() - p.born) * state.speed / DAY); return d < 1 ? 'less than a day old' : `${d} day${d === 1 ? '' : 's'} old`; };
