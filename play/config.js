@@ -16,6 +16,7 @@ window.PUFFLING_CONFIG = {
     revenuecat: { ios: '', android: '' },          // RevenueCat → Project settings → API keys (the public SDK keys)
     // RevenueCat entitlement identifier → what it unlocks
     entitlements: {
+      individual: { plan: 'individual' },
       family: { plan: 'family' },
       classroom: { plan: 'classroom' },
       rooms2: { pack: 'rooms2' },
@@ -24,6 +25,8 @@ window.PUFFLING_CONFIG = {
     },
     // store product id → which card it's sold on (season passes are consumable: they unlock the season on now)
     products: {
+      'puffling.individual.monthly': { item: 'individual', label: 'Monthly' },
+      'puffling.individual.yearly': { item: 'individual', label: 'Yearly' },
       'puffling.family.monthly': { item: 'family', label: 'Monthly' },
       'puffling.family.yearly': { item: 'family', label: 'Yearly' },
       'puffling.classroom.yearly': { item: 'classroom', label: 'Yearly' },
@@ -34,19 +37,24 @@ window.PUFFLING_CONFIG = {
     },
   },
   privacyUrl: 'https://pufflings.on-forge.com/privacy.html',
-  codeServer: '',                                    // the family code server (server/, e.g. 'https://codes.zibblezabble.com/'); empty = family codes aren't limited to one phone each and store buyers ask you for codes
+  codeServer: 'https://pufflings.on-forge.com/',                                    // the family code server (server/, e.g. 'https://codes.zibblezabble.com/'); empty = family codes aren't limited to one phone each and store buyers ask you for codes
   supportEmail: '',                                   // shown to Android families who want a family code; fill in once you have one
   // Public half of the admin signing key. Codes signed with the private half unlock plans, packs and gifts.
   publicKey: {"kty": "EC", "crv": "P-256", "x": "JuKAlV95Di2xHlUc-QRaXMQ8QBO9vQd-5TzNbA3JUXg", "y": "8TSk65sdE_B3ysycgFKU18CdxPRoL5fwJAfzAF8Yw44"},
 
+  // Shown in this order on the website and in the game. Individual and classroom memberships are for one device.
   plans: {
+    individual: {
+      n: 'Individual membership', e: '⭐', price: '$0.99 a month or $10 a year',
+      perks: ['Every seasonal egg, every season', 'For one phone or tablet', '2 extra rooms (6 in all; room packs go up to 8)', 'Members-only furniture: canopy bed and castle playhouse', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
+    },
     family: {
-      n: 'Family membership', e: '🏡', price: '$2.99 a month or $24.99 a year',
+      n: 'Family membership', e: '🏡', price: '$3.99 a month or $35 a year',
       perks: ['Every seasonal egg, every season', 'Works on up to 6 family devices, iPhone or Android', '2 extra rooms (6 in all; room packs go up to 8)', 'Members-only furniture: canopy bed and castle playhouse', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
     },
     classroom: {
       n: 'Classroom membership', e: '🍎', price: '$39 a year per classroom',
-      perks: ['Everything in the family membership', 'School furniture: desk, chalkboard, playground slide and class library', 'Classroom mode: pets sleep on weekends, a teacher PIN, helper of the day', 'Give the class treats for reading and good work', 'No accounts and no student data'],
+      perks: ['One classroom account with up to 8 rooms for pets', 'Every seasonal egg, every season', 'School furniture: desk, chalkboard, playground slide and class library', 'Classroom mode: pets sleep on weekends, a teacher PIN, helper of the day', 'Give the class treats for reading and good work', 'No student accounts and no student data'],
     },
   },
   packs: {

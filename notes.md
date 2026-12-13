@@ -94,13 +94,13 @@ Every season below has art and releases **automatically** at local midnight on i
 ## 💳 Purchases (RevenueCat, codes, web sales)
 
 - [ ] Create the products in App Store Connect **and** Play Console with these IDs (or change them in `play/config.js` → `store.products`):
-  `puffling.family.monthly`, `puffling.family.yearly`, `puffling.rooms2`, `puffling.rooms4`, `puffling.deluxe`, `puffling.seasonpass` (and `puffling.classroom.yearly` if Apple asks).
+  `puffling.individual.monthly`, `puffling.individual.yearly`, `puffling.family.monthly`, `puffling.family.yearly`, `puffling.rooms2`, `puffling.rooms4`, `puffling.deluxe`, `puffling.seasonpass` (and `puffling.classroom.yearly` if Apple asks).
 - [ ] RevenueCat account → project → connect the iOS app and the Android app (store keys).
-- [ ] Entitlements `family`, `classroom`, `rooms2`, `rooms4`, `deluxe`; one Current offering with a package per product.
+- [ ] Entitlements `individual`, `family`, `classroom`, `rooms2`, `rooms4`, `deluxe`; one Current offering with a package per product.
 - [ ] Apple: turn on **Family Sharing** for the family subscriptions.
 - [ ] Paste the two **public SDK keys** into `play/config.js` → `store.revenuecat`, then `npx cap sync`.
 - [ ] Sandbox tests: buy, cancel, restore on a second device, subscription expiry.
-- [ ] Decide prices per store (currently $2.99/mo, $24.99/yr, $1.99, $2.99, $1.99).
+- [x] Prices (December 13): Individual $0.99/mo or $10/yr (one device), Family $3.99/mo or $35/yr (6 devices), Classroom $39/yr (one classroom account, up to 8 pet rooms); packs $1.99, $2.99, $2.99, season pass $1.99. Set these in each store.
 - [ ] **Classroom membership:** schools usually pay by invoice. Keep it code-based, and add the IAP version only if Apple requires it.
 - [ ] **Web sales (optional, earns before the stores):** a small Laravel + Filament + Stripe site that sells memberships and emails a signed code automatically (same codes the game already accepts). Don't link to it from inside the store apps.
 - [ ] Reward videos (computer job) are built but **off** (`ads.provider: null`). Only turn on with a kids-certified network (Kidoz/SuperAwesome), a native `KidsRewardedAds` plugin, and updated privacy forms. Many kid platforms avoid rewarded ads entirely, so this is optional.

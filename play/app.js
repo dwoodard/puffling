@@ -2036,11 +2036,12 @@
   }
   const planUntil = (k) => Math.max((state.plans && state.plans[k] && state.plans[k].until) || 0, (state.storePlans && state.storePlans[k]) || 0);
   const isPlan = (k) => planUntil(k) > Date.now();
-  const isMember = () => isPlan('family') || isPlan('classroom');
+  const isMember = () => isPlan('individual') || isPlan('family') || isPlan('classroom');
   const isClassroom = () => isPlan('classroom');
   const hasPack = (k) => !!((state.packs && state.packs[k]) || (state.storePacks && state.storePacks[k]));
   const hasDeluxe = () => isMember() || hasPack('deluxe');
-  const maxRooms = () => Math.min(MAX_ROOMS, BASE_ROOMS + (isMember() ? 2 : 0) + (hasPack('rooms2') ? 2 : 0) + (hasPack('rooms4') ? 4 : 0));
+  // A classroom gets the whole house (8 rooms); other memberships add 2 rooms.
+  const maxRooms = () => isClassroom() ? MAX_ROOMS : Math.min(MAX_ROOMS, BASE_ROOMS + (isMember() ? 2 : 0) + (hasPack('rooms2') ? 2 : 0) + (hasPack('rooms4') ? 4 : 0));
   const revoked = new Set();
   async function loadRevoked() {
     try {
@@ -2059,16 +2060,17 @@
   const codeOnly = (raw) => (String(raw).match(/([A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{40,})/) || [])[1] || '';
   const seatOf = (raw) => +((String(raw).match(/[A-Za-z0-9_-]{40,}\.s(\d{1,2})\b/) || [])[1] || 0);
   const deviceId = () => state.deviceId || (state.deviceId = `d${newId()}${newId()}`);
-  async function claimSeat(code, seat) {
+  async function claimSeat(code, seat, seats = FAMILY_SEATS) {
     if (!serverUrl('claim.php')) return { ok: true, seat: seat || 1 };
     try {
       const r = await fetch(serverUrl('claim.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, seat: seat || null, device: deviceId(), kind: deviceKind() }) });
       const j = await r.json();
       if (j.ok) return { ok: true, seat: j.seat };
+      if (seats === 1 && (j.error === 'used' || j.error === 'full')) return { ok: false, msg: 'That membership code is already in use on another phone or tablet. It works on one device.' };
       return { ok: false, msg: j.error === 'used' ? 'That family code was already used on another phone. Ask for one of the other codes.'
         : j.error === 'full' ? 'All the family spots are taken. A grown-up can check which phones use them in Memberships.'
         : j.error === 'revoked' ? 'This code is no longer active.' : "That code didn't work." };
-    } catch { return { ok: false, msg: 'Connect to the internet to add this phone to the family membership, then try again.' }; }
+    } catch { return { ok: false, msg: seats === 1 ? 'Connect to the internet to turn on this membership, then try again.' : 'Connect to the internet to add this phone to the family membership, then try again.' }; }
   }
 
   async function redeem(raw) {
@@ -2084,7 +2086,7 @@
     if (c.k === 'owner' && NATIVE) { try { await importChars((d) => d.group === 'secret'); } catch { /* the pass still works; pets can come later */ } }
     let seat = 0;
     if (c.k === 'plan' && c.m) {
-      const cl = await claimSeat(codeOnly(raw), seatOf(raw));
+      const cl = await claimSeat(codeOnly(raw), seatOf(raw), c.m);
       if (!cl.ok) return toast(cl.msg, 5000);
       seat = cl.seat;
     }
@@ -2274,7 +2276,7 @@
       if (map.plan) state.storePlans[map.plan] = e.expirationDateMillis || (e.expirationDate ? Date.parse(e.expirationDate) : Date.now() + 3650 * DAY);
       if (map.pack) state.storePacks[map.pack] = true;
     }
-    if (!wasMember && isMember() && !state.storeBonus) { state.storeBonus = true; earn(200, true); toast('🏡 Welcome to the family membership! +200 coins', 4000); }
+    if (!wasMember && isMember() && !state.storeBonus) { state.storeBonus = true; earn(200, true); const pl = Object.keys(CFG.plans).find(isPlan); toast(`${CFG.plans[pl].e} Welcome to the ${CFG.plans[pl].n.toLowerCase()}! +200 coins`, 4000); }
     save(); syncUI();
   }
   const packagesFor = (item) => iapPackages.filter((p) => (IAP.products[p.product.identifier] || {}).item === item);

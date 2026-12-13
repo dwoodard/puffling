@@ -50,7 +50,8 @@
   const MONTH = 30.44 * 24 * 3600e3;
   function optionsFor(kind) {
     if (kind === 'plan:family') return `<p class="muted">Works on up to 6 family phones and tablets: the family shares this one code (it shows up as a QR code in their Memberships screen).</p><label for="months">How long</label><select id="months"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12" selected>1 year</option></select>`;
-    if (kind === 'plan:classroom') return `<label for="months">How long</label><select id="months"><option value="12" selected>1 school year (12 months)</option><option value="6">6 months</option><option value="1">1 month (pilot)</option></select>`;
+    if (kind === 'plan:individual') return `<p class="muted">Works on one phone or tablet.</p><label for="months">How long</label><select id="months"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12" selected>1 year</option></select>`;
+    if (kind === 'plan:classroom') return `<p class="muted">One classroom account (one device) with up to 8 rooms for pets.</p><label for="months">How long</label><select id="months"><option value="12" selected>1 school year (12 months)</option><option value="6">6 months</option><option value="1">1 month (pilot)</option></select>`;
     if (kind === 'pack:season') return `<label for="season">Which season</label><select id="season">${seasonInstances().map((s) => `<option value="${s.key}">${esc(s.label)}</option>`).join('')}</select>`;
     if (kind === 'coins') return `<label for="qty">How many coins</label><input id="qty" type="number" min="1" max="5000" value="100">`;
     if (kind === 'egg') return `<label for="sp">Which pet</label><select id="sp">${Object.entries(pets.species).map(([k, s]) => `<option value="${k}">${esc(s.name)}${s.group === 'seasonal' ? ' (seasonal)' : s.group === 'secret' ? ' (secret)' : ''}</option>`).join('')}</select><p class="muted">Secret pets aren't inside the App Store and Google Play apps. Redeeming this code in the app downloads the pet from the website (needs internet once), then it stays on that phone.</p>`;
@@ -80,7 +81,7 @@
   async function makeCode() {
     const kind = $('kind').value, [k, p] = kind.split(':');
     const c = { v: 1, id: newId(), k, iat: Date.now() };
-    if (k === 'plan') { c.p = p; c.u = Date.now() + (+$('months').value) * MONTH; if (p === 'family') c.m = 6; }
+    if (k === 'plan') { c.p = p; c.u = Date.now() + (+$('months').value) * MONTH; c.m = p === 'family' ? 6 : 1; }   // seats: family codes work on 6 devices, the rest on one
     if (k === 'pack') { c.p = p; if (p === 'season') c.s = $('season').value; }
     if (k === 'coins') c.q = Math.max(1, Math.min(5000, +$('qty').value | 0));
     if (k === 'egg') c.p = $('sp').value;
@@ -130,7 +131,7 @@
   function familySeats(code) {
     try {
       const c = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.split('.')[0].replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((code.split('.')[0].length + 3) % 4)), (ch) => ch.charCodeAt(0))));
-      return c.k === 'plan' && c.m ? Array.from({ length: c.m }, (_, i) => `${code}.s${i + 1}`) : null;
+      return c.k === 'plan' && c.m > 1 ? Array.from({ length: c.m }, (_, i) => `${code}.s${i + 1}`) : null;
     } catch { return null; }
   }
   function drawQr(cv, text) {

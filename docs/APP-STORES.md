@@ -59,19 +59,21 @@ Built in with **RevenueCat** (`@revenuecat/purchases-capacitor`, iOS 15+). Until
 
    | Product ID | Type | Price (suggested) |
    |---|---|---|
-   | `puffling.family.monthly` | Auto-renewing subscription (group "Family") | $2.99 / month |
-   | `puffling.family.yearly` | Auto-renewing subscription (same group) | $24.99 / year |
+   | `puffling.individual.monthly` | Auto-renewing subscription (group "Membership"; one device) | $0.99 / month |
+   | `puffling.individual.yearly` | Auto-renewing subscription (same group) | $10 / year |
+   | `puffling.family.monthly` | Auto-renewing subscription (same group; up to 6 devices) | $3.99 / month |
+   | `puffling.family.yearly` | Auto-renewing subscription (same group) | $35 / year |
    | `puffling.rooms2` | Non-consumable (+2 rooms) | $1.99 |
    | `puffling.rooms4` | Non-consumable (Big house, +4 rooms; the house tops out at 8) | $2.99 |
    | `puffling.deluxe` | Non-consumable | $2.99 |
    | `puffling.seasonpass` | Consumable (unlocks the season that's on now) | $1.99 |
-   | `puffling.classroom.yearly` | Optional subscription, if Apple asks for classrooms to be buyable in the app | $39 / year |
+   | `puffling.classroom.yearly` | Optional subscription, if Apple asks for classrooms to be buyable in the app (one classroom account, up to 8 pet rooms) | $39 / year |
 
    In App Store Connect: your app → Monetization → Subscriptions / In-App Purchases. In Play Console: Monetize → Products.
 
    **Family Sharing (Apple):** turn on *Family Sharing* for both family subscriptions (and the room/deluxe packs if you like). Everyone in the buyer's Apple family, up to 6 people, then gets the membership by tapping ↩️ Restore purchases. Every family membership also comes with 6 family codes: in the app, the parent opens **⚙️ Settings → Family devices** and the code server (`server/README.md`) sets up the family after checking the purchase with RevenueCat. That covers Android (Google Play can't share in-app purchases with family) and iPhones outside the Apple family.
 2. **RevenueCat** (free to start at revenuecat.com): create a project, add the iOS app and the Android app, and connect them to the stores with the keys RevenueCat asks for.
-3. In RevenueCat, create **entitlements** `family`, `classroom`, `rooms2`, `rooms4`, `deluxe` and attach the matching products. Create one **offering** (make it Current) holding a package for every product.
+3. In RevenueCat, create **entitlements** `individual`, `family`, `classroom`, `rooms2`, `rooms4`, `deluxe` and attach the matching products. Create one **offering** (make it Current) holding a package for every product.
 4. Copy the two **public SDK keys** (Project settings → API keys) into `play/config.js` → `store.revenuecat.ios` / `.android`, then `npx cap sync`.
 5. Test with sandbox accounts: TestFlight on iPhone, a license tester on the Play closed-testing track.
 
