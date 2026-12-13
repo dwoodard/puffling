@@ -2393,6 +2393,7 @@
     $('playroom').hidden = false; syncTabbar();
     const c = $('prScene');
     pr = { c, x: c.getContext('2d'), bg: prBackground(), actors: [], next: 0, loop: 0, met: {} };
+    prRenderPets();
     pr.x.imageSmoothingEnabled = false;
     prSay(prPets().length ? '' : 'No one is up for playing right now. Sleeping pets and eggs stay in their rooms.');
     if (prPets().length) { prSpawn(performance.now()); if (prPets().length > 1) setTimeout(() => pr && prSpawn(performance.now()), 1800); }
@@ -2406,13 +2407,43 @@
   $('prClose').onclick = closePlayroom;
   function prPets() { return state.pets.filter((q) => q.stage !== 'egg' && !q.away && !q.asleep && !hatching.has(q.id)); }
   let prLogAt = 0;
-  function prSay(t) { if (t) { $('prLog').textContent = t; prLogAt = performance.now(); } else if (!$('prLog').textContent.trim() || $('prLog').textContent === '…') $('prLog').textContent = 'The playroom is open!'; }
-  function prSpawn(now) {
+  let prHold = 0;
+  function prSay(t, hold) {
+    if (t && performance.now() < prHold && !hold) return;          // a message about a pet you called stays up for a moment
+    if (hold) prHold = performance.now() + hold;
+    if (t) { $('prLog').textContent = t; prLogAt = performance.now(); } else if (!$('prLog').textContent.trim() || $('prLog').textContent === '…') $('prLog').textContent = 'The playroom is open!'; }
+  function prSpawn(now, who) {
     const here = new Set(pr.actors.map((a) => a.p)), free = prPets().filter((q) => !here.has(q));
-    if (!free.length) return;
-    const p = pick(free), fromLeft = Math.random() < 0.5;
-    pr.actors.push({ p, x: fromLeft ? -FW : PW, tx: 8 + Math.random() * (PW - FW - 16), mode: 'walk', t0: now, until: 0, left: 2 + Math.floor(Math.random() * 3) });
-    prSay(`${p.name} wanders into the playroom`);
+    if (!free.length || (who && !free.includes(who))) return;
+    const p = who || pick(free), fromLeft = Math.random() < 0.5;
+    pr.actors.push({ p, x: fromLeft ? -FW : PW, tx: who ? PW / 2 - FW / 2 + (Math.random() * 30 - 15) : 8 + Math.random() * (PW - FW - 16), mode: 'walk', t0: now, until: 0, left: who ? 4 : 2 + Math.floor(Math.random() * 3), called: !!who });
+    prSay(who ? `${p.name} heard you and comes running! 🏃` : `${p.name} wanders into the playroom`, who ? 2500 : 0);
+  }
+  // the pet buttons under the playroom: call a pet in, or get one that's already here excited
+  function prRenderPets() {
+    const box = $('prPets'), pets = state.pets.filter((q) => q.stage !== 'egg');
+    box.innerHTML = pets.length ? pets.map((q) => `<button class="pr-pet" data-call="${q.id}" ${q.away || q.guest ? 'disabled' : ''}><canvas width="32" height="32"></canvas><span>${esc(q.name)}</span>${q.away ? '<small>away</small>' : q.asleep ? '<small>💤</small>' : ''}</button>`).join('')
+      : '<p class="small center">Hatch a pet to fill the playroom!</p>';
+    box.querySelectorAll('[data-call]').forEach((el) => {
+      const q = state.pets.find((x) => x.id === el.dataset.call);
+      thumb(el.querySelector('canvas'), petFile(q), q.asleep ? `${q.stage}_sleep` : `${q.stage}_happy`);
+      el.onclick = () => callPet(q);
+    });
+  }
+  function callPet(q) {
+    if (!pr || !q || q.away) return;
+    const now = performance.now();
+    if (q.asleep) { tick(); q.asleep = false; cheerUp(q, -(persona(q).wake || 5)); save(); prRenderPets(); }
+    const a = pr.actors.find((x) => x.p === q);
+    if (a) {                       // already here: a happy little bounce and hearts
+      if (a.mate && a.mate.mate === a) { a.mate.mate = null; a.mate.mode = 'idle'; a.mate.until = now + 800; }
+      a.mate = null; a.act = { anim: 'happy', ms: 2600, path: (t) => ({ x: 32, y: -Math.abs(Math.sin(t * Math.PI * 4)) * 8 }), fx: 'thinkheart' };
+      a.mode = 'skill'; a.t0 = now; a.until = now + 2600; a.left = Math.max(a.left, 2);
+      q.stats.fun = clamp(q.stats.fun + 3); befriend(q, 2); sfx('happy');
+      prSay(pick([`${q.name} is so excited to see you! 💖`, `${q.name} bounces with joy!`, `${q.name} wiggles happily! 🥰`]), 2500);
+      return;
+    }
+    prSpawn(now, q); sfx('happy');
   }
   function prDecide(a, now) {
     const p = a.p, others = pr.actors.filter((b) => b !== a && b.mode === 'idle' && Math.abs(b.x - a.x) < 60);
@@ -2435,6 +2466,7 @@
   function prStep(now) {
     const dt = Math.min(50, now - (pr.last || now)); pr.last = now;
     if (now > pr.next) { pr.next = now + 4000 + Math.random() * 5000; if (pr.actors.length < Math.min(4, prPets().length)) prSpawn(now); }
+    if (pr.actors.length > 6) { const extra = pr.actors.find((a) => !a.called && a.mode !== 'walk'); if (extra) { extra.mode = 'walk'; extra.exit = true; extra.tx = extra.x < PW / 2 ? -FW - 4 : PW + 4; } }
     for (const a of pr.actors.slice()) {
       if (!prPets().includes(a.p)) { pr.actors.splice(pr.actors.indexOf(a), 1); continue; }   // fell asleep, went to Grandma's…
       if (a.mode === 'walk') {
