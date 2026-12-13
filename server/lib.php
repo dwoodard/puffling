@@ -4,6 +4,16 @@ const PUBLIC_JWK = ['x' => 'JuKAlV95Di2xHlUc-QRaXMQ8QBO9vQd-5TzNbA3JUXg', 'y' =>
 const REVOKED_URL = 'https://dwoodard.github.io/puffling/play/revoked.json';
 const FAMILY_SEATS = 6;
 
+// Forge's Environment tab writes a .env file next to public/; PHP doesn't read it on its own.
+(function () {
+  $f = dirname(__DIR__) . '/.env';
+  if (!is_readable($f)) return;
+  foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+    if (!preg_match('/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/', $line, $m) || getenv($m[1]) !== false) continue;
+    putenv($m[1] . '=' . trim($m[2], " \t\"'"));
+  }
+})();
+
 function cors_json() {
   header('Content-Type: application/json');
   header('Access-Control-Allow-Origin: *');

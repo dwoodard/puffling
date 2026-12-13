@@ -1,0 +1,56 @@
+# Checks the website, game and family code server on every push to main,
+# then tells Forge to deploy (only if every check passed).
+# Needs the repository secret FORGE_DEPLOY_URL: Forge → site → Settings → Deployments → Deploy hook URL.
+name: Website check and deploy
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['native/**', 'docs/**', 'notes.md', 'README.md', '.github/workflows/android.yml']
+  workflow_dispatch:
+concurrency:
+  group: website-deploy
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build public/
+        run: bash server/build-public.sh
+      - name: PHP syntax
+        run: for f in server/*.php; do php -l "$f"; done
+      - name: JavaScript syntax
+        run: for f in *.js play/*.js; do node --check "$f"; done
+      - name: JSON files parse
+        run: |
+          for f in play/*.json play/pets/*.json play/manifest.webmanifest; do
+            node -e "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))" "$f"
+          done
+      - name: Smoke test (pages load, code server answers)
+        run: |
+          (cd public && php -S 127.0.0.1:8080 >/dev/null 2>&1 &)
+          sleep 1
+          for p in / play/ privacy.html maker.html play/pets/pets.json play/seasons.json; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080/$p")
+            echo "$p $code"; [ "$code" = 200 ]
+          done
+          curl -s -X POST http://127.0.0.1:8080/claim.php -H 'Content-Type: application/json' \
+            -d '{"code":"bad","status":true}' | tee /dev/stderr | grep -q '"ok":false'
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy on Forge
+        env:
+          FORGE_DEPLOY_URL: ${{ secrets.FORGE_DEPLOY_URL }}
+        run: |
+          if [ -z "$FORGE_DEPLOY_URL" ]; then
+            echo "::warning::FORGE_DEPLOY_URL secret isn't set, so nothing was deployed."
+            exit 0
+          fi
+          curl -fsS -X POST "$FORGE_DEPLOY_URL"
+          echo "Forge deployment started."

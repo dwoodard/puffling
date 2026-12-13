@@ -9,21 +9,32 @@ A family membership comes with **6 family codes**, one per family member's phone
 
 ## Put it on Laravel Forge
 
-1. In Forge, create a site (for example `codes.zibblezabble.com`) with PHP 8 and no framework. Turn on HTTPS (SSL → Let's Encrypt).
-2. Upload `lib.php`, `claim.php` and `family.php` into the site's `public` folder.
-3. Environment variables (Forge → site → Environment, or the PHP-FPM pool):
-   - `PUFFLING_PRIVATE_JWK`: the private key. Put `private.jwk.json` (the same key the admin page uses) **outside** `public`, for example `/home/forge/puffling/private.jwk.json`, and set this to that path.
-   - `REVENUECAT_SECRET_KEY`: a **secret** API key from RevenueCat → Project settings → API keys (starts with `sk_`). Never put it in the game.
-   - `PUFFLING_CLAIM_DB` (optional): where the SQLite file goes. The default is one folder above `public`, so it can't be downloaded.
-   - `PUFFLING_FAMILY_ENTITLEMENT` (optional): the RevenueCat entitlement id, if it isn't `family`.
-4. In `play/config.js`, set `codeServer: 'https://codes.zibblezabble.com/'`, commit, and rebuild the apps.
+The whole site (website, game, pet maker and this code server) runs from one Forge site. `server/build-public.sh` copies everything Forge serves into `public/`.
+
+1. **New site:** project type **Generic PHP** (not Laravel), repository `dwoodard/puffling`, branch `main`, web directory `/public`, PHP 8.x. Turn off "Install Composer dependencies" and turn off zero-downtime deployments. No database.
+2. **Deploy script** (Settings → Deployments):
+   ```bash
+   cd $FORGE_SITE_PATH
+   git pull origin $FORGE_SITE_BRANCH
+   bash server/build-public.sh
+   ```
+   Turn **off** "Push to deploy" (quick deploy). GitHub deploys instead, and only after the checks pass (`.github/workflows/website.yml`).
+3. **Deploy hook:** copy the site's deploy hook URL into GitHub → repo Settings → Secrets and variables → Actions → New repository secret named `FORGE_DEPLOY_URL`.
+4. **Environment** (Forge → site → Environment). `lib.php` reads this `.env` file:
+   ```
+   PUFFLING_PRIVATE_JWK=/home/forge/puffling-private.jwk.json
+   REVENUECAT_SECRET_KEY=sk_...
+   ```
+   Upload the private key file (the same key the admin page uses) to that path, **outside** the site folder. `REVENUECAT_SECRET_KEY` is a secret key from RevenueCat → Project settings → API keys (starts with `sk_`); never put it in the game. Optional: `PUFFLING_CLAIM_DB` (where the SQLite file goes; the default is the site folder, outside `public`) and `PUFFLING_FAMILY_ENTITLEMENT` (if the RevenueCat entitlement isn't `family`).
+5. **HTTPS:** `*.on-forge.com` addresses come with it. For a custom domain, add it under Domains and issue a Let's Encrypt certificate.
+6. When it works, set `codeServer` in `play/config.js` to the site address (e.g. `'https://pufflings.on-forge.com/'`), commit, and rebuild the apps.
 
 If `codeServer` is empty, the app shows nothing about family sharing. (Admin-made family codes still unlock the membership, without the one-device limit.)
 
 ## Check it
 
 ```bash
-curl -s -X POST https://codes.zibblezabble.com/claim.php -H 'Content-Type: application/json' \
+curl -s -X POST https://pufflings.on-forge.com/claim.php -H 'Content-Type: application/json' \
   -d '{"code":"<a family code>","status":true}'
 # {"ok":true,"seats":6,"used":[1]}
 ```
