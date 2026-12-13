@@ -727,10 +727,10 @@
     happy:    { e: '😊', n: 'Happy', t: (n) => `${n} is happy.` },
     okay:     { e: '🙂', n: 'Okay', t: (n) => `${n} is doing okay.` },
   };
-  function feeling(p = state.pet) {
+  function feeling(p = state.pet, evenAsleep) {     // evenAsleep: how they'd feel awake (for the house view)
     if (!p || p.stage === 'egg' || p.away) return 'okay';
     const s = p.stats, F = feelOf(p), low = Math.min(s.hunger, s.energy, s.hygiene, s.fun);
-    if (p.asleep) return 'sleepy';
+    if (p.asleep && !evenAsleep) return 'sleepy';
     if (s.hunger < 12) return 'starving';
     if (F.cheer < 30) return 'grumpy';
     if (F.friends < 30) return 'lonely';
@@ -1738,7 +1738,7 @@
     const W = WALL * 3 + RW * 2 + 12, H = ROOF + floors * (RH + WALL) + WALL + 6;
     openSheet('Your house', `
       <p class="small">Every pet has its own room. Tap a room to go there.</p>
-      <canvas id="house" width="${W}" height="${H}" class="house" aria-label="Your house"></canvas>
+      <div class="house-wrap"><canvas id="house" width="${W}" height="${H}" class="house" aria-label="Your house"></canvas><div id="houseTags"></div></div>
       ${canAddRoom() ? `<button class="btn primary" id="addRoom">➕ Add a room (${n} of ${maxRooms()})</button>` : `<p class="small center">Your house is full: ${maxRooms()} rooms! A grown-up pet can retire to the Meadow to make room.${maxRooms() < MAX_ROOMS ? ` Grown-ups can add rooms (up to ${MAX_ROOMS}) with a membership or a room pack.` : ''}</p>`}
       <button class="btn" id="toMeadow">🌼 The Meadow${state.meadow.length ? ` (${state.meadow.length})` : ''}</button>`, (b) => {
       b.querySelector('#toMeadow').onclick = openMeadow;
@@ -1748,8 +1748,24 @@
         const floor = Math.floor(i / 2), col = i % 2;
         return { x: 6 + WALL + col * (RW + WALL), y: H - 6 - (floor + 1) * (RH + WALL) };
       };
+      // each room's corner: a status dot (green fine, yellow could use care, red needs care) and how the pet feels
+      let tagsAt = 0, tagsHtml = '';
+      const tags = (now) => {
+        if (now - tagsAt < 1000) return;
+        tagsAt = now;
+        const html = state.pets.map((p, i) => {
+          const { x: cx, y: cy } = cell(i), pos = `left:${(cx + 2) / W * 100}%;top:${(cy + 2) / H * 100}%`;
+          if (p.stage === 'egg') return `<span class="room-tag" style="${pos}">🥚</span>`;
+          if (p.away) return `<span class="room-tag" style="${pos}">${p.away.th ? '🎒' : '🧳'}</span>`;
+          const f = feeling(p, true), low = Math.min(p.stats.hunger, p.stats.energy, p.stats.hygiene, p.stats.fun);
+          const dot = needsCare(p) || FEELINGS[f].no ? 'bad' : low < 50 || ['bored', 'lonely', 'okay'].includes(f) ? 'meh' : 'good';
+          return `<span class="room-tag" style="${pos}" title="${esc(p.name)}: ${FEELINGS[f].n}"><i class="dot ${dot}"></i>${FEELINGS[f].e}</span>`;
+        }).join('');
+        if (html !== tagsHtml) { tagsHtml = html; b.querySelector('#houseTags').innerHTML = html; }
+      };
       const draw = (now) => {
         if (sheetWrap.hidden || !document.body.contains(c)) { houseLoop = 0; return; }
+        tags(now);
         x.clearRect(0, 0, W, H);
         const top = H - 6 - floors * (RH + WALL) - WALL;
         // roof + chimney
@@ -1781,7 +1797,6 @@
               x.fillStyle = '#ffd24a'; x.fillRect(dx + 16 + Math.round(Math.sin(now / 120 + i) * 2), dy - 4, 1, 3);
             } else drawFrame(x, petFile(p), anim, i * 300, now, cx + 8, cy + RH - FH - 1, false);
             if (p.asleep) { x.fillStyle = 'rgba(25,20,70,.4)'; x.fillRect(cx, cy, RW, RH); }
-            if (needsCare(p)) { x.fillStyle = '#ff5a5a'; x.fillRect(cx + RW - 6, cy + 2, 4, 4); }
             if (i === state.active) { x.strokeStyle = '#ffd24a'; x.lineWidth = 1; x.strokeRect(cx + 0.5, cy + 0.5, RW - 1, RH - 1); }
           } else if (i === n && canAddRoom()) {
             x.fillStyle = '#e8c3ab'; x.fillRect(cx, cy, RW, RH);

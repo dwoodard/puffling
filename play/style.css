@@ -329,3 +329,11 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 .tool-list .btn { justify-content: flex-start; text-align: left; }
 .tool-list .btn small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
 .tool-list .btn > span { font-size: 22px; margin-right: 10px; }
+
+/* house view: status dot and mood in each room's corner */
+.house-wrap { position: relative; }
+.house-wrap .house { margin-bottom: 12px; }
+#houseTags { position: absolute; inset: 0; pointer-events: none; }
+.room-tag { position: absolute; display: flex; align-items: center; gap: 3px; padding: 1px 6px 1px 4px; border-radius: 99px; background: rgba(255,255,255,.85); font-size: 16px; line-height: 1.2; }
+.room-tag .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.dot.good { background: #3fbf6f; } .dot.meh { background: #f2b33d; } .dot.bad { background: #e5484d; }
