@@ -5,7 +5,8 @@
          Autumn (super rare: his own autumn art). Only the greens change; his twig browns stay.
   Larry  blue/gray: Moonlight, Slate, Storm (normal); Blue Moon, Pink Moon, Harvest Moon (rare, a hint of color);
          Full Moon (super rare). Every grown-up Larry shimmers like the moon (a soft light sweeping across him).
-  Sam    light gray: rare coats keep him gray with an outline in the food's color and lightly colored feet;
+  Sam    light gray: rare coats keep him gray with an outline in the food's color and lightly colored feet
+         (his goggles, eyes and face keep their own dark lines);
          Starlight (super rare): a night-blue outline, gold feet and gold sparkles.
   John   Black Gold (super rare): shiny black with gold sparkles.
 
@@ -120,13 +121,22 @@ def sam():
         for y in range(bottom - 7, bottom + 1):
             for x in range(x0, x0 + 32):
                 if px0[x, y][3] > 128 and px0[x, y][:3] in SKIN: feet.add((x, y))
+    # his face (goggles, eyes, mouth) keeps its dark lines: any outline pixel touching his skin or eyes
+    FACE = SKIN | {(0xd9, 0x82, 0x10), (0xff, 0xc5, 0x1b), (0xff, 0xff, 0xff), (0x59, 0x35, 0x39)}
+    def face_line(x, y):
+        x0, y0 = x - x % 32, y - y % 32
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                nx, ny = x + dx, y + dy
+                if x0 <= nx < x0 + 32 and y0 <= ny < y0 + 32 and px0[nx, ny][3] > 128 and px0[nx, ny][:3] in FACE: return True
+        return False
     def style(line, foot, sparkle=None):
         out = base.copy(); px = out.load()
         for y in range(out.height):
             for x in range(out.width):
                 c = px[x, y]
                 if c[3] < 128: continue
-                if c[:3] == OUT: px[x, y] = line + (c[3],)
+                if c[:3] == OUT and not face_line(x, y): px[x, y] = line + (c[3],)
                 elif (x, y) in feet: px[x, y] = mix(c, foot, 0.5) + (c[3],)
                 elif sparkle and hls(c)[1] > 0.6 and (x * 7 + y * 13) % 37 == 0: px[x, y] = sparkle + (c[3],)
         return out
