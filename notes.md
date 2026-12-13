@@ -1,4 +1,4 @@
-# Puffling: remaining to-dos and notes
+# Pufflings: remaining to-dos and notes
 
 _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 
@@ -128,7 +128,7 @@ Every season below has art and releases **automatically** at local midnight on i
 
 - [ ] Privacy policy: add the contact email; mention reminders and the widget (both on-device only); re-check before each store submission. (Family codes, the pet maker and secret-pet downloads are already covered.)
 - [ ] **Terms of use page** (Google Play and subscriptions need one; iPhone currently links Apple's standard EULA).
-- [ ] Quick trademark check on the name "Puffling" in the app stores and USPTO before printing anything.
+- [ ] Quick trademark check on the name "Pufflings" in the app stores and USPTO before printing anything.
 - [ ] COPPA: we collect nothing about kids. Keep it that way for any new feature (no accounts, no analytics with IDs, no chat).
 - [ ] All pets are original designs. Keep avoiding look-alikes of famous characters (in-house art reviewed in the editor before release).
 

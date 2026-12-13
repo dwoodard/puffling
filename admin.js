@@ -102,12 +102,12 @@
     const out = $('out'); out.hidden = false;
     out.innerHTML = `<p><strong>${esc(entry.what)}</strong>${entry.note ? ` for ${esc(entry.note)}` : ''}</p>
       <div class="qr"><canvas id="qr"></canvas></div>
-      <p class="muted">Share the link (it redeems when opened), or have them scan the QR code in Puffling (💌 Visit → 📷 Scan code), or paste the code in Settings → Memberships.</p>
+      <p class="muted">Share the link (it redeems when opened), or have them scan the QR code in Pufflings (💌 Visit → 📷 Scan code), or paste the code in Settings → Memberships.</p>
       <div class="codebox">${esc(link)}</div>
       <div class="row-actions">
         <button class="btn primary" id="cpLink">📋 Copy link</button>
         <button class="btn" id="cpCode">📋 Copy code only</button>
-        <a class="btn" href="mailto:?subject=${encodeURIComponent('A Puffling gift for you')}&body=${encodeURIComponent(`Here's your Puffling gift: ${entry.what}.\n\nOpen this link on the phone where you play Puffling:\n${link}\n\nUsing the Home Screen app? Copy the link, then in Puffling go to Settings → Memberships, packs and codes, and paste it.`)}">✉️ Email it</a>
+        <a class="btn" href="mailto:?subject=${encodeURIComponent('A Pufflings gift for you')}&body=${encodeURIComponent(`Here's your Pufflings gift: ${entry.what}.\n\nOpen this link on the phone where you play Pufflings:\n${link}\n\nUsing the Home Screen app? Copy the link, then in Pufflings go to Settings → Memberships, packs and codes, and paste it.`)}">✉️ Email it</a>
       </div>`;
     const fam = familySeats(entry.code);
     if (fam) {
@@ -169,7 +169,7 @@
       const l = ledger(), have = new Set(l.map((e) => e.id));
       for (const e of incoming) if (e && e.id && e.code && !have.has(e.id)) l.push(e);
       l.sort((x, y) => y.created - x.created); saveLedger(l); renderLedger(); renderRevoked(); flash(`Imported ${incoming.length} codes`);
-    } catch { alert("That file isn't a Puffling codes backup."); }
+    } catch { alert("That file isn't a Pufflings codes backup."); }
   };
 
   // ---------- seasons + plans ----------

@@ -1301,11 +1301,14 @@ def creature(f, pal, stage, y_off=0, squash=0.0, eyes="open", mouth="smile",
             f.glyph(int(cx - rx) - 4, int(cy + ry) - 4 + y_off * 0, BERRY if e[1] else BERRY_BIT, BASE["berry"])
         elif kind == "crumbs":
             f.glyph(int(cx) - 2, m + 3, CRUMBS, BASE["berry"])
-        elif kind in ("think", "say"):        # ("think"/"say", x, y, content)
+        elif kind in ("think", "say", "say_r"):  # ("think"/"say"/"say_r", x, y, content); say_r points down-right
             f.glyph(e[1], e[2], BUBBLE, None)
             f.glyph(e[1] + 1, e[2] + 1, BERRY if e[3] == "berry" else HEART, BASE["heart"])
             if kind == "think":
                 f.put(e[1] + 1, e[2] + 8, BASE["outline"]); f.put(e[1], e[2] + 10, BASE["outline"])
+            elif kind == "say_r":
+                f.glyph(e[1] + 4, e[2] + 6, ["ooo", ".oo", "..o"], None)
+                f.put(e[1] + 5, e[2] + 6, BASE["white"])
             else:
                 f.glyph(e[1], e[2] + 6, ["ooo", "oo.", "o.."], None)
                 f.put(e[1] + 1, e[2] + 6, BASE["white"])
@@ -1523,11 +1526,13 @@ def build_anims(pal):
         ]))
 
         # ---- actions ----
+        # Walk frames face LEFT: the tail is on the right, so the face looks the other way (face_dx < 0).
+        # The game and website mirror them when a pet walks right.
         A.append((f"{stage}_walk", 6, True, [
-            fr(lambda f: creature(f, pal, stage, y_off=-1, face_dx=2, lift=(-2, 0))),
-            fr(lambda f: creature(f, pal, stage, face_dx=2, extras=[("dust", 3)])),
-            fr(lambda f: creature(f, pal, stage, y_off=-1, face_dx=2, lift=(0, -2))),
-            fr(lambda f: creature(f, pal, stage, face_dx=2, extras=[("dust", 1)])),
+            fr(lambda f: creature(f, pal, stage, y_off=-1, face_dx=-2, lift=(-2, 0))),
+            fr(lambda f: creature(f, pal, stage, face_dx=-2, extras=[("dust", 26)])),
+            fr(lambda f: creature(f, pal, stage, y_off=-1, face_dx=-2, lift=(0, -2))),
+            fr(lambda f: creature(f, pal, stage, face_dx=-2, extras=[("dust", 28)])),
         ]))
         A.append((f"{stage}_trick_roll", 8, True, [
             rotated(lambda f, q=q: creature(f, pal, stage, eyes="happy", mouth="open"), q, stage,
@@ -1554,14 +1559,15 @@ def build_anims(pal):
             fr(lambda f: creature(f, pal, stage, y_off=-2, eyes="happy", mouth="smile",
                                   extras=[("tub", 1), ("sparkle", lo - 3, 6, False), ("sparkle", hi_ + 1, 3, True)])),
         ]))
-        sx, sy = (22, 0) if big else (21, 4)
+        # Like walking, the wave faces LEFT (away from the tail), with the heart sign on the face side.
+        sx, sy = (3, 0) if big else (4, 4)
         A.append((f"{stage}_visit", 4, True, [
-            fr(lambda f: creature(f, pal, stage, face_dx=2)),
-            fr(lambda f: creature(f, pal, stage, y_off=-3, squash=-0.6, face_dx=2, eyes="happy", mouth="open",
-                                  extras=[("say", sx, sy, "heart")])),
-            fr(lambda f: creature(f, pal, stage, squash=0.8, face_dx=2, eyes="happy", mouth="open",
-                                  extras=[("say", sx, sy, "heart")])),
-            fr(lambda f: creature(f, pal, stage, face_dx=2, eyes="happy", mouth="smile")),
+            fr(lambda f: creature(f, pal, stage, face_dx=-2)),
+            fr(lambda f: creature(f, pal, stage, y_off=-3, squash=-0.6, face_dx=-2, eyes="happy", mouth="open",
+                                  extras=[("say_r", sx, sy, "heart")])),
+            fr(lambda f: creature(f, pal, stage, squash=0.8, face_dx=-2, eyes="happy", mouth="open",
+                                  extras=[("say_r", sx, sy, "heart")])),
+            fr(lambda f: creature(f, pal, stage, face_dx=-2, eyes="happy", mouth="smile")),
         ]))
     return A
 

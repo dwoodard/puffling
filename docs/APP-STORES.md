@@ -1,4 +1,4 @@
-# Getting Puffling into the App Store and Google Play
+# Getting Pufflings into the App Store and Google Play
 
 The game in `/play` is wrapped as a native app with **Capacitor 8** (in `/native`). The same code runs on the web, on iPhone and on Android. Capacitor 8 is used on purpose: it still supports **iOS 15** (iPhone 7 and up) and **Android 7** (API 24). Capacitor 9 needs iOS 16, which would leave the iPhone 7 out.
 
@@ -47,7 +47,7 @@ Change the game in `/play` as usual. Run `npx cap sync` before each app build.
 - [ ] Parental gate before any purchase, link out, or permission prompt (the math question already guards prices, codes and links)
 
 **Google Play**
-- [ ] Target audience: under 13, which puts Puffling under the **Families policy**
+- [ ] Target audience: under 13, which puts Pufflings under the **Families policy**
 - [ ] Data safety form: no data collected or shared
 - [ ] Optionally opt in to be rated for Teacher Approved (inclusion isn't guaranteed)
 

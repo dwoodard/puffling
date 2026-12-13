@@ -24,8 +24,8 @@ public class PetWidgetProvider extends AppWidgetProvider {
     private static RemoteViews views(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.puffling_widget);
         String name = PetStore.prefs(c).getString("name", "");
-        v.setTextViewText(R.id.puffling_widget_name, name.isEmpty() ? "Puffling" : name);
-        v.setTextViewText(R.id.puffling_widget_line, name.isEmpty() ? "Open Puffling to pick an egg!" : PetStore.line(c));
+        v.setTextViewText(R.id.puffling_widget_name, name.isEmpty() ? "Pufflings" : name);
+        v.setTextViewText(R.id.puffling_widget_line, name.isEmpty() ? "Open Pufflings to pick an egg!" : PetStore.line(c));
         Bitmap pet = PetStore.crisp(PetStore.loadImage(c, "pet_idle.png"), 192);
         if (pet != null) v.setImageViewBitmap(R.id.puffling_widget_pet, pet);
         v.setOnClickPendingIntent(R.id.puffling_widget_root, PetStore.openApp(c));

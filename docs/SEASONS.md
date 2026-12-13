@@ -2,7 +2,7 @@
 
 One season at a time, roughly one a month. Each season has two (sometimes three) pets in year 1 and two different pets in year 2, then it repeats. Everyone gets **one free seasonal egg per season**; members (and season-pass buyers) get both. A pet a lot of kids love can be added to that season's `encore` list in `play/seasons.json` so it comes back every year.
 
-**Releases are automatic.** Each season opens at local midnight on its start date and closes after its end date, using the phone's own clock. The first time a player opens Puffling during a new season, an announcement pops up: the new eggs wobble, hatch, and reveal who's inside. Seasonal pets stay hidden from the Pet Book (and from mystery eggs and the website's "coming next" list) until a player hatches one, so each season is a surprise.
+**Releases are automatic.** Each season opens at local midnight on its start date and closes after its end date, using the phone's own clock. The first time a player opens Pufflings during a new season, an announcement pops up: the new eggs wobble, hatch, and reveal who's inside. Seasonal pets stay hidden from the Pet Book (and from mystery eggs and the website's "coming next" list) until a player hatches one, so each season is a surprise.
 
 The schedule lives in `play/seasons.json`. A pet only appears once its art exists, so draw each pair about a month ahead. The admin page shows this same timeline with "needs art" flags.
 

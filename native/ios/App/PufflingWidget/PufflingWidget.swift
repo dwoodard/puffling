@@ -14,7 +14,7 @@ struct PetEntry: TimelineEntry {
 
 struct PetProvider: TimelineProvider {
     func placeholder(in context: Context) -> PetEntry {
-        PetEntry(date: Date(), name: "Puffling", line: "Hi! 👋", image: nil)
+        PetEntry(date: Date(), name: "Pufflings", line: "Hi! 👋", image: nil)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (PetEntry) -> Void) {
@@ -42,12 +42,12 @@ struct PetProvider: TimelineProvider {
         var line = d?.string(forKey: "line") ?? ""
         if hungry > 0 && now >= hungry { line = "I'm hungry! 🍎" }
         else if bored > 0 && now >= bored { line = "Come play with me! 🎾" }
-        if name.isEmpty { line = "Open Puffling to pick an egg!" }
+        if name.isEmpty { line = "Open Pufflings to pick an egg!" }
         var image: UIImage? = nil
         if let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
             image = UIImage(contentsOfFile: dir.appendingPathComponent("pet.png").path)
         }
-        return PetEntry(date: date, name: name.isEmpty ? "Puffling" : name, line: line.isEmpty ? "Hi! 👋" : line, image: image)
+        return PetEntry(date: date, name: name.isEmpty ? "Pufflings" : name, line: line.isEmpty ? "Hi! 👋" : line, image: image)
     }
 }
 
@@ -88,7 +88,7 @@ struct PufflingWidget: Widget {
         StaticConfiguration(kind: "PufflingWidget", provider: PetProvider()) { entry in
             PufflingWidgetView(entry: entry)
         }
-        .configurationDisplayName("Puffling pet")
+        .configurationDisplayName("Pufflings pet")
         .description("Your pet on your Home Screen.")
         .supportedFamilies([.systemSmall])
     }

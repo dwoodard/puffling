@@ -1,6 +1,6 @@
 {
-  "name": "Puffling",
-  "short_name": "Puffling",
+  "name": "Pufflings",
+  "short_name": "Pufflings",
   "description": "Raise your own Puffling, a tiny pixel pet.",
   "start_url": "./",
   "scope": "./",

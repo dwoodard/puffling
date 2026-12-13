@@ -680,7 +680,15 @@
     const idle = `${name.split('_')[0]}_idle`;
     return !miss.includes(idle) ? idle : !miss.includes('adult_idle') ? 'adult_idle' : name;
   }
+  // Walk frames are drawn facing left (tail behind, on the right); everywhere else in the game "flip" means
+  // "facing left", so walk frames get mirrored the other way. Pets made in the pet maker walk as they were drawn.
+  function walkFacesLeft(file, name) {
+    if (!/_walk$/.test(name)) return false;
+    resolveAnim(file, name);
+    return !spInfo(FILE_SP[file]).mine;
+  }
   function drawFrame(c2d, file, name, t0, now, x, y, flip, fixed) {
+    if (walkFacesLeft(file, name)) flip = !flip;
     name = resolveAnim(file, name);
     const fr = animFrame(name, t0, now, fixed, file), img = sheet(file);
     if (!fr || !img) return false;
@@ -1228,8 +1236,13 @@
     const a = atlas.animations[resolveAnim(file, anim)];
     if (!a) return '';
     const c = document.createElement('canvas'); c.width = FW * n; c.height = FH;
-    const x = c.getContext('2d');
-    for (let i = 0; i < n; i++) x.drawImage(img, (i % a.frames) * FW, a.row * FH, FW, FH, i * FW, 0, FW, FH);
+    const x = c.getContext('2d'), mirror = walkFacesLeft(file, anim);  // the Android wanderer walks left to right
+    for (let i = 0; i < n; i++) {
+      x.save();
+      if (mirror) { x.translate((i + 1) * FW, 0); x.scale(-1, 1); x.drawImage(img, (i % a.frames) * FW, a.row * FH, FW, FH, 0, 0, FW, FH); }
+      else x.drawImage(img, (i % a.frames) * FW, a.row * FH, FW, FH, i * FW, 0, FW, FH);
+      x.restore();
+    }
     return c.toDataURL('image/png').split(',')[1];
   }
   let lastNativeSync = 0, lastNativeKey = '';
@@ -1271,7 +1284,7 @@
       if (p.stage === 'egg') opts.push({ t: Date.now() + Math.max(0, EGG_MS - p.age) / (state.speed || 1), body: '🥚 Your egg is ready to hatch! Come watch it.' });
       opts.sort((a, b) => a.t - b.t);
       if (!opts.length) return;
-      list.push({ id: REMIND_IDS[i], title: 'Puffling', body: opts[0].body, schedule: { at: new Date(daytime(Math.max(opts[0].t, Date.now() + 15 * MIN))), allowWhileIdle: true } });
+      list.push({ id: REMIND_IDS[i], title: 'Pufflings', body: opts[0].body, schedule: { at: new Date(daytime(Math.max(opts[0].t, Date.now() + 15 * MIN))), allowWhileIdle: true } });
     });
     if (list.length) { try { await ln.schedule({ notifications: list }); } catch (e) { /* notifications off */ } }
   }
@@ -1287,7 +1300,7 @@
         <button class="btn ${state.wander ? 'on' : ''}" id="wanderBtn">${state.wander ? 'On' : 'Off'}</button></div>
         ${state.wander ? `<div class="seg">${[30, 60, 120].map((m) => `<button class="btn ${mins === m ? 'on' : ''}" data-wmin="${m}">Every ${m < 60 ? `${m} min` : m === 60 ? 'hour' : '2 hours'}</button>`).join('')}</div>
         <button class="btn" id="wanderNow">👀 Show me now</button>` : ''}` : ''}
-      <p class="small">📱 <strong>Home Screen widget:</strong> long-press an empty spot on your Home Screen, tap ${ios ? '<strong>+</strong> (or Edit → Add Widget)' : '<strong>Widgets</strong>'}, and choose Puffling.</p>`;
+      <p class="small">📱 <strong>Home Screen widget:</strong> long-press an empty spot on your Home Screen, tap ${ios ? '<strong>+</strong> (or Edit → Add Widget)' : '<strong>Widgets</strong>'}, and choose Pufflings.</p>`;
   }
   function bindPhoneSettings(b) {
     const rb = b.querySelector('#remindBtn');
@@ -1296,7 +1309,7 @@
       gate(async () => {
         try {
           const perm = await LN().requestPermissions();
-          if (perm.display !== 'granted') { toast('Notifications are turned off for Puffling in the phone settings.', 4000); return openSettings(); }
+          if (perm.display !== 'granted') { toast('Notifications are turned off for Pufflings in the phone settings.', 4000); return openSettings(); }
           state.remind = true; save(); await scheduleReminders(); toast('🔔 Reminders on!');
         } catch (e) { toast("Couldn't turn on reminders on this phone."); }
         openSettings();
@@ -1308,8 +1321,8 @@
       gate(async () => {
         const inf = await NP().info();
         if (!inf.overlayAllowed) {
-          return openSheet('Wandering pet', `<p class="small">To let your pet walk across the screen, Android needs a grown-up to allow <strong>Display over other apps</strong> for Puffling.</p>
-            <ol class="small"><li>Tap the button below.</li><li>Find Puffling and switch it on.</li><li>Come back and turn on the wandering pet again.</li></ol>
+          return openSheet('Wandering pet', `<p class="small">To let your pet walk across the screen, Android needs a grown-up to allow <strong>Display over other apps</strong> for Pufflings.</p>
+            <ol class="small"><li>Tap the button below.</li><li>Find Pufflings and switch it on.</li><li>Come back and turn on the wandering pet again.</li></ol>
             <button class="btn primary" id="ovGo">Open phone settings</button>`, (bb) => { bb.querySelector('#ovGo').onclick = () => { NP().openOverlaySettings(); closeSheet(); }; });
         }
         state.wander = true; state.wanderMin = state.wanderMin || 60; save(); syncNative(true);
@@ -1340,7 +1353,7 @@
   }
   function askAds(then) {
     gate(() => openSheet('Reward videos', `
-      <p class="small">When your child's pet works on the computer, Puffling can show one short video (${ADS.maxSeconds} seconds or less) from a kid-safe ad network, then give ${ADS.reward} coins instead of ${ADS.noAdReward}.</p>
+      <p class="small">When your child's pet works on the computer, Pufflings can show one short video (${ADS.maxSeconds} seconds or less) from a kid-safe ad network, then give ${ADS.reward} coins instead of ${ADS.noAdReward}.</p>
       <ul class="small"><li>Always optional: kids can skip, and still get coins.</li><li>At most ${ADS.perDay} a day.</li><li>No personal information is collected or shared.</li><li>Members never see videos.</li></ul>
       <p class="small">You can change this any time in ⚙️ Settings.</p>
       <div class="seg"><button class="btn primary" id="adsYes">Allow videos</button><button class="btn" id="adsNo">No thanks</button></div>`, (b) => {
@@ -1448,7 +1461,7 @@
       }; });
       b.querySelectorAll('[data-gift]').forEach((el) => { el.onclick = () => {
         const g = state.eggGifts.splice(+el.dataset.gift, 1)[0], e = newEgg(g.sp);
-        e.gift = { from: 'Puffling', coat: null }; add(e); say(`🎁 A ${SP()[g.sp].name} egg! Keep it warm.`, 3000);
+        e.gift = { from: 'Pufflings', coat: null }; add(e); say(`🎁 A ${SP()[g.sp].name} egg! Keep it warm.`, 3000);
       }; });
       b.querySelectorAll('[data-seasonsp]').forEach((el) => { el.onclick = () => {
         const s = activeSeasons().find((x) => x.key === el.dataset.season), k = el.dataset.seasonsp;
@@ -1673,7 +1686,7 @@
       b.querySelector('#share').onclick = async () => {
         const url = codeFor(state.pet, false), text = `Come meet ${state.pet.name}, my ${SP()[state.pet.species].name}!`;
         try {
-          if (navigator.share) { await navigator.share({ title: 'Puffling', text, url }); return; }
+          if (navigator.share) { await navigator.share({ title: 'Pufflings', text, url }); return; }
         } catch (e) { if (e && e.name === 'AbortError') return; }
         try { await navigator.clipboard.writeText(url); toast('Link copied!'); }
         catch { openSheet('Your friend link', `<textarea class="field" readonly>${esc(url)}</textarea>`); }
@@ -1760,7 +1773,7 @@
   function syncUI() {
     const p = state.pet, egg = !p || p.stage === 'egg';
     const spName = p ? SP()[p.species].name : 'Puffling';
-    $('petName').textContent = !p ? 'Puffling' : egg ? eggLabel(p) : p.name;
+    $('petName').textContent = !p ? 'Pufflings' : egg ? eggLabel(p) : p.name;
     let stage = !p ? 'Pick an egg to begin' : egg ? 'Egg' : `${STAGE_LABEL[p.stage]} ${spName}`;
     if (p && p.stage === 'adult' && p.adultCoat) stage = `${SP()[p.species].coats[p.adultCoat].name} ${spName}`;
     if (p && p.asleep) stage += ' · sleeping';
@@ -1783,7 +1796,7 @@
     const hint = $('installHint');
     let framed = false; try { framed = window.self !== window.top; } catch { framed = true; }
     hint.hidden = isStandalone() || state.hintDismissed || framed;
-    $('hintLead').textContent = egg ? 'add Puffling to your Home Screen before it hatches.' : 'add Puffling to your Home Screen so your save is kept.';
+    $('hintLead').textContent = egg ? 'add Pufflings to your Home Screen before it hatches.' : 'add Pufflings to your Home Screen so your save is kept.';
     $('installBtn').hidden = !deferredInstall;
     $('installHow').textContent = deferredInstall ? '' : isIOS() ? 'In Safari, tap Share, then "Add to Home Screen".' : 'Use your browser menu: "Install app" or "Add to Home screen".';
     updateBars();
@@ -2096,7 +2109,7 @@
     } else if (c.k === 'furn' && FURN[c.p]) {
       state.furn[c.p] = (state.furn[c.p] || 0) + Math.max(1, c.q | 0); msg = `${FURN[c.p].e} ${FURN[c.p].n} added to your furniture!`;
     } else {
-      return toast("That code isn't for this version of Puffling. Try updating the app.", 3500);
+      return toast("That code isn't for this version of Pufflings. Try updating the app.", 3500);
     }
     state.redeemed.push(c.id);
     save(); closeSheet(); syncUI(); toast(msg, 4500);
@@ -2303,7 +2316,7 @@
       <a href="${esc(ios ? 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' : (CFG0.termsUrl || 'https://pufflings.on-forge.com/privacy.html'))}" target="_blank" rel="noopener">Terms of use</a></p>
       <button class="btn" id="restore">↩️ Restore purchases</button>` : '';
     openSheet('Memberships and packs', `
-      <p class="small">Puffling is free to play: every regular pet, coat, room and playdate, plus one free seasonal egg each season. These add extras and help us keep making new pets. There are no ads, except optional short reward videos that a grown-up can allow; members never see them.</p>
+      <p class="small">Pufflings is free to play: every regular pet, coat, room and playdate, plus one free seasonal egg each season. These add extras and help us keep making new pets. There are no ads, except optional short reward videos that a grown-up can allow; members never see them.</p>
       ${plans}
       ${familyShareHtml()}
       <h3>Packs (buy once, keep forever)</h3>${packs}
@@ -2431,7 +2444,7 @@
     });
   }
   function removeDevice(n, s) {
-    openSheet('Remove this device?', `<p class="small"><strong>${esc(s.name || s.kind)}</strong> (family code ${n}) will lose the family membership the next time it opens Puffling with internet. Its pets stay. Family code ${n} becomes free for another device.</p>
+    openSheet('Remove this device?', `<p class="small"><strong>${esc(s.name || s.kind)}</strong> (family code ${n}) will lose the family membership the next time it opens Pufflings with internet. Its pets stay. Family code ${n} becomes free for another device.</p>
       <div class="seg"><button class="btn primary" id="famDel">🚫 Remove</button><button class="btn" id="famBack">Cancel</button></div>`, (b) => {
       b.querySelector('#famDel').onclick = async () => {
         const j = await famCall({ action: 'remove', seat: n });
@@ -2445,7 +2458,7 @@
     const pl = state.plans.family, link = `${shareBase()}#redeem=${pl.code}.s${n}`;
     try { await loadScript('vendor/qrcode.min.js'); } catch { return toast('Could not load the code maker. Check your connection.'); }
     const { size, paint } = qrFor(link);
-    openSheet(`Family code ${n}`, `<p class="small center">On the family member's phone or tablet, open Puffling, tap 🪙 coins → 👪 Memberships, packs and codes → 📷 Scan, and scan this. It works on one device.</p>
+    openSheet(`Family code ${n}`, `<p class="small center">On the family member's phone or tablet, open Pufflings, tap 🪙 coins → 👪 Memberships, packs and codes → 📷 Scan, and scan this. It works on one device.</p>
       <div class="qr-wrap"><canvas id="seatQr" width="${size}" height="${size}" aria-label="Family code ${n}"></canvas></div>
       <div class="seg"><button class="btn" id="seatCopy">📋 Copy link</button><button class="btn" id="seatBack">← Family</button></div>`, (b) => {
       paint(b.querySelector('#seatQr'));
@@ -3027,7 +3040,7 @@
         <div><h4>👎 Doesn't like</h4><ul>${nopes.map((x) => `<li>${x}</li>`).join('') || '<li>Almost nothing!</li>'}</ul></div>
       </div>
       ${extra.length ? `<p class="cert-extra">${extra.join('<br>')}</p>` : ''}
-      <div class="cert-foot"><span>Puffling Pet Registry</span><span class="cert-stamp">🐾 OFFICIAL</span></div>
+      <div class="cert-foot"><span>Pufflings Pet Registry</span><span class="cert-stamp">🐾 OFFICIAL</span></div>
     </div>`;
   }
   function openCertificate(p, fresh) {
@@ -3162,7 +3175,7 @@
   function makerUrl() { return (CFG0.publicUrl || location.href).replace(/play\/.*$/, '').replace(/[^/]*$/, '') + 'maker.html'; }
   function openMadeImport() {
     openSheet('🎨 Add a pet you made', `
-      <p class="small">Draw your own pet at <a href="${esc(makerUrl())}" target="_blank" rel="noopener">the Puffling pet maker</a>, tap “Make my pet code”, then scan it or paste it here.</p>
+      <p class="small">Draw your own pet at <a href="${esc(makerUrl())}" target="_blank" rel="noopener">the Pufflings pet maker</a>, tap “Make my pet code”, then scan it or paste it here.</p>
       <textarea class="field" id="madeIn" placeholder="PUFFPET1.…" autocomplete="off"></textarea>
       <div class="seg"><button class="btn primary" id="madeAdd">Add my pet</button><button class="btn" id="madeScan">📷 Scan</button></div>
       ${(state.myPets || []).length ? `<h3>Pets you made</h3>${state.myPets.map((c, i) => { const k = window.PufflingCustom.keyOf(c), sp = SP()[k]; return sp ? `<div class="row"><canvas width="32" height="32" data-madethumb="${k}"></canvas><div class="grow"><strong>${esc(sp.name)}</strong></div>${state.pets.some((q) => q.species === k) || state.meadow.some((m) => m.species === k) ? '<span class="sub">Hatched</span>' : `<button class="btn" data-madedel="${i}">Remove</button>`}</div>` : ''; }).join('')}` : ''}`, (b) => {
@@ -3292,7 +3305,7 @@
       <h3>What should we play?</h3>
       <div class="seg">${games.map(([k, e, n]) => `<button class="btn" data-game="${k}">${e} ${n}</button>`).join('')}</div>
       <div class="qr-wrap"><canvas id="qrc" width="64" height="64" aria-label="Playdate QR code"></canvas></div>
-      <p class="small center">On your friend's phone: open Puffling, tap 💌 Visit, then 📷 Scan code. This code works for 15 minutes.</p>
+      <p class="small center">On your friend's phone: open Pufflings, tap 💌 Visit, then 📷 Scan code. This code works for 15 minutes.</p>
       <button class="btn primary" id="scanBack">📷 Now scan their code</button>`, (b) => {
       paintCode(b);
       b.querySelectorAll('[data-game]').forEach((el) => { el.onclick = () => { state.playGame = el.dataset.game; save(); paintCode(b); }; });
@@ -3314,7 +3327,7 @@
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
     } catch (e) {
-      msg.textContent = 'The camera is blocked. Allow camera access for Puffling in your phone settings, then try again.';
+      msg.textContent = 'The camera is blocked. Allow camera access for Pufflings in your phone settings, then try again.';
       return;
     }
     scan = { stream, timer: 0 };
@@ -3338,7 +3351,7 @@
           if (egg) { stopScanner(); receiveEgg(egg); return; }
           const got = parseFriend(hit.data);
           if (got) { stopScanner(); gotPlaydate(got); return; }
-          if (!warned) { msg.textContent = "That's not a Puffling playdate code."; warned = true; }
+          if (!warned) { msg.textContent = "That's not a Pufflings playdate code."; warned = true; }
         }
       }
       scan.timer = setTimeout(look, 180);
@@ -3555,12 +3568,12 @@
     const url = giftCode(p), { size, paint } = qrFor(url);
     openSheet(`A gift egg from ${p.name}`, `
       <div class="qr-wrap"><canvas id="qrg" width="${size}" height="${size}" aria-label="Gift egg QR code"></canvas></div>
-      <p class="small center">Your friend scans this in Puffling (💌 Visit → 📷 Scan code), or you can send it as a link.</p>
+      <p class="small center">Your friend scans this in Pufflings (💌 Visit → 📷 Scan code), or you can send it as a link.</p>
       <button class="btn" id="sendEgg">💌 Send as a link</button>`, (b) => {
       paint(b.querySelector('#qrg'));
       b.querySelector('#sendEgg').onclick = async () => {
-        const text = `${p.name} made you a ${SP()[p.species].name} egg in Puffling! 🥚`;
-        try { if (navigator.share) { await navigator.share({ title: 'A Puffling egg for you', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+        const text = `${p.name} made you a ${SP()[p.species].name} egg in Pufflings! 🥚`;
+        try { if (navigator.share) { await navigator.share({ title: 'A Pufflings egg for you', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
         try { await navigator.clipboard.writeText(url); toast('Link copied!'); } catch { openSheet('Gift egg link', `<textarea class="field" readonly>${esc(url)}</textarea>`); }
       };
     });
@@ -3608,7 +3621,7 @@
       state.stashed.push(...away);
       state.pets = state.pets.filter((q) => SP()[q.species]);
       state.active = Math.max(0, Math.min(state.active || 0, state.pets.length - 1));
-      setTimeout(() => toast(`${away.map((q) => q.name || 'An egg').join(' and ')} ${away.length > 1 ? 'are' : 'is'} staying at the website version of Puffling. They're safe!`, 5000), 1500);
+      setTimeout(() => toast(`${away.map((q) => q.name || 'An egg').join(' and ')} ${away.length > 1 ? 'are' : 'is'} staying at the website version of Pufflings. They're safe!`, 5000), 1500);
     }
     if (Array.isArray(state.friends)) state.friends = state.friends.filter((f) => SP()[f.sp] || (state.stashedFriends = (state.stashedFriends || []).concat([f])) && false);
     if (Array.isArray(state.meadow)) state.meadow = state.meadow.filter((m) => SP()[m.species] || (state.stashedMeadow = (state.stashedMeadow || []).concat([m])) && false);

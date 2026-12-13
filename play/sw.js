@@ -2,8 +2,8 @@
 // Only the core game is downloaded up front. Pet sprite sheets (about 16 MB in all) are saved the first time
 // each one is shown, in their own cache that survives version bumps, and refreshed in the background so edits
 // from the pet editor still arrive.
-const VERSION = 'puffling-play-v30';
-const SPRITES = 'puffling-play-sprites';
+const VERSION = 'puffling-play-v31';
+const SPRITES = 'puffling-play-sprites-2';  // new name = every phone refetches the sheets (walk frames were redrawn)
 const ASSETS = [
   './',
   './index.html',
