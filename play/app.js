@@ -2043,7 +2043,7 @@
   function toolRow(id, e, t, sub) { return `<button class="btn" data-tool="${id}"><span>${e}</span><div>${t}${sub ? `<small>${sub}</small>` : ''}</div></button>`; }
   function openTools() {
     const k = toolsKind();
-    if (k === 'store') return gate(openMemberships);
+    if (k === 'store') return openShop();   // the furniture shop; memberships are a link inside it, behind the grown-up check
     const p = state.pet, tools = {};
     let html = '';
     if (k === 'teacher') {
