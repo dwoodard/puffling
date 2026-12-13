@@ -23,7 +23,7 @@
       <span id="petName" class="title">Pufflings</span>
       <span id="petStage" class="stage">Egg</span>
     </button>
-    <div class="top-btns"><button class="coin-btn" id="coins" aria-label="Coins and furniture shop">🪙 0</button><button class="icon-btn" id="openHouse" aria-label="Your house">🏠</button><button class="icon-btn" id="openSettings" aria-label="Settings">⚙️</button></div>
+    <div class="top-btns"><button class="coin-btn" id="coins" aria-label="Coins and furniture shop">🪙 0</button><button class="icon-btn" id="openClass" aria-label="Our class" hidden>🍎</button><button class="icon-btn" id="openHouse" aria-label="Your house">🏠</button><button class="icon-btn" id="openSettings" aria-label="Settings">⚙️</button></div>
   </header>
 
   <nav id="petChips" class="chips" hidden aria-label="Your pets"></nav>
@@ -90,6 +90,19 @@
   <p id="scanMsg" class="scan-msg"></p>
   <button class="btn" id="scanCancel">Cancel</button>
 </div>
+
+<div id="classView" class="class-view" hidden>
+  <div class="cv-head">
+    <h2>🍎 Our class</h2>
+    <div class="star-meter" id="cvStars"></div>
+    <button class="btn" id="cvFull" hidden>⛶ Full screen</button>
+    <button class="icon-btn" id="cvClose" aria-label="Close the class view">✕</button>
+  </div>
+  <p class="cv-line" id="cvLine"></p>
+  <div class="cv-grid" id="cvGrid"></div>
+</div>
+
+<div id="printArea" class="print-area" aria-hidden="true"></div>
 
 <div id="toast" class="toast" hidden></div>
 <script src="config.js"></script>

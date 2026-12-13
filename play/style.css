@@ -257,3 +257,43 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
 .fam-act .btn { padding: 8px 10px; }
 
 .live-tag { display: block; font-size: 10px; font-weight: 700; color: #2f9e6a; }
+
+/* ---------- classroom: star chart, jobs, class view, printing ---------- */
+.star-meter { position: relative; height: 26px; border-radius: 13px; background: var(--line); overflow: hidden; margin: 4px 0 8px; }
+.star-meter b { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ffd56b, #ffb347); border-radius: 13px; transition: width .4s; }
+.star-meter span { position: relative; display: block; text-align: center; line-height: 26px; font-weight: 700; font-size: 14px; }
+.jobs { list-style: none; padding: 0; margin: 0 0 10px; }
+.jobs li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.jobs li span { display: inline-block; width: 26px; }
+.jobs li em { color: var(--muted); font-style: normal; font-size: 13px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 8px 0; }
+.helper { cursor: pointer; }
+.confetti.party { z-index: 5; }
+.class-view { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow: auto; padding: max(14px, env(safe-area-inset-top)) 18px 24px; }
+.cv-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cv-head h2 { margin: 0; font-size: clamp(22px, 3vw, 40px); }
+.cv-head .btn { width: auto; margin: 0; padding: 8px 14px; }
+.cv-head .icon-btn { flex: none; }
+.cv-head .star-meter { flex: 1; min-width: 180px; height: clamp(26px, 3vw, 40px); margin: 0; }
+.cv-head .star-meter span { line-height: clamp(26px, 3vw, 40px); font-size: clamp(14px, 1.8vw, 24px); }
+.cv-line { font-size: clamp(14px, 1.7vw, 24px); font-weight: 600; color: var(--muted); margin: 10px 0 14px; }
+.cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 16vw, 240px), 1fr)); gap: 12px; }
+.cv-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 10px; border-radius: 18px; border: 2px solid var(--line); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
+.cv-card.need { border-color: var(--warn); }
+.cv-card canvas { width: clamp(80px, 9vw, 150px); height: auto; aspect-ratio: 1; image-rendering: pixelated; }
+.cv-card strong { font-size: clamp(16px, 1.8vw, 26px); }
+.cv-card small { color: var(--muted); font-size: clamp(12px, 1.2vw, 17px); min-height: 1.2em; }
+.cv-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; width: 100%; margin-top: 4px; }
+.cv-bars span { display: flex; align-items: center; gap: 4px; font-size: clamp(12px, 1.2vw, 18px); }
+.cv-bars i { flex: 1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.cv-bars b { display: block; height: 100%; background: var(--good); }
+.cv-bars b.mid { background: var(--warn); }
+.cv-bars b.low { background: var(--bad); }
+.print-area { display: none; }
+@media print {
+  body.printing > *:not(#printArea) { display: none !important; }
+  body.printing #printArea { display: block; }
+  body.printing { background: #fff; }
+  #printArea .cert { break-after: page; page-break-after: always; max-width: 520px; margin: 30px auto; box-shadow: none; }
+  #printArea .cert-img { width: 80px; height: 80px; image-rendering: pixelated; }
+}

@@ -163,6 +163,17 @@ Playdates now go live over the Forge server when both phones are online (`server
 
 **Bluetooth (store apps only, later):** Safari on iPhone has no Web Bluetooth, so the web game can't use it. In the apps it would need Apple's Multipeer Connectivity (iPhone ↔ iPhone), Google's Nearby Connections (Android ↔ Android), or a custom Bluetooth Low Energy plugin for mixed phones. It could reuse the same game messages as a "no Wi-Fi needed" upgrade. Not planned until the apps are out.
 
+## 🍎 Classroom features (added December 13, 2026)
+
+What the classroom code already did: one classroom device with up to 8 rooms, every seasonal egg, school furniture, weekend pause, a teacher PIN on settings and the shop, a pet helper of the day, class treats. New:
+- [x] 🍎 **Our class** button (top bar, classroom mode only): star chart, today's class jobs, class view, teacher tools.
+- [x] **Class jobs:** helper, feeder, bath helper, play buddy, dog walker; one name further each school day (weekends keep Friday's jobs). Doing the job earns a class star once per day.
+- [x] **Star chart and class party** (goal 5–100, default 20): confetti, every pet +30 fun, +20 coins.
+- [x] **Teacher tools** (PIN, stays unlocked 10 minutes): ±stars, quiet time 5/10/15 min, school-break pause, class treat, print every pet's certificate.
+- [x] **School hours** option: pets are awake only between start and end times on weekdays.
+- [x] **Class view** for the smartboard: all pets with needs bars (orange border when a need is low), jobs, star chart; full-screen button on computers.
+- [ ] Ideas for later: a printable jobs poster, a classroom "pet of the week", and letting the teacher rename the jobs.
+
 ## 👆 Touch play (added December 12, 2026)
 
 - [x] Drag left/right: pet follows your finger (runs when you drag fast), stops and looks up when you let go.
@@ -229,7 +240,7 @@ Playdates now go live over the Forge server when both phones are online (`server
 **Nice to have**
 - Spanish translation (big audience, small effort for a text-light game).
 - Accessibility: larger tap targets option, reduced-motion setting (sparkles/confetti), screen-reader labels on action buttons.
-- Classroom extras: a printable "pet care chart" and a teacher dashboard code.
+- Classroom extras: a printable "pet care chart" and jobs poster; class jobs that follow the kids' own job chart names.
 - More furniture and rooms per season (seasonal décor sells well as packs).
 - Achievements / sticker book (first trick, first rare coat, 7-day streak).
 - Year 3 seasonal pets (see Seasonal).

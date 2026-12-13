@@ -55,7 +55,7 @@ window.PUFFLING_CONFIG = {
     },
     classroom: {
       n: 'Classroom membership', e: '🍎', price: '$19.99 a year per classroom',
-      perks: ['One classroom account with up to 8 rooms for pets', 'Every seasonal egg, every season', 'School furniture: desk, chalkboard, playground slide and class library', 'Classroom mode: pets sleep on weekends, a teacher PIN, helper of the day', 'Give the class treats for reading and good work', 'No student accounts and no student data'],
+      perks: ['One classroom account with up to 8 rooms for pets', 'Every seasonal egg, every season', 'School furniture: desk, chalkboard, playground slide and class library', 'Classroom mode: pets sleep on weekends (or outside school hours), teacher PIN', 'Class jobs that rotate each day, and a class star chart with parties', 'Quiet time, a school-break pause and a big-screen class view', 'Print every pet\'s certificate; give the class treats', 'No student accounts and no student data'],
     },
   },
   packs: {

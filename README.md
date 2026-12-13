@@ -106,7 +106,11 @@ Change `VERSION` in `play/sw.js` (for example `puffling-play-v9`) whenever you d
 - Plans and packs (with prices and perks) are in `play/config.js`: Family membership (shareable with up to 6 family phones), Classroom membership (adds school furniture), Room extension (+2), Big house (+4), Deluxe furniture, Season pass.
 - There's no payment provider yet. Everything is unlocked with **signed codes**: `<payload>.<signature>`, signed with the admin's private key and checked in the game with the public key in `config.js`. No server, no accounts, no child data. Codes can be opened as a link (`#redeem=...`), scanned as a QR code, or pasted in Settings → Memberships.
 - Grown-up screens sit behind a parental gate (a multiplication question, or the teacher PIN in classroom mode).
-- **Classroom mode** (Classroom membership): pets' time stops on weekends, a teacher PIN guards settings and the shop, a pet helper of the day rotates through a list of first names (kept only on the device), and the teacher can give the class treats.
+- **Classroom mode** (Classroom membership): pets' time stops on weekends (and, if the teacher turns it on, outside school hours), and a teacher PIN guards settings and the shop. The 🍎 button opens **Our class**:
+  - **Class jobs** (🌟 pet helper, 🍓 feeder, 🛁 bath helper, 🎾 play buddy, 🌳 dog walker) rotate one name each school day through a list of first names kept only on the device.
+  - **Star chart:** each job done earns a class star (once per job per day); the teacher can add or take away stars. At the goal (20 by default) the whole class gets a party: confetti, happier pets, +20 coins.
+  - **Teacher tools** (PIN): quiet time (5/10/15 min, every pet naps and can't be woken), pause for a school break (pets don't get hungry or grow), class treats, and printing every pet's hatch certificate.
+  - **Class view:** every pet at once with its needs, today's jobs and the star chart, sized for a smartboard (full screen on computers). Tap a pet to go to its room.
 - To turn off a code (refund, leak), add its id to `play/revoked.json`. Games check it each time they open online.
 
 ## Pet editor

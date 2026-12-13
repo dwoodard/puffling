@@ -554,6 +554,11 @@
     const i = sheets[file];
     return i.complete && i.naturalWidth ? i : null;
   }
+  const loadSheet = (file) => new Promise((ok) => {
+    sheet(file); const i = sheets[file];
+    if (i.complete && i.naturalWidth) return ok();
+    i.addEventListener('load', ok, { once: true }); i.addEventListener('error', ok, { once: true });
+  });
   const coatFile = (sp, c) => (SP()[sp].coats[c] || SP()[sp].coats[normalCoats(sp)[0]]).file;
   const coatOf = (p) => p.stage === 'adult' && p.adultCoat ? p.adultCoat : p.coat;
   const petFile = (p) => coatFile(p.species, coatOf(p));
@@ -595,7 +600,7 @@
       const pr = persona(p).rate, rm = p.room || habitatFor(p.species);
       const roomRate = !p.asleep ? (roomBad(p.species, rm).length ? 1.4 : rm === habitatFor(p.species) ? 0.85 : 1) : 1;
       for (const k in r) p.stats[k] = clamp(p.stats[k] + r[k] * (r[k] < 0 ? (pr[k] || 1) * (k === 'fun' ? roomRate : 1) : 1) * step / HOUR);
-      if (p.asleep && p.stats.energy >= 100) { p.asleep = false; if (isActive(p)) note(`${p.name} woke up refreshed!`); }
+      if (p.asleep && p.stats.energy >= 100 && !quietLeft()) { p.asleep = false; if (isActive(p)) note(`${p.name} woke up refreshed!`); }
       if (!p.asleep && p.stats.energy <= 0) { p.asleep = true; if (isActive(p)) note(`${p.name} was so tired they fell asleep.`); }
       p.age += step;
       if (!GROWING.includes(p.stage)) lifeCycle(p);
@@ -610,7 +615,7 @@
   function tick() {
     const now = Date.now();
     for (const p of state.pets.slice()) {
-      const span = classroomOn() ? schoolMs(p.last, now) : now - p.last;
+      const span = classroomOn() ? classSpan(p.last, now) : now - p.last;
       const real = Math.min(Math.max(0, span), MAX_OFFLINE);
       p.last = now;
       if (real > 0) simulate(p, real * state.speed);
@@ -1172,6 +1177,7 @@
     if (!p || p.stage === 'egg' || hatching.has(p.id)) return;
     if (p.away) return openProfile();
     const s = p.stats, st = p.stage, n = p.name;
+    if (quietLeft()) return say(`🤫 Shh… it's quiet time. ${n} is napping.`);
     if (kind === 'sleep') {
       p.asleep = !p.asleep;
       action = null; sfx(p.asleep ? 'night' : 'morning');
@@ -1185,17 +1191,17 @@
     const tired = () => say(`${n} is too tired. Try a nap.`);
     switch (kind) {
       case 'bath':
-        bump({ hygiene: 100, fun: 4 }); earn(2);
+        bump({ hygiene: 100, fun: 4 }); earn(2); jobDone('bath');
         play(`${st}_bath`, ACT_MS.bath, { msg: 'Squeaky clean!' }); break;
       case 'play':
         if (s.energy < 10) return tired();
         if (playmates().length && !playFetch) return openPlay();
         playFetch = false;
-        bump({ fun: 25, energy: -8, hunger: -3, hygiene: -4 }); earn(2);
+        bump({ fun: 25, energy: -8, hunger: -3, hygiene: -4 }); earn(2); jobDone('play');
         play(`${st}_playful`, ACT_MS.play, { msg: (spInfo(p.species).play || {}).msg || 'Fetch! Again! Again!' }); break;
       case 'walk':
         if (s.energy < 15) return tired();
-        bump({ fun: 15, energy: -12, hunger: -6, hygiene: -10 }); earn(2);
+        bump({ fun: 15, energy: -12, hunger: -6, hygiene: -10 }); earn(2); jobDone('walk');
         play(`${st}_walk`, ACT_MS.walk, {
           msg: 'Out for a walk…',
           path: (t) => ({ x: Math.round(32 + 26 * Math.sin(t * Math.PI * 2)), flip: Math.cos(t * Math.PI * 2) < 0 }),
@@ -1228,6 +1234,7 @@
     if (!q) return;
     if (p.stats.energy < 8) return say(`${p.name} is too tired to play.`);
     for (const pet of [p, q]) for (const [k, v] of Object.entries({ fun: 22, energy: -6, hunger: -3, hygiene: -3 })) pet.stats[k] = clamp(pet.stats[k] + v);
+    jobDone('play');
     const friend = { n: q.name, sp: q.species, c: coatOf(q), s: q.stage };
     startVisit(friend, { mate: q, mode: 'play' });
   }
@@ -1247,6 +1254,7 @@
       if (!log.d.includes(d)) log.d.push(d);
     }
     const fav = food === SP()[p.species].special;
+    jobDone('feed');
     if (yuck) play(`${p.stage}_sad`, ACT_MS.feed, { msg: `Bleh! ${n} doesn't like ${plural(F.n.toLowerCase())} 😝` });
     else play(`${p.stage}_eat`, ACT_MS.feed, { msg: F.msg || (fav ? `${F.e} ${n}'s favorite!` : yum ? `${F.e} Yum! ${n} likes ${plural(F.n.toLowerCase())}` : `Nom nom ${F.e}`) });
     save(); syncUI();
@@ -1824,6 +1832,8 @@
   }
   $('openSettings').onclick = () => (classroomOn() && state.classroom.pin ? gate(openSettings) : openSettings());
   $('coins').onclick = openShop;
+  $('openClass').onclick = () => openClass(teacherOpen());
+  $('helper').onclick = () => { if (classroomOn()) openClass(teacherOpen()); };
   $('openHouse').onclick = () => { if (state.pets.length) openHouse(); else openEggPicker(true); };
 
   // ---------- UI sync ----------
@@ -1862,9 +1872,8 @@
     $('visitBar').classList.toggle('synced', !!(visit && visit.go));
     document.querySelectorAll('[data-vmode]').forEach((b) => b.classList.toggle('on', !!visit && visit.mode === b.dataset.vmode));
     bumpCoins();
-    const helper = helperToday();
-    $('helper').hidden = !helper;
-    $('helper').textContent = helper ? `🌟 Pet helper today: ${helper}` : '';
+    classLineAt = 0;
+    $('openClass').hidden = !classroomOn();
     renderChips();
     if (!p) return;
     $('sleepBtn').innerHTML = p.asleep ? '<span>☀️</span>Wake' : '<span>🌙</span>Sleep';
@@ -2553,52 +2562,274 @@
   }
 
   // ---------- classroom mode ----------
-  // Pets sleep through weekends (time stops Saturday and Sunday), a teacher PIN guards settings and the shop,
-  // and a rotating "pet helper of the day" comes from a list of first names kept only on this device.
+  // Pets sleep through weekends (and outside school hours, if the teacher sets them), a teacher PIN guards
+  // settings and the shop, and class jobs rotate through a list of first names kept only on this device.
+  // Doing a class job earns a class star; enough stars and the whole class gets a party.
+  // Teacher tools: give stars, quiet time (every pet naps), pause for a school break, a big class view
+  // for the smartboard, and printing every pet's certificate. Nothing about the students leaves the device.
+  const CLS_DEF = { on: false, pin: '', names: [], hours: false, start: '08:00', end: '15:30', paused: false, stars: 0, goal: 20, parties: 0, quietUntil: 0, jobsDone: null };
+  function cls() {
+    const C = state.classroom || (state.classroom = {});
+    for (const k in CLS_DEF) if (C[k] === undefined) C[k] = Array.isArray(CLS_DEF[k]) ? [] : CLS_DEF[k];
+    return C;
+  }
+  const hm = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? Math.min(1440, +m[1] * 60 + +m[2]) : 0; };
+  // How much of the time between a and b counts: weekdays only, and only school hours when those are on.
   function schoolMs(a, b) {
+    const C = cls(), s0 = hm(C.start), s1 = hm(C.end), hours = C.hours && s1 > s0;
     let total = 0, x = a;
     while (x < b) {
-      const d = new Date(x), next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(), end = Math.min(next, b);
-      if (d.getDay() !== 0 && d.getDay() !== 6) total += end - x;
+      const d = new Date(x), day0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(), end = Math.min(next, b);
+      if (d.getDay() !== 0 && d.getDay() !== 6) {
+        const w0 = hours ? day0 + s0 * MIN : day0, w1 = hours ? day0 + s1 * MIN : next;
+        total += Math.max(0, Math.min(end, w1) - Math.max(x, w0));
+      }
       x = end;
     }
     return total;
   }
   const classroomOn = () => isClassroom() && state.classroom && state.classroom.on;
-  function helperToday() {
-    const names = ((state.classroom && state.classroom.names) || []).filter(Boolean);
-    if (!classroomOn() || !names.length) return '';
-    const day = Math.floor(Date.now() / DAY);
-    return names[day % names.length];
+  const classSpan = (a, b) => (cls().paused ? 0 : schoolMs(a, b));
+  const inSchoolTime = () => { const n = Date.now(); return schoolMs(n, n + MIN) > 0; };
+  const quietLeft = () => (classroomOn() ? Math.max(0, cls().quietUntil - Date.now()) : 0);
+  // school days since 1970 (weekends keep Friday's jobs), so the jobs move on one name each school day
+  function schoolDay() {
+    const d = new Date(), w = Math.floor((d.getTime() - d.getTimezoneOffset() * MIN) / DAY) + 3;   // 0 = a Monday
+    return Math.floor(w / 7) * 5 + Math.min(((w % 7) + 7) % 7, 4);
+  }
+  const JOBS = [
+    { k: 'helper', e: '🌟', n: 'Pet helper', d: 'picks which pet to visit first' },
+    { k: 'feed', e: '🍓', n: 'Feeder', d: 'gives a pet a snack' },
+    { k: 'bath', e: '🛁', n: 'Bath helper', d: 'gives a pet a bath' },
+    { k: 'play', e: '🎾', n: 'Play buddy', d: 'plays with a pet' },
+    { k: 'walk', e: '🌳', n: 'Dog walker', d: 'takes a pet for a walk' },
+  ];
+  function jobsToday() {
+    const names = (cls().names || []).filter(Boolean);
+    if (!classroomOn() || !names.length) return [];
+    const day = schoolDay();
+    return JOBS.slice(0, Math.min(JOBS.length, names.length)).map((j, i) => Object.assign({ who: names[(day + i) % names.length] }, j));
+  }
+  function helperToday() { const j = jobsToday(); return j.length ? j[0].who : ''; }
+  // the first time each job is done on a school day earns the class a star
+  function jobDone(kind) {
+    if (!classroomOn()) return;
+    const C = cls(), day = schoolDay(), job = jobsToday().find((j) => j.k === kind);
+    if (!job) return;
+    if (!C.jobsDone || C.jobsDone.day !== day) C.jobsDone = { day, k: [] };
+    if (C.jobsDone.k.includes(kind)) return;
+    C.jobsDone.k.push(kind);
+    setTimeout(() => { toast(`${job.e} Thanks, ${job.who}! Job done: +1 class star ⭐`, 3000); addStars(1); }, 1200);
+  }
+  function addStars(n) {
+    const C = cls();
+    C.stars = Math.max(0, (C.stars || 0) + n);
+    const party = C.stars >= C.goal;
+    if (party) { C.stars = 0; classParty(); }
+    save(); syncUI();
+    return party;
+  }
+  function classParty() {
+    const C = cls();
+    C.parties = (C.parties || 0) + 1;
+    for (const q of state.pets) if (q.stage !== 'egg' && !q.away) { q.asleep = false; q.stats.fun = clamp(q.stats.fun + 30); }
+    earn(20, true);
+    const p = state.pet;
+    if (p && p.stage !== 'egg' && !p.away && !visit) play(`${p.stage}_happy`, 4000, { msg: `🎉 Class party! ${p.name} is dancing!` });
+    sfx('grow'); closeSheet();
+    partyBurst();
+    setTimeout(() => toast(`🎉 Class party! The class reached ${C.goal} stars. Every pet is extra happy, and +20 coins!`, 4500), 400);
+  }
+  function partyBurst() {
+    const wrap = canvas.parentElement, el = document.createElement('div');
+    el.className = 'confetti party';
+    el.innerHTML = ['🎉', '✨', '🎊', '🎈', '⭐', '💖', '🎉', '🎈', '✨', '🎊'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('');
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 4500);
+  }
+  function startQuiet(min) {
+    const C = cls();
+    C.quietUntil = Date.now() + min * MIN;
+    tick();
+    for (const q of state.pets) if (q.stage !== 'egg' && !q.away) q.asleep = true;
+    endVisit(true); action = null; sfx('night');
+    save(); syncUI(); closeSheet();
+    say(`🤫 Quiet time. Shh, the pets are napping…`, 3000);
+  }
+  function endQuiet(early) {
+    const C = cls();
+    if (!C.quietUntil) return;
+    C.quietUntil = 0;
+    tick();
+    for (const q of state.pets) if (q.stage !== 'egg' && !q.away) q.asleep = false;
+    action = null; sfx('morning');
+    save(); syncUI();
+    toast(early ? '☀️ Quiet time is over.' : '☀️ Quiet time is over! Everyone is awake and rested.', 3000);
+  }
+  // the line under the pet's name: what's going on in class right now
+  function classLine() {
+    if (!classroomOn()) return '';
+    const C = cls(), q = quietLeft();
+    if (q) return `🤫 Quiet time · ${Math.floor(q / MIN)}:${String(Math.floor(q / 1000) % 60).padStart(2, '0')} left`;
+    if (C.paused) return '🏖️ School break: the pets are paused';
+    const jobs = jobsToday();
+    const out = !inSchoolTime() ? (C.hours ? `🌙 School's out: pets rest until ${C.start}` : '🌙 Weekend: pets are resting') : '';
+    const jl = jobs.length ? `🌟 Helper: ${jobs[0].who}` : '';
+    return [out, jl, `⭐ ${C.stars}/${C.goal}`].filter(Boolean).join('  ·  ');
+  }
+  let classLineAt = 0;
+  function classTimers(now) {
+    if (now - classLineAt < 1000) return;
+    classLineAt = now;
+    const C = state.classroom;
+    if (C && C.quietUntil && Date.now() >= C.quietUntil) endQuiet(false);
+    const t = classLine(), el = $('helper');
+    el.hidden = !t;
+    if (el.textContent !== t) el.textContent = t;
+    if (!$('classView').hidden) renderClassView();
+  }
+  let teacherOk = 0;
+  const teacherOpen = () => performance.now() < teacherOk;
+  function openClass(teacher) {
+    const C = cls(), jobs = jobsToday(), q = quietLeft();
+    const pct = Math.round(100 * C.stars / C.goal);
+    const jobsHtml = jobs.length ? `<ul class="jobs">${jobs.map((j) => `<li><span>${j.e}</span><strong>${esc(j.who)}</strong> · ${esc(j.n)} <em>${esc(j.d)}</em>${C.jobsDone && C.jobsDone.day === schoolDay() && C.jobsDone.k.includes(j.k) ? ' ✅' : ''}</li>`).join('')}</ul>`
+      : '<p class="small">Add first names in Settings → Classroom to hand out class jobs.</p>';
+    const tools = teacher ? `<h3>🧑‍🏫 Teacher tools</h3>
+      <div class="seg"><button class="btn" data-stars="1">+1 ⭐</button><button class="btn" data-stars="5">+5 ⭐</button><button class="btn" data-stars="-1">−1 ⭐</button></div>
+      <h3>🤫 Quiet time</h3>
+      ${q ? '<button class="btn" id="quietEnd">☀️ End quiet time</button>' : '<div class="seg"><button class="btn" data-quiet="5">5 min</button><button class="btn" data-quiet="10">10 min</button><button class="btn" data-quiet="15">15 min</button></div>'}
+      <p class="small">Every pet naps, and the pets can't be woken until the timer ends.</p>
+      <button class="btn" id="clsPause">${C.paused ? '▶️ End the school break' : '🏖️ Pause for a school break'}</button>
+      <p class="small">${C.paused ? 'The pets are paused: they stay just as they are until you end the break.' : "For holidays and long breaks: the pets won't get hungry or grow until you come back."}</p>
+      <button class="btn" id="clsTreat2">🍪 Give the class a treat (+10 coins, happier pets)</button>
+      <button class="btn" id="clsPrint">🖨️ Print every pet's certificate</button>`
+      : '<button class="btn" id="clsTeacher">🔒 Teacher tools</button>';
+    openSheet('🍎 Our class', `<div class="star-meter" role="img" aria-label="${C.stars} of ${C.goal} class stars"><b style="width:${pct}%"></b><span>⭐ ${C.stars} / ${C.goal}</span></div>
+      <p class="small">Each class job done today earns a star. At ${C.goal} stars the whole class gets a party 🎉${C.parties ? ` (${C.parties} so far!)` : ''}.</p>
+      ${q ? `<p class="center"><strong>🤫 Quiet time</strong>: ${Math.ceil(q / MIN)} min left</p>` : ''}
+      <h3>Today's class jobs</h3>${jobsHtml}
+      <button class="btn primary" id="clsView">📺 Class view (for the big screen)</button>
+      ${tools}`, (b) => {
+      b.querySelector('#clsView').onclick = () => { closeSheet(); openClassView(); };
+      const t = b.querySelector('#clsTeacher');
+      if (t) t.onclick = () => (teacherOpen() ? openClass(true) : gate(() => { teacherOk = performance.now() + 10 * MIN; openClass(true); }));
+      b.querySelectorAll('[data-stars]').forEach((el) => { el.onclick = () => { const n = +el.dataset.stars; if (n > 0) sfx('coins'); if (!addStars(n)) openClass(true); }; });
+      b.querySelectorAll('[data-quiet]').forEach((el) => { el.onclick = () => startQuiet(+el.dataset.quiet); });
+      const qe = b.querySelector('#quietEnd'); if (qe) qe.onclick = () => { endQuiet(true); openClass(true); };
+      const ps = b.querySelector('#clsPause');
+      if (ps) ps.onclick = () => { tick(); C.paused = !C.paused; for (const x of state.pets) x.last = Date.now(); save(); syncUI(); toast(C.paused ? '🏖️ Enjoy the break! The pets are paused.' : '▶️ Welcome back! The pets are awake again.', 3000); openClass(true); };
+      const tr = b.querySelector('#clsTreat2'); if (tr) tr.onclick = () => { classTreat(); openClass(true); };
+      const pr = b.querySelector('#clsPrint'); if (pr) pr.onclick = printCertificates;
+    });
+  }
+  function classTreat() {
+    earn(10, true);
+    for (const q of state.pets) if (q.stage !== 'egg') q.stats.fun = clamp(q.stats.fun + 15);
+    save(); syncUI(); toast('🍪 Treat time! Everyone is extra happy.', 3000);
+  }
+  // ---------- class view: every pet at once, big enough for a smartboard ----------
+  const NEEDS = [['hunger', '🍓'], ['fun', '🎾'], ['hygiene', '🛁'], ['energy', '⚡']];
+  let classViewKey = '';
+  function openClassView() {
+    tick();
+    classViewKey = '';
+    $('classView').hidden = false;
+    renderClassView();
+    const fs = $('cvFull');
+    fs.hidden = !(document.documentElement.requestFullscreen && !isIOS());
+  }
+  function closeClassView() {
+    $('classView').hidden = true;
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+  function renderClassView() {
+    tick();
+    const C = cls(), jobs = jobsToday(), pets = state.pets;
+    const key = pets.map((q) => `${q.id}${q.stage}${coatOf(q)}${q.name}`).join('|');
+    $('cvStars').innerHTML = `<b style="width:${Math.round(100 * C.stars / C.goal)}%"></b><span>⭐ ${C.stars} / ${C.goal}</span>`;
+    $('cvLine').textContent = [quietLeft() ? `🤫 Quiet time · ${Math.ceil(quietLeft() / MIN)} min left` : '', C.paused ? '🏖️ School break' : '',
+      jobs.map((j) => `${j.e} ${j.n}: ${j.who}`).join('   ')].filter(Boolean).join('   ·   ');
+    const grid = $('cvGrid');
+    if (key !== classViewKey) {
+      classViewKey = key;
+      grid.innerHTML = pets.length ? pets.map((q, i) => `<button class="cv-card" data-i="${i}"><canvas width="32" height="32"></canvas>
+        <strong>${esc(q.stage === 'egg' ? eggLabel(q) : q.name)}</strong><small></small>
+        <div class="cv-bars">${q.stage === 'egg' ? '' : NEEDS.map(([k, e]) => `<span title="${k}">${e}<i><b data-k="${k}"></b></i></span>`).join('')}</div></button>`).join('')
+        : '<p>No pets yet. Pick an egg to begin!</p>';
+      grid.querySelectorAll('.cv-card').forEach((el) => { el.onclick = () => { closeClassView(); switchTo(+el.dataset.i); }; });
+    }
+    grid.querySelectorAll('.cv-card').forEach((el) => {
+      const q = pets[+el.dataset.i]; if (!q) return;
+      const m = q.stage === 'egg' ? 'idle' : mood(q);
+      thumb(el.querySelector('canvas'), petFile(q), q.stage === 'egg' ? 'egg_idle' : `${q.stage}_${m === 'sleep' ? 'sleep' : m}`);
+      el.querySelector('small').textContent = q.stage === 'egg' ? 'Egg' : q.away ? "At Grandma's" : q.asleep ? '💤 Sleeping' : MOOD_TEXT[m] ? MOOD_TEXT[m]('').replace(/^\s*(is\s+)?/, '').replace(/[.…]+$/, '').replace(/^./, (c) => c.toUpperCase()).slice(0, 40) : '';
+      el.classList.toggle('need', q.stage !== 'egg' && NEEDS.some(([k]) => q.stats[k] < 25));
+      el.querySelectorAll('[data-k]').forEach((bar) => {
+        const v = Math.round(q.stats[bar.dataset.k]);
+        bar.style.width = `${v}%`; bar.className = v < 25 ? 'low' : v < 50 ? 'mid' : '';
+      });
+    });
+  }
+  $('cvClose').onclick = closeClassView;
+  $('cvFull').onclick = () => { const el = $('classView'); if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); };
+  // ---------- printing every pet's certificate ----------
+  function printCertificates() {
+    const pets = state.pets.filter((q) => q.stage !== 'egg');
+    if (!pets.length) return toast('No hatched pets yet!');
+    const area = $('printArea');
+    area.innerHTML = pets.map((q) => { ensureTastes(q); return certHtml(q, false).replace('id="certPic"', `data-pet="${q.id}"`); }).join('');
+    const draws = [...area.querySelectorAll('[data-pet]')].map((c) => {
+      const q = state.pets.find((x) => x.id === c.dataset.pet), stage = q.stage;
+      return loadSheet(coatFile(q.species, coatOf(q))).then(() => {
+        thumb(c, coatFile(q.species, coatOf(q)), `${stage}_happy`);
+        const img = new Image(); img.className = 'cert-img'; img.alt = q.name;
+        try { img.src = c.toDataURL(); c.replaceWith(img); } catch {}
+      }).catch(() => {});
+    });
+    save(); closeSheet();
+    Promise.all(draws).then(() => setTimeout(() => {
+      document.body.classList.add('printing');
+      const done = () => { document.body.classList.remove('printing'); area.innerHTML = ''; };
+      addEventListener('afterprint', done, { once: true });
+      try { window.print(); } catch { toast('Printing works best in Safari or Chrome on a computer.'); done(); }
+    }, 150));
   }
   function classroomSettings() {
     if (!isClassroom()) return '';
-    const C = state.classroom;
+    const C = cls();
     return `<h3>🍎 Classroom</h3>
       <div class="seg"><button class="btn ${C.on ? 'on' : ''}" id="clsOn">On</button><button class="btn ${!C.on ? 'on' : ''}" id="clsOff">Off</button></div>
-      <p class="small">When on: pets sleep through weekends, a teacher PIN protects settings and the shop, and a pet helper of the day is picked from your list.</p>
+      <p class="small">When on: pets sleep through weekends, a teacher PIN protects settings and the shop, class jobs rotate through your list each school day, and the 🍎 button opens the star chart, quiet time, the class view and more.</p>
       <input class="field" id="clsPin" inputmode="numeric" maxlength="6" placeholder="Teacher PIN (4–6 digits)" value="${esc(C.pin || '')}" autocomplete="off">
-      <textarea class="field" id="clsNames" placeholder="Helper names, one per line (first names only)">${esc((C.names || []).join('\n'))}</textarea>
+      <textarea class="field" id="clsNames" placeholder="Class job names, one per line (first names only)">${esc((C.names || []).join('\n'))}</textarea>
+      <label class="check"><input type="checkbox" id="clsHours" ${C.hours ? 'checked' : ''}> Pets are awake only during school hours</label>
+      <div class="seg"><input class="field" type="time" id="clsStart" value="${esc(C.start)}" aria-label="School starts"><input class="field" type="time" id="clsEnd" value="${esc(C.end)}" aria-label="School ends"></div>
+      <label class="small" for="clsGoal">Stars needed for a class party</label>
+      <input class="field" id="clsGoal" type="number" inputmode="numeric" min="5" max="100" value="${C.goal}">
       <button class="btn" id="clsSave">Save classroom settings</button>
       <button class="btn" id="clsTreat">🍪 Give the class a treat (+10 coins, happier pets)</button>`;
   }
   function bindClassroom(b) {
     if (!isClassroom()) return;
-    const C = state.classroom;
-    b.querySelector('#clsOn').onclick = () => { C.on = true; save(); syncUI(); openSettings(); };
-    b.querySelector('#clsOff').onclick = () => { C.on = false; save(); syncUI(); openSettings(); };
+    const C = cls();
+    b.querySelector('#clsOn').onclick = () => { tick(); C.on = true; save(); syncUI(); openSettings(); };
+    b.querySelector('#clsOff').onclick = () => { tick(); C.on = false; C.quietUntil = 0; save(); syncUI(); openSettings(); };
     b.querySelector('#clsSave').onclick = () => {
       const pin = b.querySelector('#clsPin').value.trim();
       if (pin && !/^\d{4,6}$/.test(pin)) return toast('The PIN should be 4 to 6 digits.');
+      const start = b.querySelector('#clsStart').value, end = b.querySelector('#clsEnd').value, hours = b.querySelector('#clsHours').checked;
+      if (hours && !(hm(end) > hm(start))) return toast('School should end after it starts.');
+      tick();
       C.pin = pin;
       C.names = b.querySelector('#clsNames').value.split(/\n|,/).map((s) => s.trim().slice(0, 20)).filter(Boolean).slice(0, 40);
+      C.hours = hours; if (start) C.start = start; if (end) C.end = end;
+      C.goal = Math.max(5, Math.min(100, Math.round(+b.querySelector('#clsGoal').value) || 20));
+      if (C.stars >= C.goal) C.stars = C.goal - 1;
       save(); syncUI(); toast('Classroom settings saved.');
     };
-    b.querySelector('#clsTreat').onclick = () => {
-      earn(10, true);
-      for (const q of state.pets) if (q.stage !== 'egg') q.stats.fun = clamp(q.stats.fun + 15);
-      save(); syncUI(); toast('🍪 Treat time! Everyone is extra happy.', 3000);
-    };
+    b.querySelector('#clsTreat').onclick = classTreat;
   }
 
   // ---------- touch play: walk, jump, cuddle, belly rubs, fetch and hand-feeding ----------
@@ -3932,6 +4163,7 @@
       maybeBored(now);
       render(now);
       updateStatus(now);
+      classTimers(now);
       if (now - lastBars > 250) { updateBars(); lastBars = now; }
       if (now - lastSave > 5000) { save(); lastSave = now; syncNative(); }
       if (now - lastSeason > 60000) { checkNewSeason(); lastSeason = now; }
