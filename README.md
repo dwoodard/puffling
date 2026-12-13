@@ -83,6 +83,11 @@ Change `VERSION` in `play/sw.js` (for example `puffling-play-v9`) whenever you d
 
 - Every pet gets a **personality** when it hatches (Playful, Sleepy, Curious, Shy, Cuddly, Brave, Silly, Foodie). It changes how fast stats drop, what the pet does when bored, and a few bonuses (Brave learns tricks faster, Cuddly loves petting, and so on).
 - **Boredom activities:** after about 10 seconds without a tap, an awake, content pet entertains itself. Every species has two of its own (dragons practice fire breath, penguins belly-slide, guinea pigs popcorn…), plus personality and furniture activities. Defined in `ACTS`, `SPECIES_ACTS` and `furnAct()` in `app.js`.
+- **Feelings:** under the scene, a chip shows how the pet feels: 🤩 Super happy, 😊 Happy, 🙂 Okay, 🥱 Bored, 🥺 Lonely, 😠 Grumpy, 😫 Super hungry or 😴 Sleepy. Two hidden meters sit beside the needs:
+  - **Cheer** drops while needs go unmet and comes back once they're met (snacks, baths, play and walks help fast). Each personality has a "cranky" need that makes it grumpy twice as fast: Foodie when hungry, Sleepy when tired (and Sleepy pets hate being woken), Playful when bored. Brave and Silly pets rarely get grumpy; too many tickles make a Shy pet grumpy.
+  - **Friends** drops slowly over time: fastest for Cuddly, slowest for Shy, and slower when another pet lives in the house. Visits, playdates, playing together, walks and cuddles fill it.
+  - Grumpy pets get a little storm cloud, lonely ones a thought bubble. Tap the chip to see both meters and what helps. All in `feelStep()`, `feeling()` and `FEELINGS` in `app.js`.
+- **Tricks → Show off:** every boredom activity a pet has (species and personality ones) can be picked in the Tricks sheet to show off on request. Grumpy or super hungry pets say no to all tricks until they feel better.
 - **Visits** (friends, Meadow pets, housemates, QR playdates) last until you tap Goodbye. While visiting: Hang out (they take turns doing their own thing, then doze off together), Play, or Tricks together.
 
 ## Coins and furniture

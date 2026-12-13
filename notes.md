@@ -150,6 +150,17 @@ Every season below has art and releases **automatically** at local midnight on i
 
 ---
 
+## 😊 Feelings and show-off tricks (added December 13, 2026)
+
+- [x] Feelings chip under the scene (tap for details): Super happy, Happy, Okay, Bored, Lonely, Grumpy, Super hungry, Sleepy.
+- [x] New meters per pet: **Cheer** (drops while needs are unmet; personality's cranky need counts double) and **Friends** (drops over time; visits, playdates, playing together, walks and cuddles fill it).
+- [x] Personalities now shape feelings: Foodie is hangry, Sleepy is grumpy when tired or woken, Playful when bored; Cuddly gets lonely fastest, Shy hardly ever; Brave and Silly rarely grumpy. Personality descriptions updated.
+- [x] Grumpy pets get a storm cloud, lonely ones a thought bubble with a heart; grumpy and lonely pets show the room's "needs care" dot.
+- [x] Tricks sheet: **Show off** lists every boredom activity the pet knows; grumpy or super hungry pets refuse (shake + storm cloud) until they feel better. Lonely pets still perform but wish a friend were watching.
+- [x] Moving off GitHub Pages: links and QR codes always use `publicUrl`. The old GitHub copy shows "Pufflings has moved!" and a 🧳 button that carries the whole save to the Forge address (also in Settings). After moving, Add to Home Screen again from the new page.
+- [ ] Once everyone has moved (a few weeks), turn GitHub Pages off in the repo settings.
+- [ ] Ideas for later: a mood journal on the profile, "best friend" between housemates who play together a lot.
+
 ## 🤝 Live play between phones (added December 13, 2026)
 
 Playdates now go live over the Forge server when both phones are online (`server/live.php`, plain PHP + SQLite, no Laravel or WebSockets needed). The first phone to scan opens a random room and puts its id in the reply QR code; the other phone joins. Each phone checks for new moves about 3 times a second and lines up its clock with the server's, so both phones start together even when their clocks disagree.

@@ -297,3 +297,15 @@ body.preview .scene-card { margin: 0; border-radius: 0; box-shadow: none; }
   #printArea .cert { break-after: page; page-break-after: always; max-width: 520px; margin: 30px auto; box-shadow: none; }
   #printArea .cert-img { width: 80px; height: 80px; image-rendering: pixelated; }
 }
+
+/* ---------- feelings ---------- */
+.feel-chip { display: inline-flex; align-items: center; gap: 6px; margin: 12px auto 6px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: inherit; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.feel-chip span { font-weight: 500; color: var(--muted); font-size: 12px; }
+.feel-chip.no { border-color: var(--bad); }
+.feel-chip.lonely { border-color: #8fb7e8; }
+#petPanel { text-align: center; }
+#petPanel .stats, #petPanel .actions { text-align: left; }
+.feel-big { display: flex; flex-direction: column; align-items: center; font-size: 54px; line-height: 1.1; margin: 4px 0 6px; }
+.feel-big strong { font-size: 20px; }
+.feel-banner { padding: 10px 12px; border-radius: 14px; background: #eef4fc; font-size: 14px; margin: 0 0 10px; }
+.feel-banner.no { background: #fdecec; }
