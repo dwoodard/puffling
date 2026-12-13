@@ -10,6 +10,8 @@
   const FW = 32, FH = 32, OUTLINE = '#42263a';
 
   let pets = null, FOODS = [], ROOMS = [], ACTS = [], PROPS = [];
+  // room traits and who dislikes them, read from the game too
+  let ROOM_TRAITS = {}, HOME_DISLIKES = {}, HABITAT_FOR = {}, TRAIT_E = {}, TRAITS = [];
   const WALLS = { stripes: 'Stripes', dots: 'Dots', plain: 'Plain', bricks: 'Bricks', planks: 'Wood planks', pebbles: 'Pebbles', sparkles: 'Sparkles', snow: 'Snowflakes' };
   const GROUNDS = { grass: 'Grass', sand: 'Sand', snow: 'Snow', stone: 'Stone', hay: 'Hay', cloud: 'Clouds' };
   const sheets = {};             // file -> canvas
@@ -43,6 +45,13 @@
     FOODS = [...block('const FOODS = {', '\n  };').matchAll(/^\s{4}(\w+):\s*\{ e: '([^']+)', n: '([^']+)'/gm)].map((m) => ({ k: m[1], e: m[2], n: m[3] }));
     ROOMS = [...block('const HABITATS = {', '\n  };').matchAll(/^\s{4}(\w+):\s*\{ n: '([^']+)'/gm)].map((m) => ({ k: m[1], n: m[2] }));
     PROPS = [...new Set([...block('// ----- props -----', 'for (const side of').matchAll(/case '(\w+)':/g)].map((m) => m[1]))];
+    const objArr = (t) => Object.fromEntries([...t.matchAll(/(\w+): \[([^\]]*)\]/g)].map((m) => [m[1], [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1])]));
+    const objStr = (t) => Object.fromEntries([...t.matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]));
+    ROOM_TRAITS = objArr(block('const ROOM_TRAITS = {', '\n  };'));
+    HOME_DISLIKES = objArr(block('const HOME_DISLIKES = {', '\n  };'));
+    HABITAT_FOR = objStr(block('const HABITAT_FOR = {', '};'));
+    TRAIT_E = objStr(block('const TRAIT_E = {', '};'));
+    TRAITS = Object.keys(TRAIT_E);
     ACTS = [...block('const ACTS = {', '\n  };').matchAll(/^\s{4}(\w+):\s*\{ t: \(n\) => `\$\{n\} ([^`]*)`/gm)].map((m) => ({ k: m[1], n: m[2] }));
   }
   async function loadPets() {
@@ -76,7 +85,7 @@
   const S = () => pets.species[sp];
   const C = () => S().coats[ct];
   const A = (name) => pets.animations[name || anim];
-  const curSheet = () => sheets[C().file];
+  const curSheet = () => C() && sheets[C().file];   // undefined for a moment while switching pets
   const ctx2 = (c) => c.getContext('2d', { willReadFrequently: true });
   const fx = (f) => f * FW, fy = () => A().row * FH;
   function hexToRgba(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255]; }
@@ -292,7 +301,31 @@
     $('spAct1').innerHTML = actOpts; $('spAct2').innerHTML = actOpts;
     $('spAct1').value = (s.acts || [])[0] || ''; $('spAct2').value = (s.acts || [])[1] || '';
     $('spHatch').value = s.defaultName || '';
+    fillDislikes();
   }
+  // the same rules as the game: a room's traits, the pet's home room, and which traits it dislikes
+  const roomTraitsOf = (k) => { const r = (pets.rooms || {})[k] || {}; return r.traits || ROOM_TRAITS[k] || (r.walls === 'night' ? ['dark'] : []); };
+  const homeOf = (k) => pets.species[k].habitat || HABITAT_FOR[k] || 'cozy';
+  const ownDislikes = () => S().dislikes && S().dislikes.rooms;
+  const dislikesOf = () => ownDislikes() || HOME_DISLIKES[homeOf(sp)] || [];
+  const adj = (t) => (t === 'open' ? 'big and open' : t);
+  const roomName = (k) => (ROOMS.find((r) => r.k === k) || { n: k }).n;
+  function fillDislikes() {
+    const dis = dislikesOf(), own = !!ownDislikes();
+    $('spDis').innerHTML = TRAITS.map((t) => `<label class="${own ? '' : 'def'}"><input type="checkbox" value="${t}" ${dis.includes(t) ? 'checked' : ''}> ${TRAIT_E[t] || ''} ${esc(adj(t))}</label>`).join('');
+    const home = homeOf(sp), bad = ROOMS.map((r) => r.k).filter((k) => roomTraitsOf(k).some((t) => dis.includes(t)));
+    const homeBad = roomTraitsOf(home).filter((t) => dis.includes(t));
+    $('spDisNote').innerHTML = (own ? 'Set for this pet. <button class="btn sm" id="spDisReset">↺ Use the default for its room</button><br>' : `The game's default for a pet whose home is the ${esc(roomName(home))}. Tick or untick to choose your own.<br>`)
+      + (bad.length ? `👎 Grumpy in: ${bad.map((k) => esc(roomName(k))).join(', ')}.` : '👍 Happy in every room.')
+      + (homeBad.length ? `<br>⚠️ Its own room is ${homeBad.map((t) => esc(adj(t))).join(' and ')}, which it doesn't like.` : '');
+    const reset = $('spDisReset');
+    if (reset) reset.onclick = () => { delete S().dislikes.rooms; if (!Object.keys(S().dislikes).length) delete S().dislikes; markJson(); fillDislikes(); };
+  }
+  $('spDis').onchange = () => {
+    const picked = [...$('spDis').querySelectorAll('input:checked')].map((x) => x.value);
+    S().dislikes = Object.assign({}, S().dislikes, { rooms: picked });
+    markJson(); fillDislikes();
+  };
   function fillCoatForm() {
     const c = C();
     $('ctName').value = c.name; $('ctKind').value = c.kind;
@@ -484,7 +517,9 @@
         <div id="rmGroundBox"><label for="rmGround">Ground</label><select id="rmGround">${Object.entries(GROUNDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div>
       <label id="rmWinBox" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="rmWin"> Window</label>
       <div class="cols3">${color('rmWall', 'Wall / sky', r.wall)}${color('rmStripe', 'Pattern', r.stripe)}${color('rmFloor', 'Floor / ground', r.floor)}${color('rmLine', 'Floor lines', r.line)}${color('rmRug', 'Rug', r.rug || '#f4b2a8')}</div>
-      <label>Things in the room</label><div class="props">${PROPS.map((p) => `<label><input type="checkbox" value="${p}" ${(r.props || []).includes(p) ? 'checked' : ''}> ${p}</label>`).join('')}</div>
+      <label>This room is… <span class="muted">(pets that don't like it get grumpy here)</span></label>
+      <div class="props traits" id="rmTraits">${TRAITS.map((t) => `<label><input type="checkbox" value="${t}" ${(r.traits || (r.walls === 'night' ? ['dark'] : [])).includes(t) ? 'checked' : ''}> ${TRAIT_E[t] || ''} ${adj(t)}</label>`).join('')}</div>
+      <label>Things in the room</label><div class="props" id="rmProps">${PROPS.map((p) => `<label><input type="checkbox" value="${p}" ${(r.props || []).includes(p) ? 'checked' : ''}> ${p}</label>`).join('')}</div>
       <div class="btns"><button class="btn primary sm" id="rmGo">${cur ? 'Save room' : 'Add room and use it'}</button><button class="btn sm" id="rmX">Cancel</button></div>`);
     m.querySelector('#rmStyle').value = style;
     m.querySelector('#rmWalls').value = WALLS[r.walls] ? r.walls : 'stripes';
@@ -494,7 +529,8 @@
     const read = () => {
       const st = m.querySelector('#rmStyle').value, v = (id) => m.querySelector(`#${id}`).value;
       const out = { n: v('rmN').trim() || 'My room', wall: v('rmWall'), stripe: v('rmStripe'), floor: v('rmFloor'), line: v('rmLine'), rug: v('rmRug'),
-        props: [...m.querySelectorAll('.props input:checked')].map((x) => x.value) };
+        props: [...m.querySelectorAll('#rmProps input:checked')].map((x) => x.value),
+        traits: [...m.querySelectorAll('#rmTraits input:checked')].map((x) => x.value) };
       if (st === 'indoor') { out.walls = v('rmWalls'); if (m.querySelector('#rmWin').checked) out.window = true; }
       else { out.walls = st === 'night' ? 'night' : 'sky'; out.ground = v('rmGround'); }
       m.querySelector('#rmWallBox').hidden = st !== 'indoor'; m.querySelector('#rmWinBox').hidden = st !== 'indoor'; m.querySelector('#rmGroundBox').hidden = st === 'indoor';

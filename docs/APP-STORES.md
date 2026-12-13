@@ -37,6 +37,7 @@ Change the game in `/play` as usual. Run `npx cap sync` before each app build.
 
 **Both stores**
 - [ ] Privacy policy URL: `https://pufflings.on-forge.com/privacy.html` (publisher: Zibble Zabble LLC; add a contact email before submitting)
+- [ ] Terms of use URL: `https://pufflings.on-forge.com/terms.html`. In App Store Connect, put it in the description ("Terms of use: …") or as a custom EULA link; the app also links Apple's standard EULA on iPhone.
 - [ ] Support URL: the website
 - [ ] Screenshots: 6.9" and 6.5" iPhone, plus Android phone. Take them from the simulator or a phone
 - [ ] Age rating questionnaire: no violence, no user-generated content shared online, no ads (until reward videos are added), camera used for QR only
@@ -61,13 +62,13 @@ Built in with **RevenueCat** (`@revenuecat/purchases-capacitor`, iOS 15+). Until
    |---|---|---|
    | `puffling.individual.monthly` | Auto-renewing subscription (group "Membership"; one device) | $0.99 / month |
    | `puffling.individual.yearly` | Auto-renewing subscription (same group) | $10 / year |
-   | `puffling.family.monthly` | Auto-renewing subscription (same group; up to 6 devices) | $3.99 / month |
-   | `puffling.family.yearly` | Auto-renewing subscription (same group) | $35 / year |
+   | `puffling.family.monthly` | Auto-renewing subscription (same group; up to 6 devices) | $4.99 / month |
+   | `puffling.family.yearly` | Auto-renewing subscription (same group) | $50 / year |
    | `puffling.rooms2` | Non-consumable (+2 rooms) | $1.99 |
    | `puffling.rooms4` | Non-consumable (Big house, +4 rooms; the house tops out at 8) | $2.99 |
    | `puffling.deluxe` | Non-consumable | $2.99 |
    | `puffling.seasonpass` | Consumable (unlocks the season that's on now) | $1.99 |
-   | `puffling.classroom.yearly` | Optional subscription, if Apple asks for classrooms to be buyable in the app (one classroom account, up to 8 pet rooms) | $39 / year |
+   | `puffling.classroom.yearly` | Optional subscription, if Apple asks for classrooms to be buyable in the app (one classroom account, up to 8 pet rooms) | $19.99 / year |
 
    In App Store Connect: your app → Monetization → Subscriptions / In-App Purchases. In Play Console: Monetize → Products.
 

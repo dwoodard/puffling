@@ -33,7 +33,7 @@ jobs:
         run: |
           (cd public && php -S 127.0.0.1:8080 >/dev/null 2>&1 &)
           sleep 1
-          for p in / play/ privacy.html maker.html play/pets/pets.json play/seasons.json; do
+          for p in / play/ privacy.html terms.html maker.html play/pets/pets.json play/seasons.json; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080/$p")
             echo "$p $code"; [ "$code" = 200 ]
           done

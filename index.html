@@ -229,7 +229,12 @@
 
   /* ---------- grown-ups ---------- */
   .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-top: 40px; }
-  .plan { background: var(--card); padding: 28px; margin: 4px; }
+  .plan { background: var(--card); padding: 28px; margin: 4px; position: relative; }
+  .plan.star { background: #fff3c4; color: #3d2236; }
+  .plan.star li:first-child { font-weight: 900; font-size: 17px; }
+  .plan .ribbon { position: absolute; top: -14px; right: 16px; background: var(--accent); color: #fff; font: 900 13px/1 ui-monospace, Menlo, monospace;
+    text-transform: uppercase; letter-spacing: .1em; padding: 8px 10px;
+    box-shadow: 0 -3px 0 0 var(--edge), 0 3px 0 0 var(--edge), -3px 0 0 0 var(--edge), 3px 0 0 0 var(--edge); }
   .plan h3 { font-size: 26px; margin: 0 0 4px; }
   .plan .price { font-weight: 900; font-size: 19px; color: var(--accent); margin: 0 0 14px; }
   .plan ul { list-style: none; margin: 0; padding: 0; }
@@ -489,7 +494,7 @@
   <div class="ground" aria-hidden="true"><div class="sleepers" id="sleepers"></div></div>
 </section>
 <footer>
-  <a href="privacy.html">Privacy</a> · <a href="play/">Play</a> · <a href="maker.html">Pet maker</a>
+  <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="play/">Play</a> · <a href="maker.html">Pet maker</a>
   <p>© 2026 Zibble Zabble LLC. All pets are original pixel art.</p>
 </footer>
 
@@ -507,7 +512,7 @@
   var plans = CFG.plans || {};
   $('plans').innerHTML = Object.keys(plans).map(function (k) {
     var p = plans[k];
-    return '<div class="plan px"><h3>' + p.e + ' ' + esc(p.n) + '</h3><div class="price">' + esc(p.price) + '</div><ul>' +
+    return '<div class="plan px' + (p.badge ? ' star' : '') + '">' + (p.badge ? '<span class="ribbon">' + esc(p.badge) + '</span>' : '') + '<h3>' + p.e + ' ' + esc(p.n) + '</h3><div class="price">' + esc(p.price) + '</div><ul>' +
       p.perks.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
   }).join('');
 

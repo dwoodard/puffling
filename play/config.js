@@ -37,6 +37,7 @@ window.PUFFLING_CONFIG = {
     },
   },
   privacyUrl: 'https://pufflings.on-forge.com/privacy.html',
+  termsUrl: 'https://pufflings.on-forge.com/terms.html',
   codeServer: 'https://pufflings.on-forge.com/',                                    // the family code server (server/, e.g. 'https://codes.zibblezabble.com/'); empty = family codes aren't limited to one phone each and store buyers ask you for codes
   supportEmail: '',                                   // shown to Android families who want a family code; fill in once you have one
   // Public half of the admin signing key. Codes signed with the private half unlock plans, packs and gifts.
@@ -49,11 +50,11 @@ window.PUFFLING_CONFIG = {
       perks: ['Every seasonal egg, every season', 'For one phone or tablet', '2 extra rooms (6 in all; room packs go up to 8)', 'Members-only furniture: canopy bed and castle playhouse', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
     },
     family: {
-      n: 'Family membership', e: '🏡', price: '$3.99 a month or $35 a year',
-      perks: ['Every seasonal egg, every season', 'Works on up to 6 family devices, iPhone or Android', '2 extra rooms (6 in all; room packs go up to 8)', 'Members-only furniture: canopy bed and castle playhouse', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
+      n: 'Family membership', e: '🏡', price: '$4.99 a month or $50 a year', badge: '6 devices',
+      perks: ['Works on 6 individual devices, iPhone or Android: one code for each', 'Every seasonal egg, every season', '2 extra rooms (6 in all; room packs go up to 8)', 'Members-only furniture: canopy bed and castle playhouse', '200 bonus coins when it starts', 'Computer jobs always pay full coins, no videos'],
     },
     classroom: {
-      n: 'Classroom membership', e: '🍎', price: '$39 a year per classroom',
+      n: 'Classroom membership', e: '🍎', price: '$19.99 a year per classroom',
       perks: ['One classroom account with up to 8 rooms for pets', 'Every seasonal egg, every season', 'School furniture: desk, chalkboard, playground slide and class library', 'Classroom mode: pets sleep on weekends, a teacher PIN, helper of the day', 'Give the class treats for reading and good work', 'No student accounts and no student data'],
     },
   },

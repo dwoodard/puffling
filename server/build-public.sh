@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 
 rm -rf public.new
 mkdir public.new
-cp index.html privacy.html maker.html maker.js editor.html editor.js admin.html admin.js sw.js public.new/
+cp index.html privacy.html terms.html maker.html maker.js editor.html editor.js admin.html admin.js sw.js public.new/
 cp -R play public.new/play
 cp server/lib.php server/claim.php server/family.php public.new/
 

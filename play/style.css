@@ -150,6 +150,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .plan.on { border-color: var(--good); }
 .plan-h { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .plan-h span { color: var(--muted); font-size: 13px; }
+.plan .badge { font-style: normal; font-size: 11px; font-weight: 800; background: var(--accent, #ff7f5c); color: #fff; border-radius: 999px; padding: 2px 8px; margin-left: 4px; vertical-align: 2px; white-space: nowrap; }
 .plan ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
 .gate-q { font-size: 26px; font-weight: 800; margin: 6px 0 10px; }
 

@@ -639,7 +639,73 @@
   const hatching = new Set();   // ids of eggs mid-hatch
   let wiggleUntil = 0;
 
+  // ---------- sounds ----------
+  // Tiny synthesized blips, no sound files. Soft and short, only when someone taps (a pet doing things on its
+  // own stays quiet), and off with the Sounds switch in Settings. On iPhone they follow the silent switch.
+  let actx = null, master = null, lastSfx = '', lastSfxAt = 0;
+  function audio() {
+    if (actx) return actx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* older browsers */ }
+    try { actx = new AC(); } catch (e) { return null; }
+    master = actx.createGain(); master.gain.value = 0.16; master.connect(actx.destination);
+    return actx;
+  }
+  function tone(f, t, dur, o = {}) {
+    const osc = actx.createOscillator(), g = actx.createGain(), vol = o.vol || 1;
+    osc.type = o.type || 'triangle';
+    osc.frequency.setValueAtTime(f, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(master); osc.start(t); osc.stop(t + dur + 0.03);
+  }
+  let noiseBuf = null;
+  function hiss(t, dur, freq, vol = 0.6) {
+    if (!noiseBuf) {
+      noiseBuf = actx.createBuffer(1, Math.floor(actx.sampleRate * 0.3), actx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const src = actx.createBufferSource(), bp = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 1.4;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(master); src.start(t); src.stop(t + dur + 0.02);
+  }
+  const notes = (fs, t, step, dur, o) => fs.forEach((f, i) => tone(f, t + i * step, dur, o));
+  const SOUNDS = {
+    happy:   (t) => { tone(880, t, 0.08, { vol: 0.7 }); tone(1175, t + 0.07, 0.12, { vol: 0.7 }); },
+    sad:     (t) => { tone(523, t, 0.16, { type: 'sine' }); tone(415, t + 0.15, 0.26, { type: 'sine' }); },
+    eat:     (t) => { for (let i = 0; i < 3; i++) hiss(t + i * 0.17, 0.07, 700 + i * 120); },
+    bath:    (t) => { for (let i = 0; i < 6; i++) { const f = 700 + Math.random() * 700; tone(f, t + i * 0.1, 0.07, { type: 'sine', to: f * 1.6, vol: 0.6 }); } },
+    play:    (t) => { tone(260, t, 0.22, { type: 'sine', to: 780 }); tone(390, t + 0.24, 0.16, { type: 'sine', to: 980, vol: 0.6 }); },
+    walk:    (t) => { for (let i = 0; i < 4; i++) tone(i % 2 ? 247 : 220, t + i * 0.2, 0.05, { type: 'sine', vol: 0.6 }); },
+    trick:   (t) => notes([523, 659, 784, 1047], t, 0.07, 0.16, { vol: 0.7 }),
+    hatch:   (t) => { hiss(t, 0.05, 2400); hiss(t + 0.3, 0.05, 2600); hiss(t + 0.9, 0.08, 2200); notes([784, 988, 1175, 1568], t + 1.2, 0.08, 0.2, { type: 'sine', vol: 0.7 }); },
+    grow:    (t) => { notes([523, 659, 784], t, 0.1, 0.14, { vol: 0.7 }); tone(1047, t + 0.32, 0.4, { vol: 0.7 }); },
+    coins:   (t) => { tone(988, t, 0.07, { type: 'square', vol: 0.25 }); tone(1319, t + 0.07, 0.22, { type: 'square', vol: 0.25 }); },
+    night:   (t) => notes([784, 659, 523], t, 0.2, 0.32, { type: 'sine', vol: 0.6 }),
+    morning: (t) => notes([523, 659, 784], t, 0.12, 0.22, { type: 'sine', vol: 0.6 }),
+    tok:     (t) => tone(640, t, 0.06, { type: 'sine', to: 420 }),
+  };
+  function sfx(name) {
+    if (state.mute || PREVIEW || document.hidden || !SOUNDS[name]) return;
+    const now = performance.now();
+    if (name === lastSfx && now - lastSfxAt < 120) return;
+    lastSfx = name; lastSfxAt = now;
+    const a = audio(); if (!a) return;
+    const go = () => { try { SOUNDS[name](a.currentTime + 0.01); } catch (e) { /* no sound is fine */ } };
+    if (a.state === 'running') return go();
+    // the first sound after the page wakes: only if it's still timely when audio starts
+    a.resume().then(() => { if (performance.now() - now < 350) go(); }).catch(() => {});
+  }
+  addEventListener('pointerdown', () => { if (!state.mute && !PREVIEW) { const a = audio(); if (a && a.state !== 'running') a.resume().catch(() => {}); } }, true);
+  const ANIM_SFX = { happy: 'happy', sad: 'sad', eat: 'eat', bath: 'bath', playful: 'play', walk: 'walk', hatch: 'hatch', trick_roll: 'trick', trick_dead: 'trick' };
+
   function play(anim, ms, extra = {}) {
+    const snd = 'sfx' in extra ? extra.sfx : extra.bored ? null : extra.fx === 'coins' ? 'coins' : ANIM_SFX[anim.replace(/^[a-z]+_/, '')];
+    if (snd) sfx(snd);
     if (extra.path && !extra.keepPos) { petPos.x = petPos.tx = HOME_X; petPos.moving = false; petPos.onArrive = null; if (toy.mode === 'carry') { toy.mode = 'rest'; toy.y = FLOOR; } }
     action = { anim, start: performance.now(), until: performance.now() + ms, ...extra };
   }
@@ -1042,7 +1108,7 @@
     if (p.stage === 'baby') {
       p.stage = 'teen'; p.age = 0; p.stageLen = stageLength('teen');
       const msg = `${p.name} is growing up! Say hi to teen ${p.name}.`;
-      if (isActive(p)) play('teen_happy', 2400, { msg });
+      if (isActive(p)) play('teen_happy', 2400, { msg, sfx: 'grow' });
       toast(`🌱 ${msg}`, 3500);
       save(); syncUI();
       return;
@@ -1083,7 +1149,7 @@
     }
     earn(25, true);
     save();
-    if (isActive(p)) play(`${p.stage}_happy`, 2800, { msg });
+    if (isActive(p)) play(`${p.stage}_happy`, 2800, { msg, sfx: 'grow' });
     toast(msg, 4500);
     syncUI();
   }
@@ -1101,7 +1167,7 @@
     const s = p.stats, st = p.stage, n = p.name;
     if (kind === 'sleep') {
       p.asleep = !p.asleep;
-      action = null;
+      action = null; sfx(p.asleep ? 'night' : 'morning');
       say(p.asleep ? `Goodnight, ${n}.` : `Good morning, ${n}!`);
       save(); syncUI(); return;
     }
@@ -1700,6 +1766,8 @@
     openSheet('Settings', `
       <button class="btn" id="toMembers">👪 Memberships, packs and codes</button>
       ${familyOn() && isPlan('family') && ((state.plans.family && state.plans.family.code) || storeFamily()) ? '<button class="btn" id="toFamily">👨‍👩‍👧‍👦 Family devices</button>' : ''}
+      <div class="row"><div class="grow"><strong>${state.mute ? '🔇' : '🔊'} Sounds</strong><div class="sub">Soft little sounds when you care for your pets.</div></div>
+        <button class="btn ${state.mute ? '' : 'on'}" id="soundBtn">${state.mute ? 'Off' : 'On'}</button></div>
       ${classroomSettings()}
       ${phoneSettings()}
       ${adProvider() ? `<h3>Reward videos</h3><p class="small">Optional short videos after the computer job, for extra coins. Currently <strong>${state.adsOk ? 'allowed' : 'off'}</strong>.${isMember() ? ' Members never see them.' : ''}</p>
@@ -1717,6 +1785,7 @@
       b.querySelector('#toMembers').onclick = () => gate(openMemberships);
       const tf = b.querySelector('#toFamily'); if (tf) tf.onclick = () => gate(openFamily);
       bindPhoneSettings(b);
+      b.querySelector('#soundBtn').onclick = () => { state.mute = !state.mute; save(); if (!state.mute) sfx('happy'); openSettings(); };
       const at = b.querySelector('#adsToggle');
       if (at) at.onclick = () => (state.adsOk ? (state.adsOk = false, save(), toast('Reward videos are off'), openSettings()) : askAds(() => { toast('Reward videos allowed'); }));
       bindClassroom(b);
@@ -2234,7 +2303,7 @@
       b.querySelectorAll('[data-buy]').forEach((el) => { el.onclick = () => {
         const it = FURN[el.dataset.buy];
         if ((state.coins || 0) < it.price) return toast(`You need ${it.price - (state.coins || 0)} more coins. Keep caring for your pets!`, 3000);
-        state.coins -= it.price; state.furn[el.dataset.buy] = (state.furn[el.dataset.buy] || 0) + 1;
+        state.coins -= it.price; sfx('coins'); state.furn[el.dataset.buy] = (state.furn[el.dataset.buy] || 0) + 1;
         save(); bumpCoins(); toast(`${it.e} You got a ${it.n}! Place it from a pet's profile.`, 3500); openShop();
       }; });
       b.querySelectorAll('[data-lock]').forEach((el) => { el.onclick = () => toast('👑 This comes with the family membership or the Deluxe pack. Ask a grown-up!', 3500); });
@@ -2305,7 +2374,7 @@
   function openMemberships() {
     const store = NATIVE && iapReady && iapPackages.length;
     const ios = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios';
-    const plans = Object.entries(CFG.plans).map(([k, pl]) => `<div class="plan ${isPlan(k) ? 'on' : ''}"><div class="plan-h"><strong>${pl.e} ${esc(pl.n)}</strong><span>${NATIVE ? '' : esc(pl.price)}</span></div>
+    const plans = Object.entries(CFG.plans).map(([k, pl]) => `<div class="plan ${isPlan(k) ? 'on' : ''}"><div class="plan-h"><strong>${pl.e} ${esc(pl.n)}${pl.badge ? ` <em class="badge">${esc(pl.badge)}</em>` : ''}</strong><span>${NATIVE ? '' : esc(pl.price)}</span></div>
       <ul>${pl.perks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       ${isPlan(k) ? `<p class="sub">✓ Active until ${new Date(planUntil(k)).toLocaleDateString()}</p>` : store ? `<div class="seg">${buyButtons(k)}</div>` : ''}</div>`).join('');
     const packs = Object.entries(CFG.packs).map(([k, pk]) => {
@@ -2315,7 +2384,8 @@
     }).join('');
     const legal = store ? `<p class="small">Memberships renew automatically until canceled at least 24 hours before the end of the period, in your ${ios ? 'Apple ID' : 'Google Play'} subscription settings. Payment is charged to your ${ios ? 'Apple ID' : 'Google Play'} account.
       <a href="${esc(CFG0.privacyUrl || 'https://pufflings.on-forge.com/privacy.html')}" target="_blank" rel="noopener">Privacy</a> ·
-      <a href="${esc(ios ? 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' : (CFG0.termsUrl || 'https://pufflings.on-forge.com/privacy.html'))}" target="_blank" rel="noopener">Terms of use</a></p>
+      <a href="${esc(CFG0.termsUrl || 'https://pufflings.on-forge.com/terms.html')}" target="_blank" rel="noopener">Terms of use</a>${ios ? ` ·
+      <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Apple's license (EULA)</a>` : ''}</p>
       <button class="btn" id="restore">↩️ Restore purchases</button>` : '';
     openSheet('Memberships and packs', `
       <p class="small">Pufflings is free to play: every regular pet, coat, room and playdate, plus one free seasonal egg each season. These add extras and help us keep making new pets. There are no ads, except optional short reward videos that a grown-up can allow; members never see them.</p>
@@ -2608,7 +2678,7 @@
   function tap() {
     const p = state.pet;
     if (!p) { openEggPicker(true); return; }
-    if (p.stage === 'egg') { wiggleUntil = performance.now() + 900; say('It wiggled!', 1200); return; }
+    if (p.stage === 'egg') { wiggleUntil = performance.now() + 900; sfx('tok'); say('It wiggled!', 1200); return; }
     doAction('pet');
   }
   function jump() {

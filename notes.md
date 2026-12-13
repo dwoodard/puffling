@@ -7,7 +7,7 @@ _Last updated December 12, 2026. Check things off as you go (`- [x]`)._
 ## ⏭️ Do these next (in order)
 
 1. **Confirm the web address.** The game now points at `pufflings.on-forge.com` (Forge). If a custom domain is coming, switch before sharing widely (🔴 below).
-2. **Set up the support email** and put it in `privacy.html` and `supportEmail` in `play/config.js`.
+2. **Set up the support email** and put it in `supportEmail` in `play/config.js` (the privacy and terms pages read it from there).
 3. **Deploy the family code server** (`server/README.md`) with the private key and a RevenueCat secret key, then set `codeServer` in `play/config.js`.
 4. **D-U-N-S number for Zibble Zabble LLC**, then the Apple ($99/yr) and Google ($25) organization accounts.
 5. **First iPhone build in Xcode** and the Android test build on a real phone; run the real-device checklist below.
@@ -100,7 +100,7 @@ Every season below has art and releases **automatically** at local midnight on i
 - [ ] Apple: turn on **Family Sharing** for the family subscriptions.
 - [ ] Paste the two **public SDK keys** into `play/config.js` → `store.revenuecat`, then `npx cap sync`.
 - [ ] Sandbox tests: buy, cancel, restore on a second device, subscription expiry.
-- [x] Prices (December 13): Individual $0.99/mo or $10/yr (one device), Family $3.99/mo or $35/yr (6 devices), Classroom $39/yr (one classroom account, up to 8 pet rooms); packs $1.99, $2.99, $2.99, season pass $1.99. Set these in each store.
+- [x] Prices (December 13): Individual $0.99/mo or $10/yr (one device), Family $4.99/mo or $50/yr (6 individual devices), Classroom $19.99/yr per classroom (one classroom account, up to 8 pet rooms); packs $1.99, $2.99, $2.99, season pass $1.99. Set these in each store.
 - [ ] **Classroom membership:** schools usually pay by invoice. Keep it code-based, and add the IAP version only if Apple requires it.
 - [ ] **Web sales (optional, earns before the stores):** a small Laravel + Filament + Stripe site that sells memberships and emails a signed code automatically (same codes the game already accepts). Don't link to it from inside the store apps.
 - [ ] Reward videos (computer job) are built but **off** (`ads.provider: null`). Only turn on with a kids-certified network (Kidoz/SuperAwesome), a native `KidsRewardedAds` plugin, and updated privacy forms. Many kid platforms avoid rewarded ads entirely, so this is optional.
@@ -126,8 +126,8 @@ Every season below has art and releases **automatically** at local midnight on i
 
 ## ⚖️ Legal and privacy
 
-- [ ] Privacy policy: add the contact email; mention reminders and the widget (both on-device only); re-check before each store submission. (Family codes, the pet maker and secret-pet downloads are already covered.)
-- [ ] **Terms of use page** (Google Play and subscriptions need one; iPhone currently links Apple's standard EULA).
+- [x] Privacy policy (December 13): reminders, widget, wandering pet, Individual/Family/Classroom codes, schools section, Forge hosting. Still add the contact email (via `supportEmail`); re-check before each store submission.
+- [x] **Terms of use page** (December 13): `terms.html`, linked from the home page, the privacy page and the store screen (iPhone also links Apple's standard EULA). Worth a quick look by a lawyer before launch.
 - [ ] Quick trademark check on the name "Pufflings" in the app stores and USPTO before printing anything.
 - [ ] COPPA: we collect nothing about kids. Keep it that way for any new feature (no accounts, no analytics with IDs, no chat).
 - [ ] All pets are original designs. Keep avoiding look-alikes of famous characters (in-house art reviewed in the editor before release).
@@ -185,7 +185,7 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 
 - [x] Hatching shows a "Certificate of Hatching": name, kind, coat, hatch date, personality, home room, loves and doesn't-likes. Open it any time from the pet's profile (tap the card or 📜 Certificate) or by tapping a discovered coat in the Pet Book.
 - [x] Likes and dislikes: favorite food (per kind), one liked and one disliked snack (per pet), favorite room (home), disliked room types by home (night pets: bright rooms; snow pets: hot places; dragons: cold and wet; flyers: cramped spaces; sea pets: dry places…). A disliked room makes fun drop faster and the pet grumbles about it; the home room makes it drop slower. Disliked food still counts toward rare coats but gives a "Bleh!" and no fun.
-- [ ] Let the pet editor set a custom pet's disliked room types (`species.dislikes.rooms` in pets.json already works) and a custom room's traits (`rooms.<key>.traits`).
+- [x] The pet editor sets a pet's disliked room types (`species.dislikes.rooms`, with a "use the default" button and a list of rooms it will be grumpy in) and a custom room's traits (`rooms.<key>.traits`) in the room designer (December 13).
 - [x] Rooms: everyone starts with 4. Room extension (+2), Big house (+4), family/classroom membership (+2); the house tops out at 8. Families who already had more pets keep them.
 - [ ] Create `puffling.rooms4` (Big house) in both stores and the `rooms4` entitlement in RevenueCat.
 - [x] Family sharing: replaced by the 6 family codes (see the next section).
@@ -223,7 +223,7 @@ Today's playdate games (💃 Dance party, 🙈 Hide and seek) need no internet: 
 ## 💡 Suggestions (from today's check)
 
 **High value**
-- **Sounds and music**: soft effects (eat, hatch, tricks, seasonal announcement) and gentle music with a mute switch. Kids notice this immediately.
+- **Sounds** (done December 13): soft synthesized effects for care, tricks, hatching, growing up, sleep and coins, only on taps, with a Sounds switch in Settings; on iPhone they follow the silent switch. Still to do: gentle background music and a seasonal-announcement jingle.
 - **Cloud backup (later)**: today a lost phone means lost pets unless a backup code was saved. A COPPA-safe option is a parent-email "save code" or iCloud/Google backup of the native save. This needs a server or the store's backup.
 - **Gentle "save your pets" nudge**: remind grown-ups to copy a backup code once a month (web) since browsers can clear storage.
 
