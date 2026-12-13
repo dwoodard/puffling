@@ -1799,7 +1799,7 @@
         for (let i = 0; i < slots; i++) {
           const { x: cx, y: cy } = cell(i);
           if (px >= cx && px < cx + RW && py >= cy && py < cy + RH) {
-            if (i < n) switchTo(i); else openEggPicker(false);
+            if (i < n) { if (pr) closePlayroom(); closeSheet(); switchTo(i); } else openEggPicker(false);   // tapping a room leaves the playroom too
             return;
           }
         }
