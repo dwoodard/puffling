@@ -117,6 +117,93 @@
   $('clear').onclick = () => { if (confirm('Clear the whole drawing?')) { snapshot(); px = new Uint8Array(N * N); changed(); } };
   document.querySelectorAll('[data-start]').forEach((b) => { b.onclick = () => { if (px.some((v) => v) && !confirm('Start over with this shape?')) return; snapshot(); start(b.dataset.start); changed(); }; });
 
+  // ---------- from a photo ----------
+  // Photo -> 32x32 pixel pet, all in the browser: crop to a square, shrink, cut out the background (flood fill from the edges),
+  // squeeze the colors down to the 15-color paint box with k-means, optionally mirror it and add an outline.
+  let photoBmp = null;
+  const hex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  function photoToPixels() {
+    if (!photoBmp) return;
+    const zoom = +$('pZoom').value, bgT = +$('pBg').value, K = +$('pCols').value, S = 128, B = S / N;
+    // 1. center-crop to a square (then zoom in on the middle), draw at 128x128, average down to 32x32
+    const cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const cx = cv.getContext('2d', { willReadFrequently: true }), side = Math.min(photoBmp.width, photoBmp.height) / zoom;
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(photoBmp, (photoBmp.width - side) / 2, (photoBmp.height - side) / 2, side, side, 0, 0, S, S);
+    const big = cx.getImageData(0, 0, S, S).data, rgb = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let r = 0, g = 0, b = 0;
+      for (let v = 0; v < B; v++) for (let u = 0; u < B; u++) { const i = ((y * B + v) * S + x * B + u) * 4; r += big[i]; g += big[i + 1]; b += big[i + 2]; }
+      rgb.push([r / (B * B), g / (B * B), b / (B * B)]);
+    }
+    // 2. background: median color of the border cells, then flood in from the edges while colors stay close to it
+    const keep = new Uint8Array(N * N).fill(1);
+    if (bgT > 0) {
+      const edge = []; for (let k = 0; k < N; k++) edge.push(rgb[k], rgb[(N - 1) * N + k], rgb[k * N], rgb[k * N + N - 1]);
+      const med = [0, 1, 2].map((c) => edge.map((p) => p[c]).sort((a, b) => a - b)[edge.length >> 1]), lim = bgT * bgT;
+      const st = []; for (let k = 0; k < N; k++) st.push(k, (N - 1) * N + k, k * N, k * N + N - 1);
+      while (st.length) {
+        const i = st.pop();
+        if (!keep[i] || d2(rgb[i], med) > lim) continue;
+        keep[i] = 0;
+        const x = i % N, y = (i / N) | 0;
+        if (x > 0) st.push(i - 1); if (x < N - 1) st.push(i + 1); if (y > 0) st.push(i - N); if (y < N - 1) st.push(i + N);
+      }
+      // drop stray specks: keep only the biggest blob
+      const lab = new Int16Array(N * N).fill(-1); let best = -1, bestN = 0, n = 0;
+      for (let s = 0; s < N * N; s++) {
+        if (!keep[s] || lab[s] >= 0) continue;
+        let cnt = 0; const q = [s]; lab[s] = n;
+        while (q.length) {
+          const i = q.pop(); cnt++;
+          const x = i % N, y = (i / N) | 0;
+          for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + a, yy = y + b; if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue; const j = yy * N + xx; if (keep[j] && lab[j] < 0) { lab[j] = n; q.push(j); } }
+        }
+        if (cnt > bestN) { bestN = cnt; best = n; } n++;
+      }
+      for (let i = 0; i < N * N; i++) if (keep[i] && lab[i] !== best) keep[i] = 0;
+    }
+    // 3. optional mirror (left half copied onto the right)
+    if ($('pSym').checked) for (let y = 0; y < N; y++) for (let x = 0; x < N / 2; x++) { const a = y * N + x, b = y * N + N - 1 - x; rgb[b] = rgb[a]; keep[b] = keep[a]; }
+    // 4. k-means on the pet's pixels (farthest-point start, so the same photo always gives the same pet)
+    const idx = []; for (let i = 0; i < N * N; i++) if (keep[i]) idx.push(i);
+    if (!idx.length) { alert('Hmm, nothing was left of the picture. Try lowering "Remove background".'); return; }
+    const k = Math.min(K, idx.length), mean = [0, 1, 2].map((c) => idx.reduce((s, i) => s + rgb[i][c], 0) / idx.length);
+    let cen = [rgb[idx.reduce((m, i) => (d2(rgb[i], mean) < d2(rgb[m], mean) ? i : m), idx[0])].slice()];
+    while (cen.length < k) cen.push(rgb[idx.reduce((m, i) => (Math.min(...cen.map((c) => d2(rgb[i], c))) > Math.min(...cen.map((c) => d2(rgb[m], c))) ? i : m), idx[0])].slice());
+    const asg = new Map();
+    for (let it = 0; it < 10; it++) {
+      const sum = cen.map(() => [0, 0, 0, 0]);
+      for (const i of idx) { let bi = 0, bd = Infinity; cen.forEach((c, ci) => { const d = d2(rgb[i], c); if (d < bd) { bd = d; bi = ci; } }); asg.set(i, bi); const s = sum[bi]; s[0] += rgb[i][0]; s[1] += rgb[i][1]; s[2] += rgb[i][2]; s[3]++; }
+      cen = cen.map((c, ci) => (sum[ci][3] ? [sum[ci][0] / sum[ci][3], sum[ci][1] / sum[ci][3], sum[ci][2] / sum[ci][3]] : c));
+    }
+    // 5. build the picture: palette slot 1 is the outline, the rest are the pet's colors, darkest first
+    const order = cen.map((c, ci) => [ci, c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11]).sort((a, b) => a[1] - b[1]).map((o) => o[0]);
+    const slot = new Map(order.map((ci, n) => [ci, n + 2])), np = PC.PALETTE.slice();
+    np[0] = PC.PALETTE[0]; order.forEach((ci, n) => { np[n + 1] = hex(cen[ci]); });
+    const out = new Uint8Array(N * N);
+    for (const i of idx) out[i] = slot.get(asg.get(i));
+    if ($('pOutline').checked) {
+      const solid = (x, y) => x >= 0 && y >= 0 && x < N && y < N && keep[y * N + x];
+      for (const i of idx) { const x = i % N, y = (i / N) | 0; if (!(solid(x + 1, y) && solid(x - 1, y) && solid(x, y + 1) && solid(x, y - 1))) out[i] = 1; }
+    }
+    pal = np; px = out; cur = Math.min(cur, 15);
+    if (!$('name').value) $('name').value = 'My pet';
+    drawPal(); changed();
+  }
+  async function loadPhoto(file) {
+    if (!file) return;
+    if (px.some((v) => v) && !confirm('Replace your drawing with this photo?')) return;
+    try { photoBmp = await createImageBitmap(file); }
+    catch { photoBmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }).catch(() => null); }
+    if (!photoBmp) return alert('Sorry, that picture would not open. Try a JPG or PNG.');
+    snapshot(); $('photoOpts').hidden = false; photoToPixels();
+  }
+  $('photo').onchange = (e) => { loadPhoto(e.target.files[0]); e.target.value = ''; };
+  for (const id of ['pZoom', 'pBg', 'pCols']) $(id).addEventListener('input', photoToPixels);
+  for (const id of ['pOutline', 'pSym']) $(id).addEventListener('change', photoToPixels);
+
   // ---------- choices ----------
   $('food').innerHTML = PC.FOOD_CHOICES.map((k) => `<option value="${k}">${PC.FOOD_LABELS[k] || k}</option>`).join('');
   $('home').innerHTML = PC.HOME_CHOICES.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');

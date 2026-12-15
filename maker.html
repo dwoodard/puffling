@@ -57,6 +57,11 @@
   .center { text-align: center; }
   .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .btnrow a, .btnrow button { flex: 1; text-align: center; text-decoration: none; }
+  .photo { background: #fff7f0; border: 1px dashed var(--accent); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
+  .photo .photo-btn { display: inline-block; cursor: pointer; }
+  .photo .opt { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 700; }
+  .photo .opt input[type=range] { width: 100%; accent-color: var(--accent); }
+  .photo .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; margin: 8px 12px 0 0; }
 </style>
 </head>
 <body>
@@ -71,6 +76,16 @@
   <div class="grid">
     <section class="card">
       <h2>Draw</h2>
+      <div class="photo">
+        <label class="tool photo-btn">📷 Make it from a photo of your pet<input type="file" id="photo" accept="image/*" hidden></label>
+        <div id="photoOpts" hidden>
+          <div class="opt"><label for="pZoom" style="margin:0">Zoom in</label><input type="range" id="pZoom" min="1" max="3" step="0.05" value="1"></div>
+          <div class="opt"><label for="pBg" style="margin:0">Remove background</label><input type="range" id="pBg" min="0" max="140" step="1" value="50"></div>
+          <div class="opt"><label for="pCols" style="margin:0">Colors</label><input type="range" id="pCols" min="3" max="14" step="1" value="8"></div>
+          <label class="chk"><input type="checkbox" id="pOutline" checked> Dark outline</label><label class="chk"><input type="checkbox" id="pSym"> Make it symmetrical</label>
+        </div>
+        <p class="small" style="margin:8px 2px 0">Pick a clear photo with your pet in the middle. It turns into pixels right here on this device: the photo is never uploaded. Then fix anything with the tools below.</p>
+      </div>
       <canvas id="board" width="512" height="512" aria-label="Drawing board, 32 by 32 squares"></canvas>
       <div class="tools">
         <button class="tool on" data-tool="draw">✏️ Draw</button>
