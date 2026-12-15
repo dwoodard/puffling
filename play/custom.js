@@ -25,25 +25,56 @@
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const toHex = (r, g, b) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
-  function encode(d) {
-    const out = [1];
-    const str = (s, max) => { const b = te.encode(String(s || '').slice(0, max)); out.push(b.length, ...b); };
-    str(d.name, 20); str(d.food, 24); str(d.home, 16);
+  // Hand-edited pictures: the baby and teen stages, and the four colored coats (the grown-up original is the main drawing).
+  // Each is its own little picture with its own colors. They ride after the main drawing in the same code, so older
+  // copies of the game still read the code and just ignore them.
+  const SLOTS = ['baby', 'teen', 'blueberry', 'strawberry', 'lemon', 'starry'];
+  const MAX_CODE = 2600;   // characters: keeps the QR code scannable and playdate codes small
+  function packImage(px, pal) {
+    const out = [];
     // only colors actually used, renumbered
-    const used = [...new Set(Array.from(d.px).filter((v) => v))].sort((a, b) => a - b), map = {};
+    const used = [...new Set(Array.from(px).filter((v) => v))].sort((a, b) => a - b), map = {};
     used.forEach((v, i) => { map[v] = i + 1; });
     out.push(used.length);
-    for (const v of used) out.push(...hex(d.pal[v - 1]));
+    for (const v of used) out.push(...hex(pal[v - 1]));
     // runs: high 4 bits = run length - 1 (1..16), low 4 bits = color
     let i = 0;
     while (i < W * H) {
-      const v = d.px[i] ? map[d.px[i]] : 0;
+      const v = px[i] ? map[px[i]] : 0;
       let n = 1;
-      while (n < 16 && i + n < W * H && (d.px[i + n] ? map[d.px[i + n]] : 0) === v) n++;
+      while (n < 16 && i + n < W * H && (px[i + n] ? map[px[i + n]] : 0) === v) n++;
       out.push(((n - 1) << 4) | v); i += n;
     }
-    return PREFIX + b64u(Uint8Array.from(out));
+    return out;
   }
+  function unpackImage(b, i) {
+    const pc = b[i++];
+    if (!pc || pc > 15 || i + pc * 3 > b.length) return null;
+    const pal = [];
+    for (let k = 0; k < pc; k++) { pal.push(toHex(b[i], b[i + 1], b[i + 2])); i += 3; }
+    const px = new Uint8Array(W * H);
+    let p = 0;
+    while (p < W * H && i < b.length) { const run = (b[i] >> 4) + 1, v = b[i] & 15; i++; if (v > pc) return null; px.fill(v, p, Math.min(W * H, p + run)); p += run; }
+    return p === W * H ? { pal, px, next: i } : null;
+  }
+  // returns { code, dropped }: dropped lists any hand-edited pictures that would not fit in the size limit
+  function encodeFull(d, max = MAX_CODE) {
+    const out = [1];
+    const str = (s, n) => { const b = te.encode(String(s || '').slice(0, n)); out.push(b.length, ...b); };
+    str(d.name, 20); str(d.food, 24); str(d.home, 16);
+    out.push(...packImage(d.px, d.pal));
+    const extra = [], dropped = []; let count = 0;
+    SLOTS.forEach((key, n) => {
+      const o = d.over && d.over[key];
+      if (!o || !o.px.some((v) => v)) return;
+      const bytes = [n, ...packImage(o.px, o.pal)];
+      if (PREFIX.length + Math.ceil((out.length + 2 + extra.length + bytes.length) * 4 / 3) > max) { dropped.push(key); return; }
+      extra.push(...bytes); count++;
+    });
+    if (count) out.push(2, count, ...extra);
+    return { code: PREFIX + b64u(Uint8Array.from(out)), dropped };
+  }
+  const encode = (d, max) => encodeFull(d, max).code;
   function decode(code) {
     try {
       const m = String(code || '').match(/PUFFPET1\.([A-Za-z0-9_-]{20,4000})/);
@@ -53,15 +84,25 @@
       if (b[i++] !== 1) return null;
       const str = () => { const n = b[i++]; const s = td.decode(b.slice(i, i + n)); i += n; return s; };
       const name = str().trim().slice(0, 20), food = str(), home = str();
-      const pc = b[i++];
-      if (!pc || pc > 15) return null;
-      const pal = [];
-      for (let k = 0; k < pc; k++) { pal.push(toHex(b[i], b[i + 1], b[i + 2])); i += 3; }
-      const px = new Uint8Array(W * H);
-      let p = 0;
-      while (p < W * H && i < b.length) { const run = (b[i] >> 4) + 1, v = b[i] & 15; i++; if (v > pc) return null; px.fill(v, p, Math.min(W * H, p + run)); p += run; }
-      if (p !== W * H || !px.some((v) => v)) return null;
-      return { name: name || 'My pet', food: FOOD_CHOICES.includes(food) ? food : 'cookie', home: HOME_CHOICES.some(([k]) => k === home) ? home : 'cozy', pal, px };
+      const img = unpackImage(b, i);
+      if (!img || !img.px.some((v) => v)) return null;
+      let over;
+      try {
+        let j = img.next;
+        if (b[j] === 2) {
+          const n = b[j + 1]; j += 2; over = {};
+          for (let k = 0; k < n; k++) {
+            const slot = SLOTS[b[j++]], o = unpackImage(b, j);
+            if (!o) break;
+            j = o.next;
+            if (slot && o.px.some((v) => v)) over[slot] = { pal: o.pal, px: o.px };
+          }
+          if (!Object.keys(over).length) over = undefined;
+        }
+      } catch { over = undefined; }
+      const d = { name: name || 'My pet', food: FOOD_CHOICES.includes(food) ? food : 'cookie', home: HOME_CHOICES.some(([k]) => k === home) ? home : 'cozy', pal: img.pal, px: img.px };
+      if (over) d.over = over;
+      return d;
     } catch { return null; }
   }
   // same picture, same key: importing a code twice doesn't make two kinds
@@ -234,19 +275,51 @@
     const opened = () => { const f = egg(0, 3); for (let y = 12; y < 21; y++) for (let x = 0; x < W; x++) f.set([0, 0, 0, 0], (y * W + x) * 4); FX.sparkle(f, 0); return f; };
     return { egg_idle: [egg(0), egg(-1), egg(0), egg(1)], egg_hatch: [egg(0, 1), egg(-1, 2), egg(1, 3), opened()] };
   }
+  // Squeeze a 32x32 RGBA picture into a little picture of its own (up to 15 exact colors, most used first).
+  function quantize(a) {
+    const count = new Map(), key = (i) => (a[i * 4] << 16) | (a[i * 4 + 1] << 8) | a[i * 4 + 2];
+    for (let i = 0; i < W * H; i++) if (a[i * 4 + 3]) count.set(key(i), (count.get(key(i)) || 0) + 1);
+    const cols = [...count.entries()].sort((x, y) => y[1] - x[1]).map((e) => e[0]).slice(0, 15);
+    const px = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      if (!a[i * 4 + 3]) continue;
+      const k = key(i);
+      let idx = cols.indexOf(k);
+      if (idx < 0) { let bd = Infinity; cols.forEach((c, n) => { const dd = ((c >> 16) - (k >> 16)) ** 2 + (((c >> 8) & 255) - ((k >> 8) & 255)) ** 2 + ((c & 255) - (k & 255)) ** 2; if (dd < bd) { bd = dd; idx = n; } }); }
+      px[i] = idx + 1;
+    }
+    return { pal: cols.map((k) => toHex(k >> 16, (k >> 8) & 255, k & 255)), px };
+  }
+  // The picture for one stage ('baby', 'teen') or colored coat as the game would draw it right now, ready to edit.
+  function variantImage(d, key) {
+    if (d.over && d.over[key]) return { pal: d.over[key].pal.slice(), px: d.over[key].px.slice() };
+    const coat = COATS.find((c) => c.key === key);
+    if (coat) return quantize(baseRGBA(d, coat.tint));
+    const src = baseRGBA(d, null), box = bbox(src);
+    return box.w > 0 ? quantize(frame(src, box, { s: STAGE_SCALE[key] || 1 })) : null;
+  }
   // Paint a full sprite sheet (the same layout as every other pet: 4 columns, one row per animation).
   function buildSheet(d, coat, animations, cols, rows) {
     const cv = document.createElement('canvas');
     cv.width = (cols || 4) * W; cv.height = (rows || 54) * H;
     const cx = cv.getContext('2d'), src = baseRGBA(d, coat.tint), box = bbox(src);
-    const eggs = eggFrames(d, coat.tint);
+    const eggs = eggFrames(d, coat.tint), over = d.over || {}, picked = {};
+    // Which picture a stage is drawn from: a hand-edited coat wins, then a hand-edited stage (with the coat's colors on top).
+    const pick = (stage) => {
+      if (picked[stage]) return picked[stage];
+      let s2 = src, scale = STAGE_SCALE[stage] || 1;
+      if (over[coat.key]) s2 = baseRGBA(over[coat.key], null);
+      else if (over[stage]) { s2 = baseRGBA(over[stage], coat.tint); scale = 1; }
+      const b2 = bbox(s2);
+      return (picked[stage] = b2.w > 0 ? { src: s2, box: b2, scale } : { src, box, scale: STAGE_SCALE[stage] || 1 });
+    };
     for (const [name, a] of Object.entries(animations)) {
       let frames;
       if (eggs[name]) frames = eggs[name];
       else {
         const stage = name.split('_')[0], move = name.slice(stage.length + 1), plan = MOVES[move] || MOVES.idle;
         frames = plan.map(([o, ...fx], n) => {
-          const f = frame(src, box, Object.assign({ s: STAGE_SCALE[stage] || 1 }, o));
+          const pk = pick(stage), f = frame(pk.src, pk.box, Object.assign({ s: pk.scale }, o));
           for (const k of fx) FX[k](f, n);
           if (stage === 'scruffy') FX.scruff(f);
           return f;
@@ -269,5 +342,5 @@
     return { key, design: d, def: { name: d.name, group: opts.group || 'mine', special: d.food, habitat: d.home, coats, mine: true, code }, sheets };
   }
 
-  window.PufflingCustom = { W, H, PREFIX, PALETTE, FOOD_CHOICES, FOOD_LABELS, HOME_CHOICES, encode, decode, keyOf, buildSheet, makeSpecies, COATS };
+  window.PufflingCustom = { W, H, PREFIX, PALETTE, FOOD_CHOICES, FOOD_LABELS, HOME_CHOICES, encode, encodeFull, decode, keyOf, buildSheet, makeSpecies, variantImage, SLOTS, COATS };
 })();

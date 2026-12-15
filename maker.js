@@ -6,13 +6,22 @@
   const board = $('board'), bx = board.getContext('2d');
   let pal = PC.PALETTE.slice(), px = new Uint8Array(N * N), cur = 4, tool = 'draw', mirror = true;
   const undo = [];
-  let atlas = null, sheetsByCoat = {}, stage = 'adult', move = 'idle', dirty = true;
+  let atlas = null, sheetsByCoat = {}, stage = 'adult', pcoat = 'original', move = 'idle', dirty = true;
+  // Hand-edited pictures for the baby and teen stages and each coat (see custom.js). `px`/`pal` are whatever the board shows:
+  // the main drawing when variant is 'adult', otherwise that stage's or coat's own picture (the main drawing waits in mainSave).
+  let over = {}, variant = 'adult', mainSave = null;
+  const mainImg = () => (variant === 'adult' ? { px, pal } : mainSave);
+  const padPal = (p) => p.concat(PC.PALETTE.slice(p.length));
 
   // ---------- saving the drawing on this device ----------
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(SAVE) || 'null');
-      if (s && s.px && s.px.length === N * N) { px = Uint8Array.from(s.px); pal = s.pal && s.pal.length === 15 ? s.pal : pal; $('name').value = s.name || ''; return s; }
+      if (s && s.px && s.px.length === N * N) {
+        px = Uint8Array.from(s.px); pal = s.pal && s.pal.length === 15 ? s.pal : pal; $('name').value = s.name || '';
+        for (const [k, o] of Object.entries(s.over || {})) if (PC.SLOTS.includes(k) && o && o.px && o.px.length === N * N && Array.isArray(o.pal) && o.pal.length <= 15) over[k] = { px: Uint8Array.from(o.px), pal: padPal(o.pal) };
+        return s;
+      }
     } catch { /* fresh start */ }
     start('ears');
     return null;
@@ -20,7 +29,7 @@
   let saveT = 0;
   function persist() {
     clearTimeout(saveT);
-    saveT = setTimeout(() => { try { localStorage.setItem(SAVE, JSON.stringify({ px: Array.from(px), pal, name: $('name').value, food: $('food').value, home: $('home').value })); } catch { /* storage full or off */ } }, 300);
+    saveT = setTimeout(() => { try { const m = mainImg(), ov = {}; for (const [k, o] of Object.entries(over)) ov[k] = { px: Array.from(o.px), pal: o.pal }; localStorage.setItem(SAVE, JSON.stringify({ px: Array.from(m.px), pal: m.pal, over: ov, name: $('name').value, food: $('food').value, home: $('home').value })); } catch { /* storage full or off */ } }, 300);
   }
 
   // ---------- drawing ----------
@@ -73,7 +82,37 @@
   const stop = () => { last = null; };
   board.addEventListener('pointerup', stop); board.addEventListener('pointercancel', stop);
 
-  function changed() { drawBoard(); dirty = true; persist(); $('out').hidden = true; }
+  function changed() {
+    if (variant !== 'adult') over[variant] = { px: px.slice(), pal: pal.slice() };
+    drawBoard(); dirty = true; persist(); $('out').hidden = true; showVar();
+  }
+
+  // ---------- editing a stage or coat picture ----------
+  const VAR_NAMES = { baby: 'Baby', teen: 'Teen', blueberry: 'Blueberry coat', strawberry: 'Rosy coat', lemon: 'Sunny coat', starry: 'Starry coat' };
+  function showVar() {
+    $('varbar').hidden = variant === 'adult';
+    if (variant !== 'adult') { $('varname').textContent = VAR_NAMES[variant]; $('varReset').hidden = !over[variant]; }
+    document.querySelectorAll('#stages [data-stage]').forEach((b) => b.classList.toggle('edited', !!over[b.dataset.stage]));
+    document.querySelectorAll('#coats [data-pick]').forEach((b) => { b.classList.toggle('edited', !!over[b.dataset.pick]); b.classList.toggle('on', b.dataset.pick === pcoat); });
+  }
+  // put the automatic (or hand-edited) picture for this stage or coat on the board
+  function loadVariant(k) {
+    const img = over[k] || PC.variantImage({ pal: mainSave.pal, px: mainSave.px }, k) || { px: new Uint8Array(N * N), pal: [] };
+    px = Uint8Array.from(img.px); pal = padPal(img.pal.slice());
+  }
+  function selectVariant(k) {
+    if (k === variant) return;
+    if (variant === 'adult') mainSave = { px, pal };
+    variant = k; undo.length = 0;
+    if (k === 'adult') { px = mainSave.px; pal = mainSave.pal; } else loadVariant(k);
+    $('pick').value = pal[cur - 1]; drawPal(); drawBoard(); showVar();
+  }
+  function goAdult() {
+    stage = 'adult'; pcoat = 'original';
+    document.querySelectorAll('#stages [data-stage]').forEach((b) => b.classList.toggle('on', b.dataset.stage === 'adult'));
+    selectVariant('adult'); showVar();
+  }
+  $('varReset').onclick = () => { if (!over[variant] || !confirm('Go back to the automatic picture?')) return; delete over[variant]; loadVariant(variant); undo.length = 0; drawBoard(); dirty = true; persist(); $('out').hidden = true; showVar(); };
 
   // ---------- starting shapes (outlined, with a face) ----------
   function start(kind) {
@@ -115,7 +154,7 @@
   $('mirror').onclick = () => { mirror = !mirror; $('mirror').classList.toggle('on', mirror); drawBoard(); };
   $('undo').onclick = () => { if (undo.length) { px = undo.pop(); changed(); } };
   $('clear').onclick = () => { if (confirm('Clear the whole drawing?')) { snapshot(); px = new Uint8Array(N * N); changed(); } };
-  document.querySelectorAll('[data-start]').forEach((b) => { b.onclick = () => { if (px.some((v) => v) && !confirm('Start over with this shape?')) return; snapshot(); start(b.dataset.start); changed(); }; });
+  document.querySelectorAll('[data-start]').forEach((b) => { b.onclick = () => { goAdult(); if (px.some((v) => v) && !confirm('Start over with this shape?')) return; snapshot(); start(b.dataset.start); changed(); }; });
 
   // ---------- from a photo ----------
   // Photo -> 32x32 pixel pet, all in the browser: crop to a square, shrink, cut out the background (flood fill from the edges),
@@ -125,6 +164,7 @@
   const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
   function photoToPixels() {
     if (!photoBmp) return;
+    goAdult();
     const zoom = +$('pZoom').value, bgT = +$('pBg').value, K = +$('pCols').value, S = 128, B = S / N;
     // 1. center-crop to a square (then zoom in on the middle), draw at 128x128, average down to 32x32
     const cv = document.createElement('canvas'); cv.width = cv.height = S;
@@ -194,6 +234,7 @@
   }
   async function loadPhoto(file) {
     if (!file) return;
+    goAdult();
     if (px.some((v) => v) && !confirm('Replace your drawing with this photo?')) return;
     try { photoBmp = await createImageBitmap(file); }
     catch { photoBmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }).catch(() => null); }
@@ -209,23 +250,28 @@
   $('home').innerHTML = PC.HOME_CHOICES.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   for (const id of ['name', 'food', 'home']) $(id).addEventListener('input', () => { dirty = true; persist(); $('out').hidden = true; });
 
-  const design = () => ({ name: $('name').value.trim() || 'My pet', food: $('food').value, home: $('home').value, pal, px });
+  const design = () => {
+    const m = mainImg(), o = {};
+    for (const k of PC.SLOTS) if (over[k] && over[k].px.some((v) => v)) o[k] = over[k];
+    return { name: $('name').value.trim() || 'My pet', food: $('food').value, home: $('home').value, pal: m.pal, px: m.px, over: o };
+  };
 
   // ---------- live preview ----------
   const pv = $('preview'), pvx = pv.getContext('2d');
   function rebuild() {
-    if (!atlas || !px.some((v) => v)) return;
+    if (!atlas || !mainImg().px.some((v) => v)) return;
     const d = design();
     sheetsByCoat = {};
     for (const c of PC.COATS) sheetsByCoat[c.key] = PC.buildSheet(d, c, atlas.animations, atlas.columns, atlas.rows);
-    $('coats').innerHTML = PC.COATS.map((c) => `<div><canvas width="32" height="32" data-coat="${c.key}"></canvas><br>${c.name}</div>`).join('');
+    $('coats').innerHTML = PC.COATS.map((c) => `<div class="cthumb" data-pick="${c.key}" role="button" tabindex="0"><canvas width="32" height="32" data-coat="${c.key}"></canvas><br>${c.name}</div>`).join('');
+    showVar();
     $('coats').querySelectorAll('[data-coat]').forEach((cv) => { const a = atlas.animations.adult_happy; cv.getContext('2d').drawImage(sheetsByCoat[cv.dataset.coat], 0, a.row * 32, 32, 32, 0, 0, 32, 32); });
   }
   function frameLoop(t) {
     if (dirty) { dirty = false; rebuild(); }
     pvx.clearRect(0, 0, 32, 32);
     const name = move === 'egg' ? (Math.floor(t / 3000) % 2 ? 'egg_hatch' : 'egg_idle') : `${stage}_${move}`;
-    const a = atlas && atlas.animations[name], sh = sheetsByCoat.original;
+    const a = atlas && atlas.animations[name], sh = sheetsByCoat[pcoat] || sheetsByCoat.original;
     if (a && sh) {
       let f = Math.floor(t / 1000 * a.fps);
       f = a.loop ? f % a.frames : Math.min(f % (a.frames + 3), a.frames - 1);
@@ -234,19 +280,32 @@
     requestAnimationFrame(frameLoop);
   }
   const segPick = (id, attr, fn) => document.querySelectorAll(`#${id} [data-${attr}]`).forEach((b) => { b.onclick = () => { document.querySelectorAll(`#${id} [data-${attr}]`).forEach((x) => x.classList.toggle('on', x === b)); fn(b.dataset[attr]); }; });
-  segPick('stages', 'stage', (v) => { stage = v; });
+  const toBoard = () => $('varbar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  segPick('stages', 'stage', (v) => { stage = v; pcoat = 'original'; selectVariant(v); showVar(); if (v !== 'adult') toBoard(); });
+  const pickCoat = (k) => {
+    pcoat = k; stage = 'adult';
+    document.querySelectorAll('#stages [data-stage]').forEach((b) => b.classList.toggle('on', b.dataset.stage === 'adult'));
+    selectVariant(k === 'original' ? 'adult' : k); showVar(); if (k !== 'original') toBoard();
+  };
+  $('coats').addEventListener('click', (e) => { const t = e.target.closest('[data-pick]'); if (t) pickCoat(t.dataset.pick); });
+  $('coats').addEventListener('keydown', (e) => { const t = e.target.closest('[data-pick]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickCoat(t.dataset.pick); } });
   segPick('moves', 'move', (v) => { move = v; });
 
   // ---------- the code ----------
   $('make').onclick = () => {
     if (!px.some((v) => v)) return alert('Draw your pet first!');
-    const code = PC.encode(design()), link = `${new URL('play/', location.href).href}#pet=${code}`;
+    const { code, dropped } = PC.encodeFull(design()), link = `${new URL('play/', location.href).href}#pet=${code}`;
     $('codebox').textContent = code;
     $('open').href = `play/#pet=${code}`;
-    const qr = window.qrcode(0, 'L'); qr.addData(link); qr.make();
-    const n = qr.getModuleCount(), q = 4, size = n + q * 2, cv = $('qr'), cx = cv.getContext('2d');
-    cv.width = size; cv.height = size; cx.fillStyle = '#fff'; cx.fillRect(0, 0, size, size); cx.fillStyle = '#000';
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cx.fillRect(c + q, r + q, 1, 1);
+    const cv = $('qr'); cv.hidden = false;
+    try {
+      const qr = window.qrcode(0, 'L'); qr.addData(link); qr.make();
+      const n = qr.getModuleCount(), q = 4, size = n + q * 2, cx = cv.getContext('2d');
+      cv.width = size; cv.height = size; cx.fillStyle = '#fff'; cx.fillRect(0, 0, size, size); cx.fillStyle = '#000';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cx.fillRect(c + q, r + q, 1, 1);
+    } catch { cv.hidden = true; }
+    $('note').hidden = !(dropped.length || cv.hidden);
+    $('note').textContent = (dropped.length ? `These touched-up pictures did not fit in the code, so the game will draw them automatically: ${dropped.map((k) => VAR_NAMES[k]).join(', ')}. ` : '') + (cv.hidden ? 'This code is too big for a QR picture. Use Copy code or Hatch it here.' : '');
     $('copy').onclick = async () => { try { await navigator.clipboard.writeText(code); $('copy').textContent = '✓ Copied!'; setTimeout(() => { $('copy').textContent = '📋 Copy code'; }, 1500); } catch { prompt('Copy your pet code:', code); } };
     $('out').hidden = false;
     $('out').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -254,7 +313,7 @@
 
   const saved = load();
   if (saved) { if (saved.food) $('food').value = saved.food; if (saved.home) $('home').value = saved.home; }
-  drawPal(); drawBoard();
+  drawPal(); drawBoard(); showVar();
   fetch('play/pets/pets.json').then((r) => r.json()).then((j) => { atlas = j; dirty = true; });
   requestAnimationFrame(frameLoop);
 })();

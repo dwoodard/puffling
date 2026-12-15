@@ -57,6 +57,12 @@
   .center { text-align: center; }
   .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .btnrow a, .btnrow button { flex: 1; text-align: center; text-decoration: none; }
+  .varbar { background: #fff1e6; border: 1px solid var(--accent); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; scroll-margin-top: 8px; }
+  .varbar[hidden] { display: none; }
+  .cthumb { cursor: pointer; border-radius: 12px; padding: 2px; position: relative; }
+  .cthumb.on { background: #ffe3d2; outline: 2px solid var(--accent); }
+  .edited::after { content: '✏️'; position: absolute; top: -6px; right: -4px; font-size: 12px; }
+  .seg button { position: relative; }
   .photo { background: #fff7f0; border: 1px dashed var(--accent); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
   .photo .photo-btn { display: inline-block; cursor: pointer; }
   .photo .opt { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 700; }
@@ -86,6 +92,7 @@
         </div>
         <p class="small" style="margin:8px 2px 0">Pick a clear photo with your pet in the middle. It turns into pixels right here on this device: the photo is never uploaded. Then fix anything with the tools below.</p>
       </div>
+      <div id="varbar" class="varbar" hidden>✏️ Touching up the <strong id="varname"></strong> picture <button class="tool" id="varReset" hidden>↺ Back to automatic</button></div>
       <canvas id="board" width="512" height="512" aria-label="Drawing board, 32 by 32 squares"></canvas>
       <div class="tools">
         <button class="tool on" data-tool="draw">✏️ Draw</button>
@@ -106,7 +113,7 @@
       <canvas id="preview" width="32" height="32" aria-label="Your pet, moving"></canvas>
       <div class="seg" id="stages"><button data-stage="baby">Baby</button><button data-stage="teen">Teen</button><button data-stage="adult" class="on">Grown-up</button></div>
       <div class="seg" id="moves"><button data-move="idle" class="on">😊 Hi</button><button data-move="happy">🎉 Happy</button><button data-move="eat">🍪 Eat</button><button data-move="sleep">😴 Sleep</button><button data-move="trick_roll">🌀 Roll</button><button data-move="bath">🛁 Bath</button><button data-move="egg">🥚 Egg</button></div>
-      <p class="small center" style="margin:10px 0 2px">Coats you might find when it grows up:</p>
+      <p class="small center" style="margin:10px 0 2px">Coats you might find when it grows up. Tap Baby, Teen or a coat to touch up that picture.</p>
       <div class="coats" id="coats"></div>
       <label for="name">What kind of pet is it?</label>
       <input class="field" id="name" maxlength="20" placeholder="Bubble Bun" autocomplete="off">
@@ -118,6 +125,7 @@
       <div id="out" hidden>
         <canvas id="qr" aria-label="Pet code"></canvas>
         <div class="codebox" id="codebox"></div>
+        <p class="small" id="note" hidden></p>
         <div class="btnrow"><button class="tool" id="copy">📋 Copy code</button><a class="tool" id="open" href="play/">🐣 Hatch it here</a></div>
         <p class="small"><strong>In the Pufflings app:</strong> tap 🏠, add a room, then <strong>🎨 Add a pet you made</strong>. Scan this code with 📷, or paste it. <strong>On this computer or phone:</strong> tap “Hatch it here”.</p>
       </div>
